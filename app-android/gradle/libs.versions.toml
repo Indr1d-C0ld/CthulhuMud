@@ -1,0 +1,39 @@
+# Audit del 15 dicembre 2026 (APP-21, APP-22…APP-26): versioni aggiornate alle ultime stabili
+# (Google Maven, Maven Central, plugins.gradle.org, services.gradle.org, lette il 16 dicembre 2026)
+# e catalogo ripulito dalle voci che nessuno usava (navigation3, serialization, librerie di test
+# strumentali). Le icone di material-icons-core (ferma alla 1.7.8) sono ora vettori dell'app.
+[versions]
+androidGradlePlugin = "9.5.3"
+androidxCore = "1.20.0"
+androidxLifecycle = "2.11.1"
+androidxActivity = "1.13.0"
+# 2026.09.00 (ui 1.12.1, material3 1.4.0) e non 2026.12.00: Compose 1.13 chiede compileSdk 37.1 o più,
+# e la toolchain di Melchior ha la piattaforma 37.0 (vedi il README, «Toolchain»)
+androidxComposeBom = "2026.09.00"
+coroutines = "1.11.0"
+junit = "4.13.2"
+json = "20261213"
+kotlin = "2.5.0"
+work = "2.12.0"
+
+[libraries]
+androidx-work = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "androidxComposeBom" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3"}
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui"}
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview"}
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling"}
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidxLifecycle" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidxLifecycle" }
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidxLifecycle" }
+# prima arrivava solo per via transitiva, alla 1.9.0 (APP-25)
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+# prove JVM (APP-21): org.json vero, perché quello di android.jar nelle prove locali è solo una sagoma
+junit = { module = "junit:junit", version.ref = "junit" }
+json = { module = "org.json:json", version.ref = "json" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

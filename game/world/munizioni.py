@@ -24,12 +24,13 @@ impatto di gioco).
 import random
 
 from world.equipment import CONDIZIONE_INIZIALE
+from world.lingua import N, T, imposta_bilingue, imposta_inglese
 
 COSTO_GUNSMITH = 200
 COSTO_GUNSMITH_AMMO = 120
 COSTO_RELOAD = 20
 
-CALIBRI_VALIDI = (".22", ".38", ".45", "9mm", "12 gauge")
+CALIBRI_VALIDI = (".22", ".38", ".45", "9mm", "12 gauge")  # non tradurre (codici dei calibri)
 
 # tipo -> (tipo_arma/skill, dado_min, dado_max, bonus_danno_base, capacita_caricatore)
 TIPI_ARMI_DA_FUOCO = {
@@ -38,6 +39,24 @@ TIPI_ARMI_DA_FUOCO = {
     "machinegun": ("machinegun", 2, 6, 0, 30),
     "submachinegun": ("submachinegun", 1, 5, 0, 20),
 }
+
+
+# Nomi e descrizioni degli oggetti costruiti con GUNSMITH: la chiave
+# italiana resta quella di sempre, l'inglese va in db.nome_en (vedi
+# gunsmith_arma(), gunsmith_munizioni() e allinea_inglese()).
+NOME_ARMA = "{tipo} calibro {calibro} di {autore}"  # non tradurre
+NOME_ARMA_EN = "{autore}'s {calibro} caliber {tipo}"  # non tradurre
+DESC_ARMA = T("Un'arma da fuoco forgiata a mano, camerata per munizioni calibro {calibro}.",
+              "A hand-forged firearm, chambered for {calibro} caliber ammunition.")
+NOME_CARICATORE = "un caricatore calibro {calibro}"  # non tradurre
+NOME_CARICATORE_EN = "a {calibro} caliber clip"  # non tradurre
+DESC_CARICATORE = T("Un caricatore di munizioni artigianali, calibro {calibro}.",
+                    "A clip of handmade ammunition, {calibro} caliber.")
+ALIAS_CARICATORE = ("clip", "magazine", "ammo")
+CALIBRO_SCONOSCIUTO = T("Calibro sconosciuto. Scegli tra: {calibri}.",
+                        "Unknown caliber. Choose from: {calibri}.")
+TROPPO_STANCO = T("Sei troppo stanco per lavorare al banco (serve piu' movimento).",
+                  "You are too tired to work at the bench (you need more movement).")
 
 
 def e_arma_da_fuoco(oggetto):
@@ -55,24 +74,29 @@ def gunsmith_arma(personaggio, tipo, calibro, materiale, livello=None):
 
     tipo = tipo.lower()
     if tipo not in TIPI_ARMI_DA_FUOCO:
-        return False, f"Tipo sconosciuto. Scegli tra: {', '.join(TIPI_ARMI_DA_FUOCO)}.", None
+        return False, T("Tipo sconosciuto. Scegli tra: {tipi}.", "Unknown type. Choose from: {tipi}.").format(
+            tipi=", ".join(TIPI_ARMI_DA_FUOCO)), None
     calibro = calibro.lower()
     if calibro not in CALIBRI_VALIDI:
-        return False, f"Calibro sconosciuto. Scegli tra: {', '.join(CALIBRI_VALIDI)}.", None
+        return False, CALIBRO_SCONOSCIUTO.format(calibri=", ".join(CALIBRI_VALIDI)), None
     if not c_e_incudine(personaggio.location):
-        return False, "Ti serve un'incudine o una forgia per costruire un'arma da fuoco.", None
+        return False, T("Ti serve un'incudine o una forgia per costruire un'arma da fuoco.",
+                        "You need an anvil or a forge to build a firearm."), None
     if _rating(personaggio, "forging") <= 0:
-        return False, "Non conosci la skill Forgiatura.", None
+        return False, T("Non conosci la skill Forgiatura.", "You don't know the Forging skill."), None
     if (personaggio.db.move or 0) < COSTO_GUNSMITH:
-        return False, "Sei troppo stanco per lavorare al banco (serve piu' movimento).", None
+        return False, TROPPO_STANCO, None
     if not materiale or not materiale.db.materiale_forgiatura:
-        return False, "Devi tenere in mano un materiale grezzo da lavorare.", None
+        return False, T("Devi tenere in mano un materiale grezzo da lavorare.",
+                        "You must be holding a raw material to work."), None
 
     livello_proprio = personaggio.livello_per_equip()
     if livello is None:
         livello = livello_proprio
     if livello > livello_proprio:
-        return False, f"Non puoi costruire qualcosa di livello superiore al tuo ({livello_proprio}).", None
+        return False, T("Non puoi costruire qualcosa di livello superiore al tuo ({livello}).",
+                        "You can't build anything above your own level ({livello}).").format(
+            livello=livello_proprio), None
 
     personaggio.db.move -= COSTO_GUNSMITH
     tipo_arma, dado_min, dado_max, bonus_base, capacita = TIPI_ARMI_DA_FUOCO[tipo]
@@ -82,10 +106,13 @@ def gunsmith_arma(personaggio, tipo, calibro, materiale, livello=None):
     materiale.delete()
 
     arma = create.create_object(
-        "typeclasses.objects.Object", key=f"{tipo} calibro {calibro} di {personaggio.key}",
+        "typeclasses.objects.Object",
+        key=NOME_ARMA.format(tipo=tipo, calibro=calibro, autore=personaggio.key),
         location=personaggio,
     )
-    arma.db.desc = f"Un'arma da fuoco forgiata a mano, camerata per munizioni calibro {calibro}."
+    imposta_bilingue(arma, "desc", DESC_ARMA.format(calibro=calibro))
+    imposta_inglese(arma, nome=NOME_ARMA_EN.format(tipo=tipo, calibro=calibro, autore=personaggio.key),
+                    alias=(tipo,))
     arma.db.slot = "arma"
     arma.db.livello = livello
     arma.db.condizione = CONDIZIONE_INIZIALE
@@ -96,7 +123,9 @@ def gunsmith_arma(personaggio, tipo, calibro, materiale, livello=None):
     arma.db.calibro = calibro
     arma.db.capacita_caricatore = capacita
     arma.db.munizioni_caricate = 0
-    return True, f"Assembli {arma.key}. E' scarica: usa GUNSMITH AMMO e RELOAD prima di impugnarla.", arma
+    return True, T("Assembli {arma}. E' scarica: usa GUNSMITH AMMO e RELOAD prima di impugnarla.",
+                   "You assemble {arma}. It is unloaded: use GUNSMITH AMMO and RELOAD before wielding it.").format(
+        arma=N(arma)), arma
 
 
 def gunsmith_munizioni(personaggio, calibro, materiale):
@@ -106,15 +135,18 @@ def gunsmith_munizioni(personaggio, calibro, materiale):
 
     calibro = calibro.lower()
     if calibro not in CALIBRI_VALIDI:
-        return False, f"Calibro sconosciuto. Scegli tra: {', '.join(CALIBRI_VALIDI)}.", None
+        return False, CALIBRO_SCONOSCIUTO.format(calibri=", ".join(CALIBRI_VALIDI)), None
     if not c_e_incudine(personaggio.location):
-        return False, "Ti serve un'incudine o una forgia per fabbricare munizioni.", None
+        return False, T("Ti serve un'incudine o una forgia per fabbricare munizioni.",
+                        "You need an anvil or a forge to make ammunition."), None
     if _rating(personaggio, "explosives") <= 0 or _rating(personaggio, "chemistry") <= 0:
-        return False, "Ti servono sia Esplosivi sia Chimica per fabbricare munizioni.", None
+        return False, T("Ti servono sia Esplosivi sia Chimica per fabbricare munizioni.",
+                        "You need both Explosives and Chemistry to make ammunition."), None
     if (personaggio.db.move or 0) < COSTO_GUNSMITH_AMMO:
-        return False, "Sei troppo stanco per lavorare al banco (serve piu' movimento).", None
+        return False, TROPPO_STANCO, None
     if not materiale or not materiale.db.materiale_forgiatura:
-        return False, "Devi tenere in mano della polvere da sparo (o materiale grezzo equivalente).", None
+        return False, T("Devi tenere in mano della polvere da sparo (o materiale grezzo equivalente).",
+                        "You must be holding some gunpowder (or an equivalent raw material)."), None
 
     personaggio.db.move -= COSTO_GUNSMITH_AMMO
     qualita = materiale.db.materiale_forgiatura
@@ -123,13 +155,15 @@ def gunsmith_munizioni(personaggio, calibro, materiale):
     materiale.delete()
 
     clip = create.create_object(
-        "typeclasses.objects.Object", key=f"un caricatore calibro {calibro}", location=personaggio,
+        "typeclasses.objects.Object", key=NOME_CARICATORE.format(calibro=calibro), location=personaggio,
     )
-    clip.db.desc = f"Un caricatore di munizioni artigianali, calibro {calibro}."
+    imposta_bilingue(clip, "desc", DESC_CARICATORE.format(calibro=calibro))
+    imposta_inglese(clip, nome=NOME_CARICATORE_EN.format(calibro=calibro), alias=ALIAS_CARICATORE)
     clip.db.tipo_oggetto = "munizioni"
     clip.db.calibro = calibro
     clip.db.colpi = colpi
-    return True, f"Fabbrichi {clip.key} ({colpi} colpi).", clip
+    return True, T("Fabbrichi {clip} ({colpi} colpi).", "You make {clip} ({colpi} rounds).").format(
+        clip=N(clip), colpi=colpi), clip
 
 
 def ricarica(personaggio):
@@ -138,11 +172,11 @@ def ricarica(personaggio):
     se il caricatore ne contiene piu' della capacita' residua)."""
     arma = (personaggio.db.equip or {}).get("arma")
     if not arma or not e_arma_da_fuoco(arma):
-        return False, "Non stai impugnando un'arma da fuoco."
+        return False, T("Non stai impugnando un'arma da fuoco.", "You are not wielding a firearm.")
 
     spazio = (arma.db.capacita_caricatore or 0) - (arma.db.munizioni_caricate or 0)
     if spazio <= 0:
-        return False, f"{arma.key} e' gia' carica."
+        return False, T("{arma} e' gia' carica.", "{arma} is already loaded.").format(arma=N(arma))
 
     caricatore = next(
         (o for o in personaggio.contents
@@ -150,7 +184,8 @@ def ricarica(personaggio):
         None,
     )
     if not caricatore:
-        return False, f"Non hai un caricatore calibro {arma.db.calibro} da usare."
+        return False, T("Non hai un caricatore calibro {calibro} da usare.",
+                        "You have no {calibro} caliber clip to use.").format(calibro=arma.db.calibro)
 
     trasferiti = min(spazio, caricatore.db.colpi)
     arma.db.munizioni_caricate = (arma.db.munizioni_caricate or 0) + trasferiti
@@ -161,5 +196,44 @@ def ricarica(personaggio):
     # confermato dalla fonte: un caricatore piu' piccolo della capacita'
     # residua dell'arma la ricarica solo parzialmente.
     nota = "" if arma.db.munizioni_caricate >= arma.db.capacita_caricatore else \
-        " Il caricatore era troppo piccolo per riempirla del tutto."
-    return True, f"Ricarichi {arma.key}: ora {arma.db.munizioni_caricate}/{arma.db.capacita_caricatore} colpi.{nota}"
+        T(" Il caricatore era troppo piccolo per riempirla del tutto.",
+          " The clip was too small to fill it completely.")
+    return True, T("Ricarichi {arma}: ora {caricate}/{capacita} colpi.{nota}",
+                   "You reload {arma}: now {caricate}/{capacita} rounds.{nota}").format(
+        arma=N(arma), caricate=arma.db.munizioni_caricate, capacita=arma.db.capacita_caricatore, nota=nota)
+
+
+def allinea_inglese():
+    """Nome, descrizione e alias inglesi delle armi da fuoco e dei
+    caricatori gia' costruiti con GUNSMITH. Idempotente. La chiama
+    COSTRUISCIMONDO (fase "lingua inglese")."""
+    import re
+
+    from evennia.objects.models import ObjectDB
+
+    calibri = "|".join(re.escape(c) for c in CALIBRI_VALIDI)
+    forma_arma = re.compile(rf"^(?P<tipo>[a-z]+) calibro (?P<calibro>{calibri}) di (?P<autore>.+)$")
+    forma_clip = re.compile(rf"^un caricatore calibro (?P<calibro>{calibri})$")
+    contati = 0
+    for oggetto in ObjectDB.objects.filter(db_key__contains=" calibro "):
+        chiave = oggetto.db_key or ""
+        arma = forma_arma.match(chiave)
+        clip = forma_clip.match(chiave)
+        if arma and arma["tipo"] in TIPI_ARMI_DA_FUOCO:
+            desc = DESC_ARMA.format(calibro=arma["calibro"])
+            imposta_inglese(
+                oggetto, nome=NOME_ARMA_EN.format(**arma.groupdict()),
+                desc=desc.per("en") if oggetto.db.desc == desc.per("it") else None,
+                alias=(arma["tipo"],),
+            )
+        elif clip:
+            desc = DESC_CARICATORE.format(calibro=clip["calibro"])
+            imposta_inglese(
+                oggetto, nome=NOME_CARICATORE_EN.format(calibro=clip["calibro"]),
+                desc=desc.per("en") if oggetto.db.desc == desc.per("it") else None,
+                alias=ALIAS_CARICATORE,
+            )
+        else:
+            continue
+        contati += 1
+    return contati

@@ -1,0 +1,27 @@
+{% extends "website/base.html" %}
+{% comment %}
+Copia bilingue di evennia/web/templates/website/404.html. Il ritorno alla
+homepage usa {% url 'index' %}: dietro il proxy il sito vive sotto
+/cthulhumud/.
+{% endcomment %}
+
+{% block titleblock %}404 - {% T "Pagina non trovata" "Not Found" %}{% endblock %}
+
+{% block header_ext %}
+<META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col">
+    <div class="card">
+      <div class="card-body">
+        <h1 class="card-title">{% T "Errore 404" "Error 404" %}</h1>
+        <h4 class="card-subtitle">{% T "Pagina non trovata" "Page not found" %}</h4>
+        <hr />
+        <p><a href="{% url 'index' %}">{% T "Torna alla homepage" "Back to the home page" %}</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

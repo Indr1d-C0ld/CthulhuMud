@@ -1,0 +1,100 @@
+{% extends "website/base.html" %}
+{% comment %}
+Copia bilingue di evennia/web/templates/website/channel_detail.html. Il
+registro del canale riporta i messaggi come sono stati scritti.
+Audit del 15 dicembre 2026 (DOC-20): nel titolo object.key, non object
+(che si stampa "Channel 'gossip' (descrizione italiana)" in ogni lingua).
+{% endcomment %}
+
+{% block titleblock %}
+{% T "Canale" "Channel" %} ({{ object.key }})
+{% endblock %}
+
+{% block content %}
+
+{% load addclass %}
+<div class="row">
+  <div class="col">
+    <div class="card">
+      <div class="card-body">
+        <h1 class="card-title">{% T "Canale" "Channel" %} ({{ object.key }})</h1>
+        <hr />
+
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{% url 'channels' %}">{% T "Canali" "Channels" %}</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ object.db_key|title }}</li>
+        </ol>
+        <hr />
+
+        <div class="row">
+
+          <!-- left column -->
+          <div class="col-lg-9 col-sm-12">
+
+            <!-- heading -->
+            <div class="card border-light">
+              <div class="card-body">
+                {% with descrizione=object|desc_l %}{% if descrizione %}{{ descrizione }}{% else %}{% T "Nessuna descrizione." "No description provided." %}{% endif %}{% endwith %}
+              </div>
+            </div>
+            <hr />
+            <!-- end heading -->
+
+            {% if object_list %}
+<pre>{% for log in object_list %}
+<a id="{{ log.key }}"></a>{{ log.timestamp }}: {{ log.message }}{% endfor %}</pre>
+            {% else %}
+            <pre>{% T "Nessun messaggio recente registrato su questo canale." "No recent log entries have been recorded for this channel." %}</pre>
+            {% endif %}
+          </div>
+          <!-- end left column -->
+
+          <!-- right column -->
+          <div class="col-lg-3 col-sm-12">
+
+            {% if request.user.is_staff %}
+            <!-- admin button -->
+            <a class="btn btn-info btn-block mb-3" href="{{ object.web_get_admin_url }}">{% T "Amministrazione" "Admin" %}</a>
+            <!-- end admin button -->
+            <hr />
+            {% endif %}
+
+            <div class="card mb-3">
+              <div class="card-body">
+                <dl>
+                {% for attribute, value in attribute_list.items %}
+                  <dt>{{ attribute|traduci_evennia }}</dt>
+                  <dd>{{ value }}</dd>
+                {% endfor %}
+                </dl>
+                <dl>
+                  <dt>{% T "Iscritti" "Subscriptions" %}</dt>
+                  <dd>{{ object.subscriptions.all|length }}</dd>
+                </dl>
+              </div>
+            </div>
+
+            {% if object_filters %}
+            <div class="card mb-3">
+              <div class="card-header">{% T "Indice per data" "Date Index" %}</div>
+
+              <ul class="list-group list-group-flush">
+                {% for filter in object_filters %}
+                <a href="#{{ filter }}" class="list-group-item">{{ filter }}</a>
+                {% endfor %}
+              </ul>
+
+            </div>
+            {% endif %}
+
+          </div>
+          <!-- end right column -->
+
+        </div>
+
+      <hr />
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

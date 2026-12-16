@@ -22,6 +22,7 @@ from evennia import Command
 from evennia.commands.default.muxcommand import MuxCommand
 
 from world.canali import trova_canale
+from world.lingua import T
 
 
 class _CmdCanale(MuxCommand):
@@ -42,32 +43,47 @@ class _CmdCanale(MuxCommand):
         account = caller.account
         testo = self.args.strip()
         if not testo:
-            self.msg(f"Uso: {self.key} <messaggio>")
+            self.msg(T("Uso: {comando} <messaggio>", "Usage: {comando} <message>").format(comando=self.key))
             return
         canale = trova_canale(self.nome_canale)
         if not canale:
-            self.msg(f"Il canale {self.nome_canale.upper()} non esiste.")
+            self.msg(T("Il canale {canale} non esiste.", "The {canale} channel does not exist.").format(
+                canale=self.nome_canale.upper()))
             return
         if not canale.access(account, "send"):
-            self.msg("Non hai accesso a questo canale (livello insufficiente o non ancora disponibile).")
+            self.msg(T("Non hai accesso a questo canale (livello insufficiente o non ancora disponibile).",
+                       "You don't have access to this channel (level too low, or not available yet)."))
             return
         if not canale.has_connection(account):
             canale.connect(account)
         canale.msg(testo, senders=caller)
 
 
+# Nota per lo sviluppo: la fonte usa anche "OOC <messaggio>" come alias, ma
+# qui OOC e' il comando per uscire dal personaggio (commands/cthulhu_account.py):
+# l'alias non c'e', ne' qui ne' sul canale (world/canali.py, audit del 15
+# dicembre 2026, LIN-4 e LIN-12).
 class CmdGossip(_CmdCanale):
     """
-    parla sul canale GOSSIP, il canale OOC principale del gioco
+    parla sul canale GOSSIP, il canale principale fuori dal personaggio
 
     Uso:
       gossip <messaggio>
       . <messaggio>
 
-    La fonte usa anche "OOC <messaggio>" come alias, ma nel nostro
-    porting "ooc" e' gia' il comando per uscire dal personaggio
-    (commands/cthulhu_account.py) - alias deliberatamente NON
-    replicato per non spezzare quel comando, gia' piu' fondamentale.
+    E' aperto a tutti i giocatori. Per parlare con chi e' nella tua
+    stanza usa SAY; per uscire dal personaggio, OOC.
+    """
+
+    help_en = """
+    talk on GOSSIP, the game's main out-of-character (OOC) channel
+
+    Usage:
+      gossip <message>
+      . <message>
+
+    It is open to all players. To talk to the people in your room use
+    SAY; to step out of your character, OOC.
     """
 
     key = "gossip"
@@ -84,6 +100,14 @@ class CmdInvestigatorTalk(_CmdCanale):
       - <messaggio>
     """
 
+    help_en = """
+    talk on the INVESTIGATORTALK channel (level 51 and up)
+
+    Usage:
+      investigatortalk <message>
+      - <message>
+    """
+
     key = "investigatortalk"
     aliases = ["-"]
     nome_canale = "investigatortalk"
@@ -96,6 +120,14 @@ class CmdHero(_CmdCanale):
     Uso:
       hero <messaggio>
       + <messaggio>
+    """
+
+    help_en = """
+    talk on the HERO channel (level 101 and up)
+
+    Usage:
+      hero <message>
+      + <message>
     """
 
     key = "hero"
@@ -112,6 +144,14 @@ class CmdRemTalk(_CmdCanale):
       & <messaggio>
     """
 
+    help_en = """
+    talk on the REMTALK channel (for those who have completed a remort)
+
+    Usage:
+      remtalk <message>
+      & <message>
+    """
+
     key = "remtalk"
     aliases = ["&"]
     nome_canale = "remtalk"
@@ -123,6 +163,13 @@ class CmdImmTalk(_CmdCanale):
 
     Uso:
       immtalk <messaggio>
+    """
+
+    help_en = """
+    talk on the IMMTALK channel (staff only)
+
+    Usage:
+      immtalk <message>
     """
 
     key = "immtalk"
@@ -138,6 +185,14 @@ class CmdQuestion(_CmdCanale):
       answer <messaggio>
     """
 
+    help_en = """
+    ask a question about the game (channel shared with ANSWER)
+
+    Usage:
+      question <message>
+      answer <message>
+    """
+
     key = "question"
     aliases = ["answer"]
     nome_canale = "question"
@@ -151,10 +206,23 @@ class CmdMusic(_CmdCanale):
       music <messaggio>
     """
 
+    help_en = """
+    talk/sing on the MUSIC channel
+
+    Usage:
+      music <message>
+    """
+
     key = "music"
     nome_canale = "music"
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): Fase K, nona
+# tornata. A differenza degli altri canali OOC di questo file, CHAT non e'
+# un vero Canale Evennia (che richiederebbe un account autenticato):
+# raggiunge ogni sessione connessa tramite world/chat_pre_login.py; la
+# controparte pre-login e' in commands/cthulhu_unloggedin.py. Lo scopo del
+# canale e' confermato dalla fonte originale.
 class CmdChat(MuxCommand):
     """
     parla con chiunque sia connesso, anche chi non si e' ancora autenticato
@@ -162,13 +230,21 @@ class CmdChat(MuxCommand):
     Uso:
       chat <messaggio>
 
-    Fase K, nona tornata: a differenza degli altri canali OOC di questo
-    file, CHAT non e' un vero Canale Evennia (che richiederebbe un
-    account autenticato) - raggiunge invece OGNI sessione connessa,
-    incluse quelle ancora alla schermata di login (vedi
-    world/chat_pre_login.py, commands/cthulhu_unloggedin.py per la
-    controparte pre-login). Confermato dalla fonte come lo scopo esatto
-    di questo canale: rispondere a chi sta ancora decidendo se giocare.
+    A differenza degli altri canali OOC, CHAT raggiunge OGNI sessione
+    connessa, comprese quelle ancora alla schermata di login. Il suo
+    scopo e' rispondere alle domande di chi sta ancora decidendo se
+    giocare.
+    """
+
+    help_en = """
+    talk to everyone connected, even those not logged in yet
+
+    Usage:
+      chat <message>
+
+    Unlike the other OOC channels, CHAT reaches EVERY connected session,
+    including those still at the login screen. Its purpose is answering
+    the questions of people who are still deciding whether to play.
     """
 
     key = "chat"
@@ -178,13 +254,15 @@ class CmdChat(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args.strip():
-            caller.msg("Uso: chat <messaggio>")
+            caller.msg(T("Uso: chat <messaggio>", "Usage: chat <message>"))
             return
         sessioni = caller.sessions.get()
         if not sessioni:
             return
         from world.chat_pre_login import invia_chat
-        invia_chat(sessioni[0], self.args.strip())
+        errore = invia_chat(sessioni[0], self.args.strip())
+        if errore:
+            caller.msg(errore)
 
 
 class CmdChannels(Command):
@@ -192,6 +270,13 @@ class CmdChannels(Command):
     mostra lo stato dei canali di comunicazione
 
     Uso:
+      channels
+    """
+
+    help_en = """
+    show the status of the communication channels
+
+    Usage:
       channels
     """
 
@@ -212,6 +297,13 @@ class CmdQuiet(Command):
       quiet
     """
 
+    help_en = """
+    mute all your OOC channels at once
+
+    Usage:
+      quiet
+    """
+
     key = "quiet"
     locks = "cmd:all()"
     help_category = "Comunicazioni"
@@ -223,24 +315,36 @@ class CmdQuiet(Command):
         from evennia.comms.models import ChannelDB
         canali = [c for c in ChannelDB.objects.get_all_channels() if c.has_connection(account)]
         if not canali:
-            caller.msg("Non sei iscritto a nessun canale.")
+            caller.msg(T("Non sei iscritto a nessun canale.", "You are not subscribed to any channel."))
             return
         for canale in canali:
             canale.mute(account)
-        caller.msg("Hai silenziato tutti i tuoi canali OOC.")
+        caller.msg(T("Hai silenziato tutti i tuoi canali OOC.", "You muted all your OOC channels."))
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): scorciatoia
+# confermata dalla fonte originale (helps/ooc.txt). Riusa il comando
+# PAGE/TELL gia' esistente (commands/cthulhu_comms.py, Fase C) invece di
+# duplicarne la logica.
 class CmdReply(MuxCommand):
     """
-    risponde all'ultima persona che ti ha scritto (PAGE/TELL)
+    rispondi all'ultima persona che ti ha scritto (PAGE/TELL)
 
     Uso:
       reply <messaggio>
 
-    Scorciatoia confermata dalla fonte (helps/ooc.txt): risponde
-    all'ultima persona che ti ha inviato un TELL. Riusa il comando
-    PAGE/TELL gia' esistente (commands/cthulhu_comms.py, Fase C)
-    invece di duplicarne la logica.
+    Scorciatoia: risponde all'ultima persona che ti ha inviato un TELL,
+    attraverso il comando PAGE/TELL.
+    """
+
+    help_en = """
+    reply to the last person who wrote to you (PAGE/TELL)
+
+    Usage:
+      reply <message>
+
+    Shortcut: replies to the last person who sent you a TELL, through
+    the PAGE/TELL command.
     """
 
     key = "reply"
@@ -250,23 +354,29 @@ class CmdReply(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args:
-            caller.msg("Uso: reply <messaggio>")
+            caller.msg(T("Uso: reply <messaggio>", "Usage: reply <message>"))
             return
         from evennia.comms.models import Msg
         account = caller.account
         if account is None:
             # un NPC comandato con ORDER: non riceve messaggi privati
-            caller.msg("Solo un giocatore puo' rispondere a un messaggio privato.")
+            caller.msg(T("Solo un giocatore puo' rispondere a un messaggio privato.",
+                         "Only a player can reply to a private message."))
             return
         ricevuti = Msg.objects.get_messages_by_receiver(account).order_by("-db_date_created")
         ultimo = next((m for m in ricevuti if m.senders), None)
         if not ultimo:
-            caller.msg("Non hai ancora ricevuto nessun messaggio a cui rispondere.")
+            caller.msg(T("Non hai ancora ricevuto nessun messaggio a cui rispondere.",
+                         "You haven't received any message to reply to yet."))
             return
         mittente = ultimo.senders[0]
         caller.execute_cmd(f"page {mittente.key} = {self.args.strip()}")
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): confermato
+# dalla fonte originale (helps/ooc.txt). Il PAGE/TELL esistente
+# (commands/cthulhu_comms.py) e' comunicazione tra ACCOUNT, per questo la
+# lista IGNORE vive sull'account e non sul personaggio.
 class CmdIgnore(MuxCommand):
     """
     blocca (o sblocca) i PAGE/TELL di un altro account
@@ -276,11 +386,24 @@ class CmdIgnore(MuxCommand):
       ignore <nome> clear
       ignore
 
-    Confermato dalla fonte (helps/ooc.txt): blocca i messaggi di un
-    account, con possibilita' di rimuovere il blocco in seguito se lo
-    desideri. Il PAGE/TELL esistente (commands/cthulhu_comms.py) e' comunicazione
-    tra ACCOUNT, non tra personaggi: la lista IGNORE vive quindi
-    sull'account, non sul personaggio, per essere davvero rispettata li'.
+    Blocca i messaggi di un account, con possibilita' di rimuovere il
+    blocco in seguito se lo desideri. PAGE/TELL e' comunicazione tra
+    ACCOUNT, non tra personaggi: la lista IGNORE vale quindi per il tuo
+    account, qualunque personaggio tu stia usando.
+    """
+
+    help_en = """
+    block (or unblock) PAGE/TELL messages from another account
+
+    Usage:
+      ignore <name>
+      ignore <name> clear
+      ignore
+
+    Blocks an account's messages, and lets you lift the block later if
+    you wish. PAGE/TELL is communication between ACCOUNTS, not
+    characters, so the IGNORE list applies to your account, whichever
+    character you are playing.
     """
 
     key = "ignore"
@@ -296,22 +419,25 @@ class CmdIgnore(MuxCommand):
             # self.msg scriverebbe proprio a self.caller (None): si risponde
             # all'entita' su cui il comando e' definito
             if self.obj:
-                self.obj.msg("Solo un giocatore puo' ignorare qualcuno.")
+                self.obj.msg(T("Solo un giocatore puo' ignorare qualcuno.", "Only a player can ignore someone."))
             return
         ignorati = caller.db.ignora or set()
         if not self.args:
             if not ignorati:
-                caller.msg("Non stai ignorando nessuno.")
+                caller.msg(T("Non stai ignorando nessuno.", "You are not ignoring anyone."))
             else:
-                caller.msg("Stai ignorando: " + ", ".join(sorted(ignorati)))
+                caller.msg(T("Stai ignorando: ", "You are ignoring: ") + ", ".join(sorted(ignorati)))
             return
         parti = self.args.split()
-        nome = parti[0]
+        # Analisi del 13 dicembre 2026: il nome si salvava cosi' come era
+        # scritto, e "ignore bob" non bloccava "Bob". Ora si salva in
+        # minuscolo, e in minuscolo si confronta (commands/cthulhu_comms.py).
+        nome = parti[0].lower()
         if len(parti) > 1 and parti[1].lower() == "clear":
             ignorati.discard(nome)
             caller.db.ignora = ignorati
-            caller.msg(f"Non ignori piu' '{nome}'.")
+            caller.msg(T("Non ignori piu' '{nome}'.", "You are no longer ignoring '{nome}'.").format(nome=nome))
             return
         ignorati.add(nome)
         caller.db.ignora = ignorati
-        caller.msg(f"Ora ignori '{nome}'.")
+        caller.msg(T("Ora ignori '{nome}'.", "You are now ignoring '{nome}'.").format(nome=nome))

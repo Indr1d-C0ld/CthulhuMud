@@ -14,9 +14,127 @@ davvero in combattimento.
 
 import random
 
+from world.lingua import N, T, Testo, rendi
+
+
+def _riempi_cornice(cornice, mappa):
+    """cornice.format_map(mappa), anche per una cornice bilingue: la mappa
+    di at_say contiene la chiave "self", che Testo.format_map (che passa
+    da format(**mappa)) non accetta. Si riempiono le due lingue a parte."""
+    if isinstance(cornice, Testo):
+        return T(cornice.per("it").format_map(rendi(mappa, "it")),
+                 cornice.per("en").format_map(rendi(mappa, "en")))
+    return cornice.format_map(mappa)
+
+
+# La riduzione del danno complessiva (armature magiche, Santuario,
+# Benedizioni elementali) non supera questa frazione: audit del 15 dicembre
+# 2026, MAG-4.
+RIDUZIONE_MASSIMA = 0.75
+
+# I lock dinamici dell'invisibilita' magica e di WIZINVIS: leggono lo stato
+# a ogni valutazione (server/conf/lockfuncs.py:invisibilita_permessa).
+LOCK_INVISIBILITA = "view:invisibilita_permessa();search:invisibilita_permessa()"
+
 
 class LivingMixin:
     """Mixin per qualunque entita' che puo' combattere: Character e NPC."""
+
+    # ------------------------------------------------- le due lingue: SAY/WHISPER
+    # Le cornici di Evennia (DefaultObject.at_say) passano da gettext, cioe'
+    # dalla lingua ATTIVA, quella di chi parla: chi ascolta leggeva "X dice"
+    # nella lingua del parlante. Qui le stesse cornici sono testi bilingui,
+    # e ciascun destinatario le legge nella sua lingua. L'italiano e'
+    # identico a quello del locale it (game/locale/it/LC_MESSAGES/django.po).
+    CORNICE_SAY_SE = T('{self} dici, "|n{speech}|n"', '{self} say, "|n{speech}|n"')
+    CORNICE_SAY_STANZA = T('{object} dice, "{speech}"', '{object} says, "{speech}"')
+    CORNICE_WHISPER_SE = T('{self} sussurri a {all_receivers}, "|n{speech}|n"',
+                           '{self} whisper to {all_receivers}, "|n{speech}|n"')
+    CORNICE_WHISPER_RICEVENTI = T('{object} sussurra: "|n{speech}|n"', '{object} whispers: "|n{speech}|n"')
+    PRONOME_TU = T("Tu", "You")
+
+    def at_say(self, message, msg_self=None, msg_location=None, receivers=None,
+               msg_receivers=None, **kwargs):
+        """Come DefaultObject.at_say di Evennia 6.1, con le cornici bilingui
+        (vedi sopra). Il testo parlato resta com'e'; messaggi
+        personalizzati passati dal chiamante (str) restano quelli."""
+        from evennia.utils.utils import make_iter
+
+        msg_type = "say"
+        if kwargs.get("whisper", False):
+            msg_type = "whisper"
+            msg_self = self.CORNICE_WHISPER_SE if msg_self is True else msg_self
+            msg_receivers = msg_receivers or self.CORNICE_WHISPER_RICEVENTI
+            msg_location = None
+        else:
+            msg_self = self.CORNICE_SAY_SE if msg_self is True else msg_self
+            msg_location = msg_location or self.CORNICE_SAY_STANZA
+            msg_receivers = msg_receivers or message
+
+        custom_mapping = kwargs.get("mapping", {})
+        receivers = make_iter(receivers) if receivers else None
+        location = self.location
+
+        if msg_self:
+            self_mapping = {
+                "self": self.PRONOME_TU,
+                "object": self.get_display_name(self),
+                "location": location.get_display_name(self) if location else None,
+                "receiver": None,
+                "all_receivers": (
+                    ", ".join(recv.get_display_name(self) for recv in receivers)
+                    if receivers else None
+                ),
+                "speech": message,
+            }
+            self_mapping.update(custom_mapping)
+            self.msg(text=(_riempi_cornice(msg_self, self_mapping), {"type": msg_type}), from_obj=self)
+
+        if receivers and msg_receivers:
+            receiver_mapping = {
+                "self": self.PRONOME_TU,
+                "object": None,
+                "location": None,
+                "receiver": None,
+                "all_receivers": None,
+                "speech": message,
+            }
+            for receiver in receivers:
+                receiver_mapping.update({
+                    "object": self.get_display_name(receiver),
+                    "location": location.get_display_name(receiver) if location else None,
+                    "receiver": receiver.get_display_name(receiver),
+                    "all_receivers": ", ".join(recv.get_display_name(recv) for recv in receivers),
+                })
+                receiver_mapping.update(custom_mapping)
+                receiver.msg(
+                    text=(_riempi_cornice(msg_receivers, receiver_mapping), {"type": msg_type}),
+                    from_obj=self,
+                )
+
+        if location and msg_location:
+            location_mapping = {
+                "self": self.PRONOME_TU,
+                "object": self,
+                "location": location,
+                "all_receivers": ", ".join(str(recv) for recv in receivers) if receivers else None,
+                "receiver": None,
+                "speech": message,
+            }
+            location_mapping.update(custom_mapping)
+            exclude = []
+            if msg_self:
+                exclude.append(self)
+            if receivers:
+                exclude.extend(receivers)
+            # ObjectParent.msg_contents rende la cornice nella lingua di
+            # ciascun presente prima delle sostituzioni
+            location.msg_contents(
+                text=(msg_location, {"type": msg_type}),
+                from_obj=self,
+                exclude=exclude,
+                mapping=location_mapping,
+            )
 
     def at_living_creation(self):
         """Da chiamare da at_object_creation() delle classi che usano il mixin."""
@@ -46,7 +164,7 @@ class LivingMixin:
         # Fase K, sesta tornata: lock dinamici per l'invisibilita' magica
         # (invis/mass_invis) - impostati una volta sola, mai piu' toccati:
         # leggono db.invisibile ad ogni valutazione (vedi server/conf/lockfuncs.py).
-        self.locks.add("view:invisibilita_permessa();search:invisibilita_permessa()")
+        self.locks.add(LOCK_INVISIBILITA)
 
     def at_object_leave(self, moved_obj, target_location, **kwargs):
         """Un oggetto sta lasciando questa entita' (DROP, GIVE, furto,
@@ -96,6 +214,13 @@ class LivingMixin:
         if self.attributes.has("hp_max") and self.db.hp_max is None:
             self.db.hp_max = max(20, self.db.hp or 0)
             completati.append("hp_max")
+        # Audit del 15 dicembre 2026 (ECO-12): il lock dell'invisibilita' era
+        # messo solo alla creazione. Nel database in esercizio 183 PNG e il
+        # personaggio admin, nati prima, non l'avevano: WIZINVIS e
+        # Invisibilita' su di loro non nascondevano nulla.
+        if "invisibilita_permessa" not in str(self.locks):
+            self.locks.add(LOCK_INVISIBILITA)
+            completati.append("lock invisibilita'")  # non tradurre (nome tecnico per lo staff)
         return completati
 
     @property
@@ -142,11 +267,13 @@ class LivingMixin:
             # solo Esplosione Astrale lo colpisce (chiama subisci_danno()
             # direttamente, senza passare da qui).
             if hasattr(self, "msg"):
-                self.msg(f"{bersaglio.key} e' distaccato/a nel suo corpo astrale: non puoi ingaggiarlo/a cosi'.")
+                self.msg(T("{nome} e' distaccato/a nel suo corpo astrale: non puoi ingaggiarlo/a cosi'.",
+                           "{nome} is detached in their astral body: you cannot engage them like this.").format(
+                    nome=N(bersaglio)))
             return
         if getattr(bersaglio, "db", None) and bersaglio.db.orrore and hasattr(self, "db") and self.db.sanity is not None:
             from world.sanita import perdi_sanita
-            perdi_sanita(self, bersaglio.db.orrore, fonte=bersaglio.key, tipo=bersaglio.db.tipo_orrore)
+            perdi_sanita(self, bersaglio.db.orrore, fonte=N(bersaglio), tipo=bersaglio.db.tipo_orrore)
         if self.db.invisibile and not (self.db.stati or {}).get("vera_invisibilita"):
             # Fase K, sesta tornata: Invisibilita'/Invisibilita' di Massa
             # svaniscono entrando in combattimento (confermato dalla fonte).
@@ -154,14 +281,15 @@ class LivingMixin:
             # confermato dalla fonte ("does not immediately wear off when
             # a character engages in combat").
             self.db.invisibile = False
-            self.msg("L'incantesimo di invisibilita' svanisce mentre entri in combattimento.")
+            self.msg(T("L'incantesimo di invisibilita' svanisce mentre entri in combattimento.",
+                       "Your invisibility spell fades as you enter combat."))
         if (self.db.posizione or "in_piedi") != "in_piedi":
             # Fase K, quattordicesima tornata: chi attacca si rialza per
             # farlo (la vulnerabilita' di REST/SLEEP resta invece a chi
             # SUBISCE l'attacco, finche' non decide di STAND da solo/a -
             # vedi world/posizione.py).
             self.db.posizione = "in_piedi"
-            self.msg("Ti alzi di scatto per combattere.")
+            self.msg(T("Ti alzi di scatto per combattere.", "You leap to your feet to fight."))
         self.db.combat_target = bersaglio
         esistenti = self.scripts.get("combat_round")
         if esistenti:
@@ -294,8 +422,19 @@ class LivingMixin:
             riduzione = (self.db.riduzione_danno_temp or 0) + (self.db.riduzione_danno_temp2 or 0)
         else:
             riduzione = (self.db.riduzione_danno_magico_temp or 0) + (self.db.riduzione_danno_magico_temp2 or 0)
+        # Audit del 15 dicembre 2026 (MAG-4): due Benedizioni elementali
+        # (riduzione 1.0 ciascuna) davano l'immunita' totale, fisica e
+        # magica, rinnovabile all'infinito. La riduzione complessiva ora si
+        # ferma a RIDUZIONE_MASSIMA: qualcosa passa sempre.
+        riduzione = min(riduzione, RIDUZIONE_MASSIMA)
         if riduzione:
             quantita = max(0, round(quantita * (1 - riduzione)))
+        # Analisi del 13 dicembre 2026: prima la funzione ritornava True
+        # anche per un colpo su un'entita' GIA' a 0 HP, e chi la chiamava
+        # poteva cosi' far passare la stessa vittima due volte da
+        # gestisci_morte (due cadaveri, due perdite di XP). Ora "muore per
+        # questo colpo" significa davvero questo: era viva, ora non lo e'.
+        era_vivo = (self.db.hp or 0) > 0
         self.db.hp = max(0, (self.db.hp or 0) - quantita)
         if quantita > 0 and self.db.incantesimo_in_corso:
             # Fase K, ventitreesima tornata: helps/spell_casting.txt, "a
@@ -303,11 +442,12 @@ class LivingMixin:
             # finish" - probabilita' dichiarata, nessuna formula nella fonte.
             from world.magic import PROBABILITA_INTERRUZIONE_COMBATTIMENTO, interrompi_lancio
             if random.uniform(0, 100) <= PROBABILITA_INTERRUZIONE_COMBATTIMENTO:
-                interrompi_lancio(self, "Il colpo subito interrompe il tuo incantesimo!")
+                interrompi_lancio(self, T("Il colpo subito interrompe il tuo incantesimo!",
+                                          "The blow you take disrupts your spell!"))
         # GMCP: aggiorna le barre di stato del client (world/gmcp.py).
         # Sta qui e non nel ciclo di combattimento perche' gli HP calano
         # anche fuori dal combattimento (veleno, peste, cadute).
         if quantita:
             from world.gmcp import invia_vitali
             invia_vitali(self)
-        return self.db.hp <= 0
+        return era_vivo and self.db.hp <= 0

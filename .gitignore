@@ -1,31 +1,34 @@
-# Ambiente virtuale Python (rigenerabile con requirements.txt/pip)
+# Backup privato integrale: qui vanno versionati anche database e
+# configurazione reale (a differenza del repo pubblico). Escluso solo
+# cio' che e' puramente rigenerabile o rumore di sistema.
+
 venv/
 __pycache__/
 *.py[cod]
 
-# Corpus di ricerca: mirror della documentazione pubblica del sito
-# originale cthulhumud.com, usato come riferimento in fase di sviluppo
-# ma non ridistribuito in questo repo pubblico per ragioni di copyright
-# (non e' materiale scritto da noi). Resta nel backup privato.
-research/
-
-# Database, log, processi e segreti runtime di Evennia
-game/server/*.db3
-game/server/*.db3-journal
-game/server/*.db3-wal
-game/server/*.db3-shm
 game/server/logs/
 game/server/*.pid
 game/server/*.restart
 game/server/.static/*
 game/server/.media/*
-game/server/conf/secret_settings.py
 
-# Artefatti di compilazione del Codex (rigenerabili con codex/build.sh)
+# La regia: token dell'API e registro degli eventi (locali, mai in git)
+game/server/regia.token
+game/server/regia_eventi.sqlite*
+
 codex/documento.html
 codex/corpo.html
 
-# Editor/IDE
-.vscode/
-.idea/
+.DS_Store
 *.swp
+regia/dati/
+
+# --- repo pubblico (strumenti/esporta_pubblico.py) ---
+# Segreti, database e corpus non entrano mai, nemmeno da un clone di lavoro.
+game/server/conf/secret_settings.py
+*.db3
+*.db3-*
+research/
+regia/dati/
+*.keystore
+keystore.env

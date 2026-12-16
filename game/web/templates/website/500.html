@@ -1,0 +1,26 @@
+{% extends "website/base.html" %}
+{% comment %}
+Copia bilingue di evennia/web/templates/website/500.html.
+{% endcomment %}
+
+{% block titleblock %}500 - {% T "Errore interno del server" "Internal Server Error" %}{% endblock %}
+
+{% block header_ext %}
+<META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col">
+    <div class="card">
+      <div class="card-body">
+        <h1 class="card-title">{% T "Errore 500" "Error 500" %}</h1>
+        <h4 class="card-subtitle">{% T "Errore interno del server" "Internal Server Error" %}</h4>
+        <hr />
+        <p>{% T "Se non te lo aspettavi, avvisa l'amministratore del server." "If this result is unexpected, please contact the server administrator." %}</p>
+        <p><a href="{% url 'index' %}">{% T "Torna alla homepage" "Back to the home page" %}</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

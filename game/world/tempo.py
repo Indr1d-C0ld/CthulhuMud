@@ -28,6 +28,8 @@ from datetime import datetime
 
 from evennia.utils import gametime
 
+from world.lingua import T
+
 
 def ora_di_gioco():
     """Ora corrente di gioco (0-23), dall'orologio nativo di Evennia."""
@@ -53,7 +55,7 @@ def _ora_a_24h(testo):
 def _parse_orari(orari):
     """Ritorna (apertura, chiusura) in ore 0-23, o None se il negozio
     non ha vincoli orari (sempre aperto, o nessun dato dalla fonte)."""
-    if not orari or orari.strip().lower() == "always open":
+    if not orari or orari.strip().lower() == "always open":  # non tradurre (dato del catalogo)
         return None
     apertura_testo, chiusura_testo = orari.split("-")
     return _ora_a_24h(apertura_testo), _ora_a_24h(chiusura_testo)
@@ -78,8 +80,10 @@ def negozio_aperto(stanza, ora=None):
 def descrivi_orari(stanza):
     """Messaggio del comando HOURS per il negozio nella stanza data."""
     orari = stanza.db.orari if stanza else None
-    if not orari or orari.strip().lower() == "always open":
-        return "Aperto a qualunque ora."
+    if not orari or orari.strip().lower() == "always open":  # non tradurre (dato del catalogo)
+        return T("Aperto a qualunque ora.", "Open at all hours.")
     apertura, chiusura = _parse_orari(orari)
-    stato = "Aperto ora." if negozio_aperto(stanza) else "Chiuso ora."
-    return f"Aperto dalle {apertura}:00 alle {chiusura}:00 (ora di gioco). {stato}"
+    stato = T("Aperto ora.", "Open now.") if negozio_aperto(stanza) else T("Chiuso ora.", "Closed now.")
+    return T("Aperto dalle {apertura}:00 alle {chiusura}:00 (ora di gioco). {stato}",
+             "Open from {apertura}:00 to {chiusura}:00 (game time). {stato}").format(
+        apertura=apertura, chiusura=chiusura, stato=stato)

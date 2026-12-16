@@ -22,13 +22,49 @@ Type=oneshot
 # watchdog recuperasse davvero: finche' il gioco era sano, il watchdog
 # non faceva nulla e sembrava funzionare perfettamente.
 KillMode=process
+# Audit del 15 dicembre 2026 (SIS-3, AGG-1, SIS-7). Il limite predefinito
+# di 1024 file aperti si esauriva con mille connessioni telnet mute, e
+# telnet e sito diventavano irraggiungibili; ora ci sono anche i limiti per
+# indirizzo nel Portal (server/conf/telnet.py), ma il margine serve ai
+# giocatori veri. Il tetto di memoria tiene un guasto del gioco dentro il
+# suo servizio, invece di portare l'OOM killer sul resto di Balthasar
+# (in esercizio Server e Portal stanno sotto i 250 MB in tutto).
+LimitNOFILE=8192
+MemoryHigh=768M
+MemoryMax=1G
+# Isolamento (audit del 15 dicembre 2026, SIS-7): il gioco vede solo la
+# sua cartella in /home e scrive solo li'; il resto del sistema e' in sola
+# lettura, /tmp e' suo, e nessun processo figlio puo' acquisire privilegi.
+# Prima girava con tutti i permessi dell'utente, e leggeva i file degli
+# altri progetti in ~/Claude.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/randolph/Claude/balthasar-cthulhumud
+ReadWritePaths=/home/randolph/Claude/balthasar-cthulhumud
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+UMask=0027
 User=randolph
 Group=randolph
-WorkingDirectory=/data/claude/CthulhuMud/game
+WorkingDirectory=/home/randolph/Claude/balthasar-cthulhumud/game
 # Stesso motivo spiegato in cthulhumud.service: senza il venv nel PATH
 # `evennia start` non trova `twistd` e il riavvio automatico dopo un
 # crash non avverrebbe mai (fallendo per giunta in silenzio, dato che
 # il timer si limita a rilanciare il comando ogni 5 minuti).
-Environment="PATH=/data/claude/CthulhuMud/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-Environment="VIRTUAL_ENV=/data/claude/CthulhuMud/venv"
-ExecStart=/data/claude/CthulhuMud/venv/bin/evennia start
+Environment="PATH=/home/randolph/Claude/balthasar-cthulhumud/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="VIRTUAL_ENV=/home/randolph/Claude/balthasar-cthulhumud/venv"
+# L'interruttore "motore" della landing di Balthasar (strumento
+# `servizio`, /var/lib/balthasar/interruttori/motore/<id>): se il gioco e'
+# stato spento di proposito, il watchdog non deve riaccenderlo. Senza questa
+# riga lo rilanciava entro cinque minuti, rendendo inutile lo spegnimento
+# (nota "cose da sistemare nella sua sessione" della landing, dicembre 2026).
+# ExecCondition con esito diverso da zero salta l'avvio senza segnalare un
+# fallimento dell'unita'.
+# Anche lo spegnimento chiesto dal pannello di regia va rispettato: il
+# pannello scrive regia/dati/fermato-dal-pannello e lo toglie quando riaccende.
+ExecCondition=/bin/sh -c '! test -e /var/lib/balthasar/interruttori/motore/cthulhumud && ! test -e /home/randolph/Claude/balthasar-cthulhumud/regia/dati/fermato-dal-pannello'
+ExecStart=/home/randolph/Claude/balthasar-cthulhumud/venv/bin/evennia start

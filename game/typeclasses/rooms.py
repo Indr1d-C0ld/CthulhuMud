@@ -35,7 +35,9 @@ class Room(ObjectParent, DefaultRoom):
         from world.illuminazione import si_vede
 
         if hasattr(looker, "location") and looker.location is self and not si_vede(looker):
-            return "E' troppo buio per vedere qualcosa."
+            from world.lingua import T
+
+            return T("E' troppo buio per vedere qualcosa.", "It is too dark to see anything.")
         return super().return_appearance(looker, **kwargs)
 
     def at_object_receive(self, obj, source_location, **kwargs):
@@ -76,6 +78,19 @@ class Room(ObjectParent, DefaultRoom):
         teletrasporto)."""
         super().at_object_leave(moved_obj, target_location, move_type=move_type, **kwargs)
         if not target_location or not moved_obj.is_typeclass("typeclasses.characters.Character", exact=False):
+            return
+        # Analisi del 13 dicembre 2026: l'inseguimento scattava per
+        # QUALUNQUE spostamento, anche respawn, recall, teletrasporto e
+        # sogno, e il cacciatore si materializzava accanto alla vittima in
+        # capo al mondo. Si insegue solo dove si puo' arrivare a piedi da
+        # qui: un'uscita aperta che porta proprio a quella destinazione.
+        # E' un criterio sulla geografia, non sul tipo di movimento:
+        # tiene anche per FLEE e per il vagare della follia, che usano
+        # move_to() senza dichiarare un move_type.
+        if not any(
+            uscita.destination == target_location and not uscita.db.chiusa
+            for uscita in self.exits
+        ):
             return
         from world.mostri import tenta_inseguimento
 

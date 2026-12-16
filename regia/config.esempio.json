@@ -1,0 +1,19 @@
+{
+  "http_host": "127.0.0.1",
+  "http_port": 8106,
+  "admin_utente": "admin",
+  "admin_hash": "",
+  "durata_sessione_h": 12,
+  "tentativi_max": 8,
+  "tentativi_finestra_s": 600,
+  "gioco_dir": "~/Claude/balthasar-cthulhumud/game",
+  "venv_dir": "~/Claude/balthasar-cthulhumud/venv",
+  "interruttore_motore": "/var/lib/balthasar/interruttori/motore/cthulhumud",
+  "api_host": "127.0.0.1",
+  "api_porta": 4010,
+  "token_file": "~/Claude/balthasar-cthulhumud/game/server/regia.token",
+  "api_timeout_s": 15,
+  "campionamento_s": 30,
+  "attesa_spegnimento_s": 60,
+  "log_righe": 3000
+}

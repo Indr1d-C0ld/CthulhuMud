@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS ovunque. In chiaro solo verso Balthasar sulla rete di casa e sulla VPN, e verso
+     l'emulatore (10.0.2.2 = il PC che lo ospita) per le prove. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.178.27</domain>
+        <domain includeSubdomains="false">10.77.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

@@ -10,7 +10,7 @@ Il modo diretto di iniziare uno scontro è il comando `kill <bersaglio>` (`comma
 
 Il motivo è pratico: il gioco dipende da loro. Morto un mercante sparisce la sua bottega; morto il Dr. Armitage, la stanza di partenza di Arkham resta senza l'unico istruttore di incantesimi; morto un terapeuta, in quella città non si cura più la sanità. La protezione è ricavata dal **ruolo** (chi ha un negozio, insegna, cura la mente, gestisce un albergo o l'Ufficio Taglie), quindi vale da sola anche per chi verrà aggiunto in futuro. Lo staff conserva `SLAY`.
 
-Prima di poter attaccare un **newbie** (personaggio non-remortato tra livello 3 e 14, *helps/newbie.txt*/*helps/newbies.txt*), sia `KILL` sia `MURDER` vengono bloccati incondizionatamente (`world/pk.py:uccidi_o_murder`, `e_newbie()`) — protezione confermata dalla fonte: *"you cannot attack them for ANY reason"*.
+Prima di poter attaccare un **newbie** (personaggio non-remortato tra livello 0 e 14), sia `KILL` sia `MURDER` vengono bloccati incondizionatamente (`world/pk.py:uccidi_o_murder`, `e_newbie()`) — protezione confermata dalla fonte: *"you cannot attack them for ANY reason"*. La fonte (*helps/newbie.txt*/*helps/newbies.txt*) protegge i livelli 3-14, perché i livelli 1-2 si passano nella scuola dei newbie; qui la scuola non esiste e i personaggi nascono al livello 0, quindi dal 16 dicembre 2026 la protezione parte dal livello 0 (costanti `LIVELLO_NEWBIE_MIN`/`LIVELLO_NEWBIE_MAX` in `world/pk.py`). In cambio **un newbie non può aggredire altri giocatori** (i mostri sì): prima poteva attaccare chiunque e, finito lo scontro, non poteva essere attaccato a sua volta. I contrattacchi automatici restano liberi.
 
 Oltre all'attacco volontario, il combattimento può iniziare automaticamente:
 
@@ -20,6 +20,8 @@ Oltre all'attacco volontario, il combattimento può iniziare automaticamente:
 - **ASSIST tra mostri**: quando un mostro del bestiario viene attaccato, ogni altro mostro ostile presente nella stessa stanza e non già impegnato si unisce contro lo stesso aggressore (`world/mostri.py:tenta_assist`, equivalente al flag `ASSIST-ALL` della fonte, *immhelp_flags.txt*). Vedi §7 per i dettagli e per cosa **non** è implementato di questa famiglia di flag.
 
 `avvia_combattimento()` (`typeclasses/living.py`) gestisce anche alcuni effetti collaterali dell'ingaggio: un corpo in **Cammino Astrale** (`db.stati["astrale"]`) non può essere ingaggiato normalmente (*"most mobs cannot attack astral bodies"*, confermato dalla fonte — solo l'incantesimo Esplosione Astrale lo colpisce); l'invisibilità magica normale svanisce entrando in combattimento (confermato dalla fonte), ma la **Vera Invisibilità** no (*"does not immediately wear off when a character engages in combat"*, confermato); chi era `REST`/`SLEEP` si rialza in piedi per poter combattere; e affrontare un bersaglio con `db.orrore` impostato (cioè un mostro spaventoso) costa immediatamente **sanity** — meccanica reale, non cosmetica, confermata dalla fonte (vedi §5).
+
+**Riposo e sonno** (`world/posizione.py`). `REST` e `SLEEP` moltiplicano la rigenerazione (×3 e ×6) ma rendono più facili da colpire, e dal 16 dicembre 2026 limitano davvero: non si possono usare in combattimento; chi riposa si rialza da solo per incamminarsi; **chi dorme** non cammina e può usare solo `WAKE`, `STAND` e i comandi d'informazione (`LOOK`, `SCORE`, `HELP`, `WHO`, `INVENTORY`, `EQUIPMENT`, `AFFECTS`…), più tutti i comandi fuori dal personaggio (`OOC`, `QUIT`, `PAGE`, i canali). Gli altri ricevono *"Stai dormendo: prima svegliati (WAKE o STAND)"*. Prima si dormiva camminando, parlando e combattendo, con la rigenerazione sestuplicata. La morte rimette in piedi.
 
 ### Risoluzione dei round
 
@@ -107,9 +109,14 @@ Il comando `flee [direzione]` (`CmdFlee`) richiede di essere in combattimento. L
 - Se è specificata una direzione valida e libera, si tenta quella; altrimenti (nessuna direzione data, direzione non trovata, o bloccata) **si sceglie un'uscita a caso** — confermato dalla fonte (*helps/wimpy.txt*: *"if your character cannot flee in the specified direction for some reason (no exit, closed door, etc.), another direction will be chosen at random"*).
 - La fuga ha il **25% di probabilità di fallire** (scelta di design esplicita: la fonte conferma solo che *"An attempt to flee is not always successful"*, senza dare una percentuale — *helps/flee.txt*).
 - Una fuga riuscita **ferma il combattimento**, sposta il personaggio nella stanza di destinazione ed esegue automaticamente `look`.
+- Un **mostro** che fugge (WIMPY) sceglie solo uscite verso stanze della propria zona.
 - Costa **5 punti XP fissi** (`XP_PERSA_PER_FUGA`, scelta di design — la fonte conferma solo *"a small loss of experience"*, senza cifra esatta, *helps/flee.txt*) e **danneggia un pezzo di equipaggiamento a caso** tra quelli indossati (confermato in linea di principio dalla fonte: *"a small loss of experience and/or some minor damage to your equipment"*). A differenza della perdita di XP da morte (§3), questa perdita fissa non fa mai retrocedere di livello.
 
 Un mostro con `insegue_chi_fugge` (equivalente ai flag `HUNTER`/`TRACKER` della fonte) può inseguire la vittima nella stanza di destinazione: questo comportamento è stato generalizzato (vedi §7) a **qualunque** uscita dalla stanza, non solo a un `FLEE` esplicito, tramite `typeclasses/rooms.py:at_object_leave` — quindi anche il semplice `move_to()` di una fuga riuscita lo innesca automaticamente, senza bisogno di duplicare la logica dentro `tenta_fuga()`.
+
+### Niente altre vie d'uscita
+
+`FLEE` è l'unico modo di lasciare uno scontro. Dal 16 dicembre 2026 `QUIT`, `DREAM` e `WAKE` (dalle Dreamlands, anche su un altro personaggio) sono **rifiutati in combattimento** con un messaggio che suggerisce `FLEE`: prima permettevano di uscire senza costi, e `DREAM` seguito da `WAKE` portava alla stanza di richiamo da qualunque punto del mondo. Anche `SLEEP` e `REST` sono rifiutati mentre si combatte. La caduta della linea non passa da `QUIT`: il personaggio esce dal mondo e il combattimento si chiude da solo al round successivo (prima lo script del round andava in errore ogni 3 secondi).
 
 ## 3. Morte
 
@@ -128,7 +135,8 @@ Confermato dalla fonte (*helps/death.txt*), alla morte:
 - **Il cadavere di un giocatore è protetto**: solo il proprietario o il suo gruppo può frugarci dentro, confermato dalla fonte (*"Only you or someone from your group can retrieve the objects from your corpse"*) — i cadaveri di **mostri**, invece, restano liberi per chiunque (la fonte parla solo del "tuo" cadavere, quindi non c'è motivo di estendere la protezione ai mostri).
 - Il cadavere **decade** dopo circa **15 minuti reali** (confermato dalla fonte: *"Player corpses last approximately 30 game-hours (15 minutes of real time)"*); quando decade, il contenuto cade nella stanza invece di sparire all'istante — anch'esso confermato (*"once your corpse decays, your items will be left in the same room, where they can be picked up by anyone who finds them"*).
 - **Perdita di esperienza** legata al livello (vedi sotto).
-- **Respawn a piena salute** (HP, mana e movimento ripristinati al massimo) nella RESPAWN room associata al personaggio.
+- **Respawn a piena salute** (HP, mana e movimento ripristinati al massimo) nella RESPAWN room associata al personaggio. Chi muore **da scollegato** non viene rimesso nel mondo come corpo inerte: rientra nella stanza di respawn al prossimo collegamento. Veleno e peste restano sospesi mentre il personaggio è fuori dal gioco e riprendono al rientro.
+- La **posizione** torna in piedi (prima si rinasceva addormentati), e oltre agli effetti magici si azzerano anche gli attributi temporanei (`mod_temp_*`) e i poteri delle sottorazze in corso (EMPOWER, ENHANCE, MAJESTY, MISTFORM, RAGE). Se non c'è un uccisore (veleno, fame), insieme allo status di criminale cade anche la taglia.
 
 ### Perdita di XP alla morte
 
@@ -138,11 +146,17 @@ Confermato dalla fonte (*helps/death.txt*), alla morte:
 
 `world/pk.py:permapk_attivo()` legge un toggle globale, attivabile da un Immortale di livello IMPLEMENTOR, confermato dalla fonte (*helps/permapk.txt*): *"This command toggles the permadeath PK mode throughout the entire game. With this option toggled, a player's death will result in the deletion of their character from the database."*
 
-Quando PERMAPK è attiva, la morte di un personaggio giocante **non** segue la procedura normale sopra: niente cadavere, niente respawn — il personaggio viene **cancellato definitivamente dal database** (`vittima.delete()`). Si tratta quindi di una meccanica esplicitamente distruttiva e irreversibile. Il codice segnala questo come una semplificazione dichiarata: *"la fonte non descrive questo caso limite nel dettaglio"* riguardo all'assenza di cadavere/respawn in questa modalità — il principio (cancellazione) è confermato, i dettagli di contorno sono una scelta di design.
+Quando PERMAPK è attiva, la morte di un personaggio giocante **non** segue la procedura normale sopra: niente respawn — il personaggio viene **cancellato definitivamente dal database** (`vittima.delete()`). Si tratta quindi di una meccanica esplicitamente distruttiva e irreversibile. Prima della cancellazione chi ha ucciso incassa l'eventuale taglia, e ciò che il personaggio portava resta in un **cadavere sul posto**, libero per chiunque (dal 16 dicembre 2026: prima la taglia si perdeva e gli oggetti tornavano alla loro `home`). Il principio (cancellazione) è confermato dalla fonte; i dettagli di contorno sono una scelta di design.
 
 ## 4. Sistema PK e criminali
 
 CthulhuMUD è dichiaratamente *"a full PK game"* (confermato dalla fonte): il porting non impone alcun divieto tecnico generale al combattimento tra giocatori, coerentemente con questo principio. La legittimità in-character di un dato PK (guerra tra clan, vendetta per un furto, eccetera) resta una questione di moderazione umana da parte dello staff, non qualcosa che il codice possa arbitrare.
+
+### Mosse speciali e azioni ostili
+
+KICK, BASH, TRIP, DISARM, DIRT e BACKSTAB richiedono di **conoscere la skill** omonima (DIRT: Terra negli Occhi) e se ne può fare **una per round** (3 secondi), come il morso dei Vampiri. Mosse speciali, morso, CUT e bambole voodoo, poteri delle sottorazze e incantesimi ostili seguono le **stesse regole di KILL**: un newbie non si attacca per nessun motivo, un PNG protetto solo con MURDER, e chi non è collegato non è un bersaglio. Un seguace mandato con ORDER, un evocato o un mostro scatenato con la magia rispondono alle regole di chi li controlla, che diventa criminale al loro posto. Fino al 15 dicembre 2026 queste regole valevano solo per KILL e MURDER.
+
+Non si fruga addosso a nessuno: `GET <oggetto> <contenitore>` vale per i cadaveri, non per i personaggi o i PNG vivi, e GIVE consegna solo a qualcuno.
 
 ### Diventare criminali
 
@@ -173,11 +187,13 @@ Gli importi esatti di taglia e ricompensa non sono specificati dalla fonte: sono
 
 Il sistema di missioni della **Gilda dei Cacciatori di Taglie di Dylath-Leen** (`commands/cthulhu_pk.py:CmdMission`, `CmdDeliver`) implementa `mission request|info|time|complete|abort|points|list|buy` come confermato dalla fonte (*helps/bounty.txt*), con tre tipi casuali: **corriere** (consegna un pacco, tramite `DELIVER <npc>`), **recupero** (ritrova un oggetto rubato) e **caccia** (uccide un NPC criminale generato apposta). Dettagli confermati dalla fonte: `MISSION COMPLETE` richiede di tornare all'Ufficio Taglie **tranne** per le missioni di corriere, dove la consegna stessa dà la ricompensa; un tentativo di richiesta può risolversi in *"nessuna missione disponibile"*, con un'attesa di 5 minuti prima di riprovare; dopo aver completato una missione si attende 30 minuti reali prima della successiva; `MISSION ABORT` costa 5 punti Fama. Importi di ricompensa, durata delle missioni e percentuali di successo non sono specificati dalla fonte (scelte di design). Semplificazione dichiarata: il bersaglio delle missioni di caccia è sempre un NPC criminale generato ad hoc, non un giocatore o un mostro selvatico già presente nel mondo.
 
+Dal 16 dicembre 2026 (audit del 15 dicembre, ECO-4, ECO-5, CMB-22): `MISSION REQUEST` funziona solo all'Ufficio Taglie; il fuggitivo e l'oggetto rubato nascono in una stanza fra 2 e 8 passi dall'Ufficio (mai una stanza di partenza o una con un negozio), che la missione nomina e `MISSION INFO` ripete; una missione scaduta si chiude da sola (al primo `MISSION`, `SCORE` o richiesta) con 5 minuti di attesa; `MISSION ABORT` impone la stessa attesa di 5 minuti; abbandono, scadenza e completamento cancellano dal mondo fuggitivo, pacco e oggetto rubato. `MISSION BUY` accetta anche `gold` per l'oro.
+
 I comandi `AUTO*` legati al combattimento/PK, tutti confermati come elenco dalla fonte (*helps/autokill.txt*, elenco `AUTO COMMANDS`), sono implementati in `commands/cthulhu_pk.py` come semplici toggle booleani, consultabili con `AUTOLIST`:
 
 | Comando | Stato nel porting |
 |---|---|
-| `AUTOGOLD` | tracciato e mostrato in `AUTOLIST`, ma **non ha ancora effetto**: il porting non fa mai cadere oro dall'uccisione di un mostro (semplificazione dichiarata) |
+| `AUTOGOLD` | l'oro di un mostro ucciso va subito nella borsa (con `AUTOSPLIT`, diviso col gruppo presente); senza, resta nel cadavere come monete da raccogliere con `get oro cadavere` (dal 16 dicembre 2026, vedi il capitolo 5) |
 | `AUTOLOOT` | tracciato ma **non ha ancora effetto**: gli NPC non mettono equipaggiamento nel proprio cadavere (nessun sistema di bottino da mostri) |
 | `AUTOKILL` | tracciato ma **non ha ancora effetto sull'esito**: il porting non ha mai avuto una risoluzione "stordisci senza uccidere" — 0 HP significa sempre morte reale, scelta di design fin dalle prime fasi del combattimento |
 | `NOLOOT` | **pienamente funzionale**: il cadavere è già protetto di default (solo proprietario/gruppo), `NOLOOT` attivo esclude anche il proprio gruppo |
@@ -223,7 +239,7 @@ Sotto la soglia grave (≤10), il personaggio riceve anche un avviso testuale (*
 
 **THERAPY** (`world/sanita.py:esegui_therapy`): a pagamento presso un NPC terapeuta, con tre trattamenti (base/intensiva/completa, costi e recuperi crescenti) — confermato dalla fonte che esistono più trattamenti a pagamento e che il risultato **non è garantito** (*"the therapist will not give you a refund if it fails"*); nel porting c'è un 20% di probabilità che la seduta non sortisca alcun effetto (scelta di design, percentuale non data dalla fonte). Nomi dei trattamenti, costi esatti e quantità di recupero sono scelte di design.
 
-**PSYCHOLOGY** (`world/sanita.py:esegui_psychology`): skill gratuita ma che costa **300 punti movimento** e richiede circa **30 secondi** per risolversi (entrambi confermati dalla fonte: *"Each psychology session costs 300 movement points, and it takes approximately 30 seconds to complete"*). L'esito dipende dal rating della skill (o di `self_discipline`) e dal divario di sanity tra curatore e bersaglio; un fallimento può **ritorcersi contro il curatore**, facendogli perdere sanity (confermato: *"a failed attempt could even damage the sanity of the player"*). La fonte non descrive un'interruzione della seduta (a differenza del lancio di incantesimi): il porting non ne inventa una analoga non documentata.
+**PSYCHOLOGY** (`world/sanita.py:esegui_psychology`): vale solo su chi ha una sanity (un personaggio, non un mostro né un oggetto: prima la seduta ne assegnava una al mostro, condannandolo alle azioni erratiche); skill gratuita ma che costa **300 punti movimento** e richiede circa **30 secondi** per risolversi (entrambi confermati dalla fonte: *"Each psychology session costs 300 movement points, and it takes approximately 30 seconds to complete"*). L'esito dipende dal rating della skill (o di `self_discipline`) e dal divario di sanity tra curatore e bersaglio; un fallimento può **ritorcersi contro il curatore**, facendogli perdere sanity (confermato: *"a failed attempt could even damage the sanity of the player"*). La fonte non descrive un'interruzione della seduta (a differenza del lancio di incantesimi): il porting non ne inventa una analoga non documentata.
 
 ## 6. Fame e sete
 
@@ -235,7 +251,7 @@ Confermato dalla fonte (*helps/eat.txt*): *"hunger and/or thirst can seriously w
 |---|---|---|
 | Avviso | 50 | solo un messaggio ("hai fame"/"hai sete"), nessuna penalità |
 | Penalità | 80 | malus meccanico a colpire |
-| Critica | 100 | danno periodico |
+| Critica | 100 | danno periodico e niente rigenerazione degli HP |
 
 Le soglie esatte, la velocità di aumento e l'entità della penalità/danno **non sono specificate dalla fonte**: sono scelte di design esplicite, facili da ritarare.
 
@@ -243,6 +259,7 @@ Le soglie esatte, la velocità di aumento e l'entità della penalità/danno **no
 
 - **Malus a colpire**: +15 di penalità a `calcola_hit_chance` per ciascuno tra appetito e sete che sia in stato "grave" o "critico" (fino a −30 cumulativo se entrambi sono critici) — confermato in linea di principio dalla fonte (*"seriously weaken your character"*).
 - **Danno periodico**: oltre soglia critica, 3 danni per tick per ciascuno tra fame e sete (fino a 6 cumulativo), applicati come danno non fisico — può portare fino alla morte, confermato dalla fonte (*"eventually leading to death"*).
+- **Niente guarigione**: dal 16 dicembre 2026, oltre la soglia critica di fame o di sete **gli HP smettono di rigenerarsi** (mana e movimento no; costante `FAME_SETE_FERMANO_RIGENERAZIONE_HP` in `world/sopravvivenza.py`). Prima la rigenerazione in piedi superava sempre il danno, e fame e sete non uccidevano mai. Gli avvisi arrivano prima: a 80 (*"se non mangi presto smetterai di guarire, e il digiuno ti ucciderà"*) e a 100 (*"le ferite non si rimarginano più"*).
 - L'incantesimo **Ascetismo** sospende del tutto il bisogno di cibo/acqua per la sua durata.
 
 ### Comandi EAT/DRINK/FEED/FEEDME
@@ -283,6 +300,8 @@ Ogni voce include anche una descrizione testuale, un set di skill di combattimen
 
 Un mostro con `attacca_a_vista=True` attacca automaticamente un personaggio che entra nella sua stanza, ma solo se il **livello effettivo** del personaggio non supera il livello del mostro di oltre un margine (`MARGINE_AGGRESSIONE = 5`, scelta di design): questo traduce il flag `AGGRESSIVE` della fonte (*immhelp_flags.txt*: *"The mob will attack everyone who's not very superior in level"*) — un personaggio molto più forte del mostro non viene aggredito. La logica è centralizzata in `world/mostri.py:tenta_aggro()`, riusata sia quando è il **personaggio** a entrare nella stanza (`typeclasses/rooms.py:at_object_receive`) sia quando è il **mostro** a vagare in una stanza già occupata (`world/mostri_movimento.py`) — un bug reale trovato in audit: `move_to()` non passa da `at_object_receive` lato NPC, quindi prima di questa correzione un mostro aggressivo che vagava in una stanza con giocatori fermi non li attaccava mai.
 
+Un mostro attacca solo chi **può vedere**: non chi è invisibile (a meno che il mostro non sia di livello molto più alto o veda l'invisibile, come per i giocatori), non lo staff in `WIZINVIS` né lo staff senza professione, che è lì per osservare (dal 16 dicembre 2026: prima un cacciatore notturno attaccava anche l'amministratore invisibile, che con PERMAPK attiva rischiava la cancellazione del personaggio).
+
 ### Guardie contro i criminali
 
 La stessa funzione `tenta_aggro()` gestisce anche il caso guardia: un NPC marcato `db.protetto` attacca a vista un personaggio marcato `db.criminale`, indipendentemente dal proprio flag `attacca_a_vista` — confermato dalla fonte (*helps/criminal.txt*: *"There are some NPCs that will automatically attack a criminal on sight"*).
@@ -295,7 +314,9 @@ La stessa funzione `tenta_aggro()` gestisce anche il caso guardia: un NPC marcat
 
 `world/mostri_movimento.py` implementa un'IA di vagabondaggio ispirata al flag `SENTINEL` della fonte (*immhelp_flags.txt*: *"doesn't do random movement"*) e al meccanismo di innesco documentato per i mob generici (*immhelp_conditions.txt*: una condizione valutata a ogni tick periodico — non un vero pathfinding). Un mostro **non** marcato `sentinella` ha, a ogni tick (30 secondi reali, scelta di design), una probabilità del 25% (scelta di design) di spostarsi in un'uscita a caso; se non si sposta, ha invece una probabilità del 15% di recitare una battuta ambientale presa da `db.frasi_ambiente` — l'equivalente in spirito del comando `MPECHO` della fonte (*immhelp_mobcommands.txt*: *"issues the text string as an echo event"*), qui semplice testo invece di un vero motore di scripting generico (scelta di design condivisa: niente VM MOBprogram-like, dato che non esistono altri builder che scriverebbero contenuti in un linguaggio dedicato). Un mostro **sentinella** (es. la mummia custode, il piccolo shoggoth) non vaga mai, riservato ai guardiani di un luogo preciso.
 
-Il vagabondare è vincolato all'**area** di origine del mostro: le uscite candidate sono ristrette alle sole stanze che condividono una categoria di tag con la zona del mostro (`world/popola_mostri.py:ZONA_CATEGORIE`) — equivalente al flag `STAY-AREA` della fonte (*"The mob will not leave its area"*).
+Il vagabondare è vincolato all'**area** di origine del mostro: le uscite candidate sono ristrette alle sole stanze che condividono una categoria di tag con la zona del mostro (`world/popola_mostri.py:ZONA_CATEGORIE`) — equivalente al flag `STAY-AREA` della fonte (*"The mob will not leave its area"*). Lo stesso vincolo vale per l'inseguimento e per la fuga dei mostri: un mostro non insegue né fugge fuori dalla sua zona, e uno che ci si trovi comunque (per esempio trascinato prima della correzione del 16 dicembre 2026) al tick successivo torna alla stanza dove è nato.
+
+Il ripopolamento (`world/repop.py`) considera una zona **occupata** se un giocatore collegato si trova in una qualunque delle sue stanze (prima contavano solo le stanze dove nascono i mostri, e un giocatore fermo altrove faceva ripopolare la zona ogni 5 minuti invece che ogni 30).
 
 ### Hunter/Tracker
 

@@ -48,197 +48,263 @@ sequenza), unite dalle tre vie-ponte.
 
 from evennia.utils import create, search
 
+from world.lingua import DIREZIONI, T, imposta_bilingue, imposta_inglese
+
 TAG_CATEGORY = "arkham_street"
 
-# chiave_via -> (nome_stanza, descrizione)
+# chiave_via -> (nome_stanza, descrizione), in italiano e in inglese
+# (i nomi inglesi sono quelli dell'originale: "North Garrison Street")
 STREETS = {
     # --- Le tre vie-ponte (spina dorsale Nord/Sud) ---
     "garrison_nord": (
-        "Via Garrison Nord",
-        "Il grande viale che taglia in due Arkham Nord, separando "
-        "convenzionalmente l'Est dall'Ovest cittadino. Verso sud, oltre "
-        "il ponte, si intravede la sponda opposta del Miskatonic.",
+        T("Via Garrison Nord", "North Garrison Street"),
+        T("Il grande viale che taglia in due Arkham Nord, separando "
+          "convenzionalmente l'Est dall'Ovest cittadino. Verso sud, oltre "
+          "il ponte, si intravede la sponda opposta del Miskatonic.",
+          "The great avenue that cuts North Arkham in two, by custom "
+          "dividing the town's East from its West. To the south, beyond "
+          "the bridge, the far bank of the Miskatonic can just be made "
+          "out."),
     ),
     "garrison_sud": (
-        "Via Garrison Sud",
-        "La prosecuzione meridionale di Garrison Street, dall'altra "
-        "parte del fiume. Il traffico di carrozze e automobili è più "
-        "fitto qui, vicino al cuore commerciale della città.",
+        T("Via Garrison Sud", "South Garrison Street"),
+        T("La prosecuzione meridionale di Garrison Street, dall'altra "
+          "parte del fiume. Il traffico di carrozze e automobili è più "
+          "fitto qui, vicino al cuore commerciale della città.",
+          "The southern stretch of Garrison Street, on the other side of "
+          "the river. The traffic of carriages and automobiles is heavier "
+          "here, close to the commercial heart of the town."),
     ),
     "peabody_nord": (
-        "Viale Peabody Nord",
-        "Un viale alberato che corre verso il fiume, con la sagoma "
-        "squadrata dell'osservatorio visibile in lontananza verso "
-        "ovest.",
+        T("Viale Peabody Nord", "North Peabody Avenue"),
+        T("Un viale alberato che corre verso il fiume, con la sagoma "
+          "squadrata dell'osservatorio visibile in lontananza verso "
+          "ovest.",
+          "A tree-lined avenue running toward the river, with the squat "
+          "silhouette of the observatory visible in the distance to the "
+          "west."),
     ),
     "peabody_sud": (
-        "Viale Peabody Sud",
-        "La sponda meridionale del viale Peabody, animata dal viavai "
-        "verso il commissariato di polizia.",
+        T("Viale Peabody Sud", "South Peabody Avenue"),
+        T("La sponda meridionale del viale Peabody, animata dal viavai "
+          "verso il commissariato di polizia.",
+          "The southern bank of Peabody Avenue, busy with the comings and "
+          "goings around the police station."),
     ),
     "west_nord": (
-        "Via West Nord",
-        "Una via residenziale nella parte occidentale di Arkham Nord, "
-        "che scende dolcemente verso il fiume.",
+        T("Via West Nord", "North West Street"),
+        T("Una via residenziale nella parte occidentale di Arkham Nord, "
+          "che scende dolcemente verso il fiume.",
+          "A residential street in the western part of North Arkham, "
+          "sloping gently down toward the river."),
     ),
     "west_sud": (
-        "Via West Sud",
-        "La prosecuzione meridionale di West Street, fiancheggiata da "
-        "edifici pubblici e case signorili.",
+        T("Via West Sud", "South West Street"),
+        T("La prosecuzione meridionale di West Street, fiancheggiata da "
+          "edifici pubblici e case signorili.",
+          "The southern stretch of West Street, lined with public "
+          "buildings and fine houses."),
     ),
 
     # --- Arkham Nord: vie orizzontali ad ovest di Garrison ---
     "derby_ovest": (
-        "Via Derby Ovest",
-        "Una via commerciale vivace, la più a nord di Arkham, "
-        "fiancheggiata da negozi di ogni genere.",
+        T("Via Derby Ovest", "West Derby Street"),
+        T("Una via commerciale vivace, la più a nord di Arkham, "
+          "fiancheggiata da negozi di ogni genere.",
+          "A lively shopping street, the northernmost in Arkham, lined "
+          "with stores of every kind."),
     ),
     "derby_est": (
-        "Via Derby Est",
-        "Il tratto orientale di Derby Street, oltre Garrison, con un "
-        "carattere più tranquillo e residenziale.",
+        T("Via Derby Est", "East Derby Street"),
+        T("Il tratto orientale di Derby Street, oltre Garrison, con un "
+          "carattere più tranquillo e residenziale.",
+          "The eastern stretch of Derby Street, past Garrison, quieter "
+          "and more residential in character."),
     ),
     "curwen_ovest": (
-        "Via Curwen Ovest",
-        "Una via stretta che porta il nome di un'antica e controversa "
-        "famiglia di Arkham. Le case qui sembrano più vecchie che "
-        "altrove.",
+        T("Via Curwen Ovest", "West Curwen Street"),
+        T("Una via stretta che porta il nome di un'antica e controversa "
+          "famiglia di Arkham. Le case qui sembrano più vecchie che "
+          "altrove.",
+          "A narrow street bearing the name of an old and notorious "
+          "Arkham family. The houses here seem older than anywhere else."),
     ),
     "hyde_ovest": (
-        "Via Hyde Ovest",
-        "Una via tranquilla, con negozi di mobili e forniture per la "
-        "casa.",
+        T("Via Hyde Ovest", "West Hyde Street"),
+        T("Una via tranquilla, con negozi di mobili e forniture per la "
+          "casa.",
+          "A quiet street of furniture stores and household suppliers."),
     ),
     "armitage_ovest": (
-        "Via Armitage Ovest",
-        "Corre verso la stazione ferroviaria, il cui fischio dei treni "
-        "si sente distintamente da qui.",
+        T("Via Armitage Ovest", "West Armitage Street"),
+        T("Corre verso la stazione ferroviaria, il cui fischio dei treni "
+          "si sente distintamente da qui.",
+          "It runs toward the railroad station, and the whistle of the "
+          "trains can be heard clearly from here."),
     ),
 
     # --- Arkham Nord: quadrante universitario/parco (est) ---
     "federal_nord": (
-        "Via Federal Nord",
-        "Una piccola via nel quadrante nord-orientale della città, "
-        "vicino al porto sul fiume.",
+        T("Via Federal Nord", "North Federal Street"),
+        T("Una piccola via nel quadrante nord-orientale della città, "
+          "vicino al porto sul fiume.",
+          "A small street in the northeastern quarter of town, near the "
+          "river harbor."),
     ),
     "fishe_nord": (
-        "Via Fishe Nord",
-        "Una via di artigiani e piccoli negozi, non lontana dal molo.",
+        T("Via Fishe Nord", "North Fishe Street"),
+        T("Una via di artigiani e piccoli negozi, non lontana dal molo.", "A street of craftsmen and small shops, not far from the wharf."),
     ),
     "jenkin_nord": (
-        "Via Jenkin Nord",
-        "Una via elegante, con il Grand Hotel di Arkham che domina "
-        "l'incrocio.",
+        T("Via Jenkin Nord", "North Jenkin Street"),
+        T("Una via elegante, con il Grand Hotel di Arkham che domina "
+          "l'incrocio.",
+          "An elegant street, with the Grand Hotel of Arkham looming over "
+          "the crossing."),
     ),
     "whatley_nord": (
-        "Via Whatley",
-        "Una via secondaria che prende il nome da un'altra famiglia "
-        "nota da queste parti, per ragioni non sempre lusinghiere.",
+        T("Via Whatley", "Whatley Street"),
+        T("Una via secondaria che prende il nome da un'altra famiglia "
+          "nota da queste parti, per ragioni non sempre lusinghiere.",
+          "A side street named after another family well known in these "
+          "parts, and not always for flattering reasons."),
     ),
     "goode_nord": (
-        "Vicolo Goode",
-        "Uno stretto vicolo vicino alla riva del fiume, all'estremità "
-        "orientale della città.",
+        T("Vicolo Goode", "Goode Lane"),
+        T("Uno stretto vicolo vicino alla riva del fiume, all'estremità "
+          "orientale della città.",
+          "A narrow lane near the riverbank, at the eastern edge of town."),
     ),
     "apple_nord": (
-        "Vicolo Apple",
-        "Un vicoletto ombreggiato da meli, all'estremità occidentale "
-        "di Arkham Nord.",
+        T("Vicolo Apple", "Apple Lane"),
+        T("Un vicoletto ombreggiato da meli, all'estremità occidentale "
+          "di Arkham Nord.",
+          "A little lane shaded by apple trees, at the western edge of "
+          "North Arkham."),
     ),
     "water_nord": (
-        "Via Water",
-        "Corre lungo l'argine settentrionale del Miskatonic, "
-        "affacciata sui tre ponti che portano alla città vecchia.",
+        T("Via Water", "Water Street"),
+        T("Corre lungo l'argine settentrionale del Miskatonic, "
+          "affacciata sui tre ponti che portano alla città vecchia.",
+          "It runs along the northern embankment of the Miskatonic, "
+          "overlooking the three bridges that lead to the old town."),
     ),
 
     # --- Arkham Sud: vie orizzontali, dalla più vicina al fiume ---
     "river_ovest": (
-        "Via River Ovest",
-        "La prima via a sud del fiume, appena oltre i ponti.",
+        T("Via River Ovest", "West River Street"),
+        T("La prima via a sud del fiume, appena oltre i ponti.", "The first street south of the river, just past the bridges."),
     ),
     "main_ovest": (
-        "Via Main Ovest",
-        "L'arteria commerciale principale della città vecchia.",
+        T("Via Main Ovest", "West Main Street"),
+        T("L'arteria commerciale principale della città vecchia.", "The main commercial artery of the old town."),
     ),
     "church_ovest": (
-        "Via Church Ovest",
-        "Il cuore della città vecchia: qui sorge l'ingresso della "
-        "Miskatonic University, tra negozi e case di culto.",
+        T("Via Church Ovest", "West Church Street"),
+        T("Il cuore della città vecchia: qui sorge l'ingresso della "
+          "Miskatonic University, tra negozi e case di culto.",
+          "The heart of the old town: here stands the entrance to "
+          "Miskatonic University, among shops and houses of worship."),
     ),
     "church_est": (
-        "Via Church Est",
-        "Il tratto orientale di Church Street, più residenziale, "
-        "verso il quartiere di French Hill.",
+        T("Via Church Est", "East Church Street"),
+        T("Il tratto orientale di Church Street, più residenziale, "
+          "verso il quartiere di French Hill.",
+          "The eastern stretch of Church Street, more residential, "
+          "heading toward the French Hill district."),
     ),
     "college_ovest": (
-        "Via College Ovest",
-        "Fiancheggiata da edifici pubblici e istituzioni cittadine, "
-        "vicino al campus universitario.",
+        T("Via College Ovest", "West College Street"),
+        T("Fiancheggiata da edifici pubblici e istituzioni cittadine, "
+          "vicino al campus universitario.",
+          "Lined with public buildings and civic institutions, close to "
+          "the university campus."),
     ),
     "college_est": (
-        "Via College Est",
-        "Il tratto orientale di College Street, verso la prima banca "
-        "di Arkham.",
+        T("Via College Est", "East College Street"),
+        T("Il tratto orientale di College Street, verso la prima banca "
+          "di Arkham.",
+          "The eastern stretch of College Street, toward the First Bank "
+          "of Arkham."),
     ),
     "pickman_ovest": (
-        "Via Pickman Ovest",
-        "Una via dal nome inquietante per chi conosce certe voci sulla "
-        "città, fiancheggiata da alberghi modesti.",
+        T("Via Pickman Ovest", "West Pickman Street"),
+        T("Una via dal nome inquietante per chi conosce certe voci sulla "
+          "città, fiancheggiata da alberghi modesti.",
+          "A street with an unsettling name for anyone who knows certain "
+          "rumors about the town, lined with modest hotels."),
     ),
     "pickman_est": (
-        "Via Pickman Est",
-        "Il tratto orientale di Pickman Street, verso il porto "
-        "passeggeri.",
+        T("Via Pickman Est", "East Pickman Street"),
+        T("Il tratto orientale di Pickman Street, verso il porto "
+          "passeggeri.",
+          "The eastern stretch of Pickman Street, toward the passenger "
+          "docks."),
     ),
     "miskatonic_ovest": (
-        "Viale Miskatonic Ovest",
-        "Un ampio viale che porta il nome del fiume e dell'università, "
-        "con l'osservatorio cittadino in fondo alla vista.",
+        T("Viale Miskatonic Ovest", "West Miskatonic Avenue"),
+        T("Un ampio viale che porta il nome del fiume e dell'università, "
+          "con l'osservatorio cittadino in fondo alla vista.",
+          "A broad avenue named after the river and the university, with "
+          "the town observatory closing the view at its far end."),
     ),
     "washington_ovest": (
-        "Via Washington Ovest",
-        "La via più meridionale della città vecchia, tranquilla e "
-        "residenziale.",
+        T("Via Washington Ovest", "West Washington Street"),
+        T("La via più meridionale della città vecchia, tranquilla e "
+          "residenziale.",
+          "The southernmost street of the old town, quiet and "
+          "residential."),
     ),
     "washington_est": (
-        "Via Washington Est",
-        "Il tratto orientale di Washington Street, con l'Istituto "
-        "d'Arte di Arkham in vista.",
+        T("Via Washington Est", "East Washington Street"),
+        T("Il tratto orientale di Washington Street, con l'Istituto "
+          "d'Arte di Arkham in vista.",
+          "The eastern stretch of Washington Street, with the Arkham "
+          "Institute of Art in sight."),
     ),
 
     # --- Arkham Sud: vie minori a un solo lato ---
     "bad_water_sud": (
-        "Strada Bad Water",
-        "Una strada periferica dal nome poco invitante, all'estremità "
-        "occidentale della città vecchia.",
+        T("Strada Bad Water", "Bad Water Road"),
+        T("Una strada periferica dal nome poco invitante, all'estremità "
+          "occidentale della città vecchia.",
+          "An outlying road with an uninviting name, at the western edge "
+          "of the old town."),
     ),
     "boundary_sud": (
-        "Via Boundary",
-        "Come dice il nome, segna uno dei confini della città vecchia.",
+        T("Via Boundary", "Boundary Street"),
+        T("Come dice il nome, segna uno dei confini della città vecchia.", "As the name says, it marks one of the boundaries of the old town."),
     ),
     "crane_ovest": (
-        "Via Crane Ovest",
-        "Una via tranquilla nella parte occidentale della città "
-        "vecchia.",
+        T("Via Crane Ovest", "West Crane Street"),
+        T("Una via tranquilla nella parte occidentale della città "
+          "vecchia.",
+          "A quiet street in the western part of the old town."),
     ),
     "lich_est": (
-        "Via Lich",
-        "Una via dal nome sinistro, non a caso adiacente al vecchio "
-        "cimitero cittadino.",
+        T("Via Lich", "Lich Street"),
+        T("Una via dal nome sinistro, non a caso adiacente al vecchio "
+          "cimitero cittadino.",
+          "A street with a sinister name, and not by chance: it runs "
+          "beside the old town cemetery."),
     ),
     "powder_mill_sud": (
-        "Via Powder Mill",
-        "Prende il nome da un vecchio mulino da polvere da sparo, "
-        "ormai scomparso.",
+        T("Via Powder Mill", "Powder Mill Street"),
+        T("Prende il nome da un vecchio mulino da polvere da sparo, "
+          "ormai scomparso.",
+          "It takes its name from an old gunpowder mill, long since "
+          "vanished."),
     ),
     "parsonage_sud": (
-        "Via Parsonage",
-        "Una via tranquilla nei pressi della basilica di San Genesio.",
+        T("Via Parsonage", "Parsonage Street"),
+        T("Una via tranquilla nei pressi della basilica di San Genesio.", "A quiet street near St. Genisius' Basilica."),
     ),
     "french_hill_sud": (
-        "Via French Hill",
-        "Sale dolcemente verso la collina che le da' il nome, "
-        "affacciata sui moli passeggeri.",
+        T("Via French Hill", "French Hill Street"),
+        T("Sale dolcemente verso la collina che le da' il nome, "
+          "affacciata sui moli passeggeri.",
+          "It climbs gently toward the hill that gives it its name, "
+          "overlooking the passenger docks."),
     ),
 }
 
@@ -309,32 +375,49 @@ OPPOSTA = {
 }
 
 
+def _allinea_via(room, chiave):
+    """Nome e descrizione inglesi della stanza-via (idempotente)."""
+    nome, descrizione = STREETS[chiave]
+    imposta_bilingue(room, "desc", descrizione)
+    imposta_inglese(room, nome=nome.per("en"))
+
+
 def _get_or_create_street(chiave):
-    """Trova la stanza-via <chiave>, o la crea."""
+    """Trova la stanza-via <chiave>, o la crea. In tutti e due i casi le
+    da' nome e descrizione inglesi."""
     tag_key = f"street_{chiave}"
     existing = search.search_tag(tag_key, category=TAG_CATEGORY)
     if existing:
+        _allinea_via(existing[0], chiave)
         return existing[0]
     nome, descrizione = STREETS[chiave]
-    room = create.create_object("typeclasses.rooms.Room", key=nome)
-    room.db.desc = descrizione
+    room = create.create_object("typeclasses.rooms.Room", key=nome.per("it"))
     room.tags.add(tag_key, category=TAG_CATEGORY)
     room.tags.add(f"arkham_via_{chiave}", category="arkham_location")
+    _allinea_via(room, chiave)
     return room
+
+
+def _allinea_direzione(uscita):
+    """Nome e alias inglesi di un'uscita-direzione (north/n...)."""
+    voce = DIREZIONI.get((uscita.key or "").strip().lower())
+    if voce:
+        imposta_inglese(uscita, nome=voce[0], alias=voce[1])
+    return uscita
 
 
 def _get_or_create_exit(origine, destinazione, chiave, alias):
     """Crea un'uscita da origine a destinazione se non esiste gia'."""
     for obj in origine.exits:
         if obj.destination and obj.destination.id == destinazione.id:
-            return obj
-    return create.create_object(
+            return _allinea_direzione(obj)
+    return _allinea_direzione(create.create_object(
         "typeclasses.exits.Exit",
         key=chiave,
         aliases=[alias] if alias else [],
         location=origine,
         destination=destinazione,
-    )
+    ))
 
 
 def crea_vie_arkham():
@@ -361,6 +444,6 @@ def crea_vie_arkham():
             problemi.append((chiave, direzioni))
 
     if problemi:
-        raise RuntimeError(f"Conflitti di direzione rilevati: {problemi}")
+        raise RuntimeError(f"Conflitti di direzione rilevati: {problemi}")  # non tradurre
 
     return vie

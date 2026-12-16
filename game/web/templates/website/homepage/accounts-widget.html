@@ -1,32 +1,52 @@
 {% comment %}
 Quando un conteggio e' zero, la vista di Evennia
-(evennia/web/website/views/index.py) non passa 0 ma la stringa inglese
-"no one", che finiva cosi' in chiaro nella pagina italiana
-("Ci sono attualmente no one connessi"). Non potendo cambiare la vista
-della libreria, la si traduce qui. Riguarda num_accounts_connected e
-num_accounts_registered_recent, gli unici due con quel trattamento.
+(evennia/web/website/views/index.py) non passa 0 ma una parola inglese
+("no one", "none", "no"), che finiva cosi' in chiaro nella pagina
+italiana ("Ci sono attualmente no one connessi", e ancora "none sono
+stati creati"). Non potendo cambiare la vista della libreria, il filtro
+conta (web/lingua_web.py) la riporta a 0 e il testo si scrive qui, in
+tutte e due le lingue.
 {% endcomment %}
+{% with connessi=num_accounts_connected|conta registrati=num_accounts_registered|conta creati=num_accounts_registered_recent|conta recenti=num_accounts_connected_recent|conta %}
 <div class="card">
     <h4 class="card-header text-center">Account</h4>
 
     <div class="card-body">
+        {% if en %}
         <p>
-            {% if num_accounts_connected == "no one" %}
+            {% if connessi == 0 %}There is <strong>no one</strong> connected right now,{% elif connessi == 1 %}There is <strong>1</strong> account connected right now,{% else %}There are <strong>{{ connessi }}</strong> accounts connected right now,{% endif %}
+            out of <strong>{{ registrati }}</strong> registered account{{ registrati|pluralize }}.
+        </p>
+        <p>
+            Of these, {% if creati == 0 %}<strong>none</strong> were{% elif creati == 1 %}<strong>1</strong> was{% else %}<strong>{{ creati }}</strong> were{% endif %}
+            created this week, and {% if recenti == 0 %}<strong>none</strong>{% else %}<strong>{{ recenti }}</strong>{% endif %}
+            logged in during the last seven days.
+        </p>
+        {% else %}
+        <p>
+            {% if connessi == 0 %}
             Al momento non c'e' <strong>nessuno</strong> connesso, su un totale di
             {% else %}
-            Ci sono attualmente <strong>{{num_accounts_connected}}</strong> connessi su un totale di
+            Ci sono attualmente <strong>{{ connessi }}</strong> connessi su un totale di
             {% endif %}
-            <strong>{{num_accounts_registered}}</strong> account registrati.
+            <strong>{{ registrati }}</strong> account registrati.
         </p>
         <p>
             Di questi,
-            {% if num_accounts_registered_recent == "no one" %}
+            {% if creati == 0 %}
             <strong>nessuno</strong> e' stato creato
             {% else %}
-            <strong>{{num_accounts_registered_recent}}</strong> sono stati creati
+            <strong>{{ creati }}</strong> sono stati creati
             {% endif %}
-            questa settimana, e <strong>{{num_accounts_connected_recent}}</strong> si sono connessi negli
-            ultimi sette giorni.
+            questa settimana, e
+            {% if recenti == 0 %}
+            <strong>nessuno</strong> si e' connesso
+            {% else %}
+            <strong>{{ recenti }}</strong> si sono connessi
+            {% endif %}
+            negli ultimi sette giorni.
         </p>
+        {% endif %}
     </div>
 </div>
+{% endwith %}

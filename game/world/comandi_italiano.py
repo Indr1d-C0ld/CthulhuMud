@@ -3,12 +3,18 @@ Nomi italiani dei comandi (fase 1 della traduzione dell'interfaccia).
 
 PERCHE' QUESTO MODULO ESISTE
 ----------------------------
-Il gioco e' interamente in italiano - stanze, oggetti, messaggi, aiuti -
-tranne i nomi dei comandi, ereditati dalla fonte inglese. Per chi arriva
-da zero e' proprio quello lo scoglio: non le regole, ma dover sapere che
-per guardarsi intorno si scrive LOOK e non GUARDA.
+I comandi hanno la chiave inglese, ereditata dalla fonte. Dal 14 dicembre
+2026 il gioco si gioca in italiano o in inglese (world/lingua.py), e chi
+gioca in italiano deve poter scrivere i comandi nella sua lingua: per
+chi arriva da zero e' proprio quello lo scoglio, non le regole, ma dover
+sapere che per guardarsi intorno si scrive LOOK e non GUARDA.
+(Audit del 15 dicembre 2026, LIN-14: il testo diceva ancora che il gioco
+e' "interamente in italiano tranne i nomi dei comandi".)
 
-Qui si aggiunge un nome italiano a ogni comando di gioco. I nomi inglesi
+Qui si aggiunge un nome italiano a ogni comando di gioco, e anche ai
+comandi dell'account (WHO, QUIT, IC, OOC..., audit del 15 dicembre 2026,
+DOC-4): la tabella si applica al cmdset del personaggio e a quello
+dell'account. I nomi inglesi
 NON vengono toccati: restano chiavi valide, cosi' nulla di cio' che
 funziona oggi smette di funzionare, e chi ha gia' la memoria delle dita
 non deve reimpararla. Un alias non sostituisce, si affianca.
@@ -32,7 +38,10 @@ silenzio, senza alcun messaggio d'errore.
 
 Per questo esiste verifica_collisioni(), che confronta gli alias con i
 nomi delle uscite realmente presenti nel mondo e con i nomi gia'
-occupati nei cmdset. L'audit la esegue: se un domani qualcuno aggiunge
+occupati nei cmdset del personaggio e dell'account. Controlla anche gli
+alias dei canali: Evennia li trasforma in nick di chi e' iscritto, e un
+nick vince su qualunque comando (l'alias "ooc" del canale gossip
+rubava il comando OOC, audit del 15 dicembre 2026, LIN-4). L'audit la esegue: se un domani qualcuno aggiunge
 un'uscita chiamata "guarda", il controllo lo segnala prima che diventi
 un difetto silenzioso.
 
@@ -195,6 +204,26 @@ ALIAS_ITALIANI = {
     "force": ("costringi",),
     "sethelp": ("modificaaiuto",),
     "unlink": ("scollega",),
+
+    # ------------------------------------------------------------- account
+    # Audit del 15 dicembre 2026 (DOC-4): i comandi dell'account (fuori e
+    # dentro il personaggio) non avevano un nome italiano, e fra loro ci
+    # sono WHO e QUIT, i primi che prova un principiante. LOOK, HELP, NICK
+    # e LANGUAGE (lingua) li hanno gia'.
+    "who": ("chi",),
+    "quit": ("esci",),
+    "page": ("scrivi",),
+    "ic": ("gioca",),
+    "ooc": ("fuoripersonaggio",),
+    "charcreate": ("creapersonaggio",),
+    "chardelete": ("eliminapersonaggio",),
+    "password": ("cambiapassword",),
+    "style": ("stile",),
+    "option": ("opzioni",),
+    "color": ("colori",),
+    "sessions": ("sessioni",),
+    "quell": ("smorza",),
+    "@channel": ("canale",),
 }
 
 
@@ -237,15 +266,20 @@ def applica_alias_italiani(cmdset):
 def verifica_collisioni():
     """Controlla che nessun alias italiano possa essere oscurato o
     oscurare qualcos'altro. Ritorna un elenco di problemi (vuoto = tutto
-    a posto); pensata per essere chiamata dall'audit.
+    a posto); pensata per essere chiamata dall'audit e dai test.
 
-    Tre controlli:
+    Quattro controlli:
       1. un alias che coincide con il nome di un'uscita del mondo
          sarebbe oscurato in ogni stanza che ha quell'uscita, perche' il
          cmdset di un'uscita ha priorita' 101 contro 0;
       2. un alias che coincide con una chiave o un alias gia' esistente
-         creerebbe un doppione irrisolvibile;
-      3. due comandi che chiedono lo stesso alias italiano.
+         (nel cmdset del personaggio o in quello dell'account) creerebbe
+         un doppione irrisolvibile;
+      3. due comandi che chiedono lo stesso alias italiano;
+      4. il nome o l'alias di un canale (world/canali.py e i canali nel
+         database) che coincide con un comando diverso dal comando del
+         canale stesso: Evennia ne fa un nick di chi e' iscritto, e il
+         nick vince sul comando (audit del 15 dicembre 2026, LIN-4).
     """
     import collections
     from world.socials_italiano import ALIAS_SOCIAL
@@ -261,25 +295,40 @@ def verifica_collisioni():
         if n > 1:
             chi = [k for k, v in ALIAS_ITALIANI.items() if nome in v]
             chi += [k for k, v in ALIAS_SOCIAL.items() if v == nome]
-            problemi.append(f"l'alias '{nome}' e' chiesto da piu' comandi: {sorted(chi)}")
+            problemi.append(f"l'alias '{nome}' e' chiesto da piu' comandi: {sorted(chi)}")  # non tradurre
 
     from commands import default_cmdsets
-    cs = default_cmdsets.CharacterCmdSet()
-    cs.at_cmdset_creation()
+    comandi = []
+    for classe in (default_cmdsets.CharacterCmdSet, default_cmdsets.AccountCmdSet):
+        cs = classe()
+        cs.at_cmdset_creation()
+        comandi.extend(cs.commands)
 
     # 2. collisioni con nomi gia' occupati (esclusi quelli che siamo noi
-    #    ad aver aggiunto al comando giusto)
+    #    ad aver aggiunto al comando giusto). Lo stesso comando puo' stare
+    #    nei due cmdset (look, help): conta la chiave, non l'istanza.
     proprietario = {}
-    for cmd in cs.commands:
+    canale_del_comando = {}
+    for cmd in comandi:
+        canale_del_comando[cmd.key] = getattr(cmd, "nome_canale", None)
         for nome in [cmd.key] + list(cmd.aliases or []):
-            proprietario.setdefault(nome.lower(), []).append(cmd.key)
+            proprietario.setdefault(nome.lower(), set()).add(cmd.key)
     coppie = [(k, a) for k, alias in ALIAS_ITALIANI.items() for a in alias]
     coppie += list(ALIAS_SOCIAL.items())
     for chiave, nome in coppie:
-        padroni = set(proprietario.get(nome, []))
+        padroni = proprietario.get(nome, set())
         if padroni - {chiave}:
             problemi.append(
-                f"l'alias '{nome}' di {chiave} e' gia' usato da: {sorted(padroni - {chiave})}")
+                f"l'alias '{nome}' di {chiave} e' gia' usato da: {sorted(padroni - {chiave})}")  # non tradurre
+
+    # 4. nomi e alias dei canali, che diventano nick degli iscritti
+    for canale, nomi in _nomi_dei_canali().items():
+        for nome in nomi:
+            altri = {k for k in proprietario.get(nome, set()) if canale_del_comando.get(k) != canale}
+            if altri:
+                problemi.append(
+                    f"il nome '{nome}' del canale {canale} copre il comando {sorted(altri)}: "  # non tradurre
+                    "diventa un nick degli iscritti, che vince sul comando")  # non tradurre
 
     # 1. collisioni con le uscite del mondo
     from evennia.objects.models import ObjectDB
@@ -292,9 +341,28 @@ def verifica_collisioni():
         if nome in uscite:
             dove = sorted(uscite[nome])[:3]
             problemi.append(
-                f"l'alias '{nome}' di {chiave} coincide con un'uscita "
+                f"l'alias '{nome}' di {chiave} coincide con un'uscita "  # non tradurre
                 f"(sarebbe oscurato in: {dove}...)")
     return problemi
+
+
+def _nomi_dei_canali():
+    """{canale: {nome e alias in minuscolo}} per i canali del gioco
+    (world/canali.py) e per quelli gia' nel database."""
+    from world.canali import CANALI
+
+    nomi = {}
+    for nome, alias, _descrizione, _lock in CANALI:
+        nomi.setdefault(nome.lower(), set()).update([nome.lower()] + [a.lower() for a in alias])
+    try:
+        from evennia.comms.models import ChannelDB
+
+        for canale in ChannelDB.objects.all():
+            chiave = canale.db_key.lower()
+            nomi.setdefault(chiave, set()).update([chiave] + [a.lower() for a in canale.aliases.all()])
+    except Exception:
+        pass
+    return nomi
 
 
 def copertura():
@@ -321,12 +389,15 @@ def copertura():
 # (nome principale o alias). Tenuto esplicito invece che dedotto con
 # un'euristica sulle lettere: dedurre la lingua da una stringa corta
 # sbaglia troppo spesso, e qui serve un conteggio onesto.
+# Audit del 15 dicembre 2026 (LIN-13): ALLOGGIA e COMANDI hanno ora la
+# chiave inglese (lodge, commands) e il nome italiano come primo alias.
 GIA_ITALIANI = {
-    "alloggia", "balance", "buy", "channels", "deposit", "dream", "drink",
+    "lodge", "balance", "buy", "channels", "deposit", "dream", "drink",
     "eat", "exchange", "extinguish", "feed", "feedme", "fix", "forge",
     "gender", "hours", "light", "locker", "psychology", "refit", "reload",
     "rest", "sacrifice", "sell", "sleep", "stand", "therapy", "wake",
-    "wear", "wield", "withdraw", "costruiscimondo", "comandi",
+    "wear", "wield", "withdraw", "costruiscimondo", "commands",
+    "language",  # comando dell'account, alias LINGUA (DOC-2: ora e' nel prontuario)
 }
 
 

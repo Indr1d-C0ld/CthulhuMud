@@ -50,13 +50,17 @@ che resta e' soltanto soddisfare le altre condizioni (livello/razza/
 allineamento/skill) gia' verificate da valuta_condizioni().
 """
 
+from world.lingua import T
+
 ATTRIBUTI_ORDINE = ("str", "int", "wis", "dex", "con", "luck", "cha")
 
 PROFESSIONI_AVANZATE = {
     "adventurer": {
-        "nome": "Avventuriero", "nome_originale": "Adventurer",
-        "descrizione": "Una persona che desidera esplorare il mondo e scoprire segreti "
+        "nome": T("Avventuriero", "Adventurer"), "nome_originale": "Adventurer",  # non tradurre
+        "descrizione": T("Una persona che desidera esplorare il mondo e scoprire segreti "
                        "nascosti. Focus su abilita' fisiche, con un po' di istruzione.",
+                       "A person who longs to explore the world and uncover hidden secrets. "
+                       "Focus on physical abilities, with a little education."),
         "attributo_primario": "con",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 2, 3, 3, 3, 3))),
         "condizioni": {"skill": {"education": 30, "streetwise": 30, "arkham": 40, "hand_to_hand": 60}},
@@ -93,9 +97,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "arms_master": {
-        "nome": "Maestro d'Armi", "nome_originale": "Arms Master",
-        "descrizione": "Una persona addestratissima nell'arte del combattimento, armato "
+        "nome": T("Maestro d'Armi", "Arms Master"), "nome_originale": "Arms Master",  # non tradurre
+        "descrizione": T("Una persona addestratissima nell'arte del combattimento, armato "
                        "e disarmato. I guerrieri che superano tutti gli altri per abilita' in battaglia.",
+                       "A person highly trained in the art of combat, armed and unarmed. The "
+                       "warriors who surpass all others in battle skill."),
         "attributo_primario": "str",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (4, 2, 2, 3, 3, 2, 2))),
         "condizioni": {"livello": 30, "skill": {"streetwise": 50, "ulthar": 60, "sword": 80, "axe": 80}},
@@ -128,9 +134,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "artist": {
-        "nome": "Artista", "nome_originale": "Artist",
-        "descrizione": "Una persona che ha dedicato la vita allo studio e alla produzione "
+        "nome": T("Artista", "Artist"), "nome_originale": "Artist",  # non tradurre
+        "descrizione": T("Una persona che ha dedicato la vita allo studio e alla produzione "
                        "di arti creative (pittura, scultura...). Focus educativo e occulto.",
+                       "A person who has devoted their life to the study and production of the"
+                       " creative arts (painting, sculpture...). Educational and occult focus."),
         "attributo_primario": "luck",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 3, 2, 3, 2, 2, 4))),
         "condizioni": {"skill": {"dreaming": 30, "education": 30, "arkham": 40}},
@@ -159,9 +167,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "druid": {
-        "nome": "Druido", "nome_originale": "Druid",
-        "descrizione": "Una persona che ha addestrato i propri poteri magici a toccare e "
+        "nome": T("Druido", "Druid"), "nome_originale": "Druid",  # non tradurre
+        "descrizione": T("Una persona che ha addestrato i propri poteri magici a toccare e "
                        "manipolare le forze grezze della natura. Un legame profondo con ogni essere vivente.",
+                       "A person who has trained their magical powers to touch and shape the "
+                       "raw forces of nature. A deep bond with every living being."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 3, 3, 1, 2, 3, 2))),
         "condizioni": {"livello": 30, "skill": {"spell_casting": 20, "education": 30, "ulthar": 60},
@@ -195,10 +205,13 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "evil_avatar": {
-        "nome": "Avatar Malvagio", "nome_originale": "Evil Avatar",
-        "descrizione": "Un sacerdote/sacerdotessa che ha elevato la propria coscienza fino a "
+        "nome": T("Avatar Malvagio", "Evil Avatar"), "nome_originale": "Evil Avatar",  # non tradurre
+        "descrizione": T("Un sacerdote/sacerdotessa che ha elevato la propria coscienza fino a "
                        "diventare incarnazione mortale della divinita' che venera, al servizio "
                        "dell'oscurita' e del male.",
+                       "A priest or priestess who has raised their consciousness until "
+                       "becoming the mortal incarnation of the deity they worship, in the "
+                       "service of darkness and evil."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 4, 2, 2, 3, 3))),
         "condizioni": {"livello": 30, "allineamento": (-1000, -500),
@@ -236,9 +249,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "forest_ghost": {
-        "nome": "Spettro della Foresta", "nome_originale": "Forest Ghost",
-        "descrizione": "Uno Zoog esperto nel sopravvivere alle foreste oscure delle "
+        "nome": T("Spettro della Foresta", "Forest Ghost"), "nome_originale": "Forest Ghost",  # non tradurre
+        "descrizione": T("Uno Zoog esperto nel sopravvivere alle foreste oscure delle "
                        "Dreamlands. Buona base di abilita' fisiche.",
+                       "A Zoog skilled at surviving the dark forests of the Dreamlands. A good"
+                       " grounding in physical abilities."),
         "attributo_primario": "dex",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 3, 3, 2, 3, 1))),
         "condizioni": {"razza": "zoog",
@@ -267,9 +282,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "gangster": {
-        "nome": "Gangster", "nome_originale": "Gangster",
-        "descrizione": "Una persona salita a una posizione di autorita' e potere nel "
+        "nome": T("Gangster", "Gangster"), "nome_originale": "Gangster",  # non tradurre
+        "descrizione": T("Una persona salita a una posizione di autorita' e potere nel "
                        "sottobosco criminale. Focus fisico con un po' di istruzione.",
+                       "A person who has risen to a position of authority and power in the "
+                       "criminal underworld. Physical focus with a little education."),
         "attributo_primario": "dex",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 2, 3, 2, 1, 2))),
         "condizioni": {"skill": {"handgun": 30, "arkham": 40, "hand_to_hand": 60, "streetwise": 60}},
@@ -304,9 +321,12 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "ghost_walker": {
-        "nome": "Camminatore Spettrale", "nome_originale": "Ghost Walker",
-        "descrizione": "Uno Zoog che ha addestrato i propri poteri magici a un livello "
+        "nome": T("Camminatore Spettrale", "Ghost Walker"), "nome_originale": "Ghost Walker",  # non tradurre
+        "descrizione": T("Uno Zoog che ha addestrato i propri poteri magici a un livello "
                        "superiore, toccando i poteri dell'universo. Focus su magia, occultismo e incantesimi.",
+                       "A Zoog who has trained their magical powers to a higher level, "
+                       "touching the powers of the universe. Focus on magic, the occult and "
+                       "spells."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (1, 2, 3, 2, 2, 3, 1))),
         "condizioni": {"razza": "zoog", "skill": {"occult": 30, "dreamlands": 40, "education": 60},
@@ -338,10 +358,13 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "good_avatar": {
-        "nome": "Avatar Benevolo", "nome_originale": "Good Avatar",
-        "descrizione": "Un sacerdote/sacerdotessa che ha elevato la propria coscienza fino a "
+        "nome": T("Avatar Benevolo", "Good Avatar"), "nome_originale": "Good Avatar",  # non tradurre
+        "descrizione": T("Un sacerdote/sacerdotessa che ha elevato la propria coscienza fino a "
                        "diventare incarnazione mortale della divinita' che venera, al servizio "
                        "della luce e della vita.",
+                       "A priest or priestess who has raised their consciousness until "
+                       "becoming the mortal incarnation of the deity they worship, in the "
+                       "service of light and life."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 4, 2, 2, 3, 3))),
         "condizioni": {"livello": 30, "allineamento": (500, 1000),
@@ -381,9 +404,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "journeyman": {
-        "nome": "Apprendista Provetto", "nome_originale": "Journeyman",
-        "descrizione": "Una persona con esperienza moderata che ha continuato a studiare un "
+        "nome": T("Apprendista Provetto", "Journeyman"), "nome_originale": "Journeyman",  # non tradurre
+        "descrizione": T("Una persona con esperienza moderata che ha continuato a studiare un "
                        "mestiere e inizia a raggiungere l'eccellenza. Focus fisico con un po' di occultismo.",
+                       "A person of moderate experience who has kept studying a trade and is "
+                       "beginning to excel at it. Physical focus with a little occultism."),
         "attributo_primario": "dex",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 2, 3, 2, 2, 2))),
         "condizioni": {"skill": {"education": 30, "streetwise": 30, "arkham": 40}, "imprese": ["deed_60"]},
@@ -415,9 +440,12 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "mage": {
-        "nome": "Mago", "nome_originale": "Mage",
-        "descrizione": "Una persona che ha sviluppato i propri poteri magici a un livello "
+        "nome": T("Mago", "Mage"), "nome_originale": "Mage",  # non tradurre
+        "descrizione": T("Una persona che ha sviluppato i propri poteri magici a un livello "
                        "superiore, toccando i poteri dell'universo. Focus su magia, occultismo e incantesimi.",
+                       "A person who has developed their magical powers to a higher level, "
+                       "touching the powers of the universe. Focus on magic, the occult and "
+                       "spells."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (1, 3, 2, 2, 2, 2, 2))),
         "condizioni": {"skill": {"occult": 30, "ulthar": 40, "education": 60}, "imprese": ["deed_59"]},
@@ -456,9 +484,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "master_of_the_deep": {
-        "nome": "Maestro degli Abissi", "nome_originale": "Master of the Deep",
-        "descrizione": "Un Profondo che ha scelto la via del guerriero: l'elite dei "
+        "nome": T("Maestro degli Abissi", "Master of the Deep"), "nome_originale": "Master of the Deep",  # non tradurre
+        "descrizione": T("Un Profondo che ha scelto la via del guerriero: l'elite dei "
                        "combattenti Profondi, assassini e signori della guerra.",
+                       "A Deep One who has chosen the warrior's path: the elite of Deep One "
+                       "fighters, assassins and warlords."),
         "attributo_primario": "str",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (4, 2, 2, 2, 3, 2, 1))),
         "condizioni": {"razza": "deep_one", "livello": 30,
@@ -495,9 +525,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "medic": {
-        "nome": "Medico", "nome_originale": "Medic",
-        "descrizione": "Una persona dedita all'arte della guarigione. Addestramento in "
+        "nome": T("Medico", "Medic"), "nome_originale": "Medic",  # non tradurre
+        "descrizione": T("Una persona dedita all'arte della guarigione. Addestramento in "
                        "abilita' mediche e accademiche, oltre a qualche abilita' di combattimento avanzata.",
+                       "A person devoted to the art of healing. Training in medical and "
+                       "academic abilities, plus some advanced combat abilities."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 3, 3, 3, 2, 2, 3))),
         "condizioni": {"skill": {"biology": 30, "arkham": 40, "education": 60}, "imprese": ["deed_56"]},
@@ -525,9 +557,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "mentalist": {
-        "nome": "Mentalista", "nome_originale": "Mentalist",
-        "descrizione": "Una sorta di mago o occultista il cui addestramento gli permette di "
+        "nome": T("Mentalista", "Mentalist"), "nome_originale": "Mentalist",  # non tradurre
+        "descrizione": T("Una sorta di mago o occultista il cui addestramento gli permette di "
                        "tessere magia con la sola mente. Incantesimi perlopiu' mentali e difficili.",
+                       "A kind of mage or occultist whose training lets them weave magic with "
+                       "the mind alone. Mostly mental, difficult spells."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (1, 3, 2, 2, 1, 3, 3))),
         "condizioni": {"skill": {"occult": 40, "ulthar": 40, "education": 70}, "imprese": ["deed_59"]},
@@ -558,9 +592,13 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "migo_surgeon": {
-        "nome": "Chirurgo Mi-Go", "nome_originale": "Migo Surgeon",
-        "descrizione": "Un Mi-Go esperto che si sforza di trovare materiali grezzi "
+        # Audit del 15 dicembre 2026 (LIN-11a): Mi-Go nel nome inglese; il
+        # nome originale della fonte resta com'e'
+        "nome": T("Chirurgo Mi-Go", "Mi-Go Surgeon"), "nome_originale": "Migo Surgeon",  # non tradurre
+        "descrizione": T("Un Mi-Go esperto che si sforza di trovare materiali grezzi "
                        "accettabili. Un medico capace e un killer spietato.",
+                       "An expert Mi-Go who strives to find acceptable raw materials. A "
+                       "capable physician and a ruthless killer."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 3, 3, 3, 2, 2, 2))),
         "condizioni": {"razza": "mi_go", "skill": {"yuggoth": 40, "bandage": 60, "education": 70}},
@@ -595,9 +633,12 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "musician": {
-        "nome": "Musicista", "nome_originale": "Musician",
-        "descrizione": "Una persona che ha dedicato la vita allo studio e all'esecuzione "
+        "nome": T("Musicista", "Musician"), "nome_originale": "Musician",  # non tradurre
+        "descrizione": T("Una persona che ha dedicato la vita allo studio e all'esecuzione "
                        "della musica: ogni tipo di strumento, e persino il segreto potere delle incantagioni.",
+                       "A person who has devoted their life to the study and performance of "
+                       "music: every kind of instrument, and even the secret power of "
+                       "incantations."),
         "attributo_primario": "dex",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (1, 2, 3, 3, 2, 1, 3))),
         "condizioni": {"skill": {"education": 50}},
@@ -619,9 +660,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "necromancer": {
-        "nome": "Negromante", "nome_originale": "Necromancer",
-        "descrizione": "Una persona che ha addestrato i propri poteri magici per risvegliare "
+        "nome": T("Negromante", "Necromancer"), "nome_originale": "Necromancer",  # non tradurre
+        "descrizione": T("Una persona che ha addestrato i propri poteri magici per risvegliare "
                        "e comandare i morti. Focus su magia oscura e incantesimi.",
+                       "A person who has trained their magical powers to raise and command the"
+                       " dead. Focus on dark magic and spells."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 3, 2, 2, 1, 3, 1))),
         "condizioni": {"allineamento": (-1000, -500),
@@ -652,9 +695,12 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "occult_master": {
-        "nome": "Maestro dell'Occulto", "nome_originale": "Occult Master",
-        "descrizione": "Una persona progredita al livello successivo degli studi occulti: "
+        "nome": T("Maestro dell'Occulto", "Occult Master"), "nome_originale": "Occult Master",  # non tradurre
+        "descrizione": T("Una persona progredita al livello successivo degli studi occulti: "
                        "skill arcane avanzate e incantesimi, oltre a qualche abilita' fisica e di combattimento.",
+                       "A person who has advanced to the next level of occult studies: "
+                       "advanced arcane skills and spells, plus some physical and combat "
+                       "abilities."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 4, 3, 2, 2, 2, 2))),
         "condizioni": {"livello": 30,
@@ -696,9 +742,12 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "occultist": {
-        "nome": "Occultista", "nome_originale": "Occultist",
-        "descrizione": "Una persona i cui poteri magici si sono risvegliati in qualche modo, "
+        "nome": T("Occultista", "Occultist"), "nome_originale": "Occultist",  # non tradurre
+        "descrizione": T("Una persona i cui poteri magici si sono risvegliati in qualche modo, "
                        "toccando i poteri dell'universo. Focus su conoscenza magica e arcana, incantesimi inclusi.",
+                       "A person whose magical powers have somehow awakened, touching the "
+                       "powers of the universe. Focus on magical and arcane knowledge, spells "
+                       "included."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 4, 2, 2, 2, 3, 2))),
         "condizioni": {"skill": {"occult": 30, "arkham": 40, "education": 60}, "imprese": ["deed_59"]},
@@ -733,9 +782,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "officer": {
-        "nome": "Ufficiale", "nome_originale": "Officer",
-        "descrizione": "Un uomo o una donna al comando di un'unita' militare: servono "
+        "nome": T("Ufficiale", "Officer"), "nome_originale": "Officer",  # non tradurre
+        "descrizione": T("Un uomo o una donna al comando di un'unita' militare: servono "
                        "forma fisica, capacita' di comando e leadership.",
+                       "A man or woman in command of a military unit: physical fitness, "
+                       "command ability and leadership are required."),
         "attributo_primario": "str",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 3, 2, 3, 3, 3))),
         "condizioni": {"livello": 30,
@@ -770,10 +821,13 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "paladin": {
-        "nome": "Paladino", "nome_originale": "Paladin",
-        "descrizione": "Una persona addestrata nelle arti del combattimento, armato e "
+        "nome": T("Paladino", "Paladin"), "nome_originale": "Paladin",  # non tradurre
+        "descrizione": T("Una persona addestrata nelle arti del combattimento, armato e "
                        "disarmato, che usa le proprie abilita' al servizio del bene. Retto e legale, "
                        "ma non necessariamente gentile.",
+                       "A person trained in the arts of combat, armed and unarmed, who uses "
+                       "their abilities in the service of good. Righteous and lawful, but not "
+                       "necessarily kind."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 2, 2, 3, 2, 4))),
         "condizioni": {"livello": 30, "allineamento": (200, 1000),
@@ -812,9 +866,12 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "policeman": {
-        "nome": "Poliziotto", "nome_originale": "Policeman",
-        "descrizione": "Una persona addestrata all'uso delle armi e all'applicazione della "
+        "nome": T("Poliziotto", "Policeman"), "nome_originale": "Policeman",  # non tradurre
+        "descrizione": T("Una persona addestrata all'uso delle armi e all'applicazione della "
                        "legge, responsabile di mantenere l'ordine. Focus fisico, con abilita' educative incluse.",
+                       "A person trained in the use of weapons and in enforcing the law, "
+                       "responsible for keeping order. Physical focus, educational abilities "
+                       "included."),
         "attributo_primario": "con",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 1, 2, 2, 3, 2, 1))),
         "condizioni": {"skill": {"education": 30, "streetwise": 30, "arkham": 40}},
@@ -843,9 +900,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "postgraduate": {
-        "nome": "Laureato Specializzando", "nome_originale": "Postgraduate",
-        "descrizione": "Una persona che continua a studiare all'universita' dopo la laurea. "
+        "nome": T("Laureato Specializzando", "Postgraduate"), "nome_originale": "Postgraduate",  # non tradurre
+        "descrizione": T("Una persona che continua a studiare all'universita' dopo la laurea. "
                        "Forte focus su abilita' accademiche.",
+                       "A person who keeps studying at the university after graduating. A "
+                       "strong focus on academic abilities."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 3, 3, 2, 2, 3, 3))),
         "condizioni": {"skill": {"arkham": 40, "education": 60}, "imprese": ["deed_56"]},
@@ -874,9 +933,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "priest_of_bast": {
-        "nome": "Sacerdote di Bast", "nome_originale": "Priest of Bast",
-        "descrizione": "Una persona che ha dedicato la vita al servizio della Dea Bast. "
+        "nome": T("Sacerdote di Bast", "Priest of Bast"), "nome_originale": "Priest of Bast",  # non tradurre
+        "descrizione": T("Una persona che ha dedicato la vita al servizio della Dea Bast. "
                        "Focus su conoscenza religiosa e incantesimi.",
+                       "A person who has devoted their life to the service of the Goddess "
+                       "Bast. Focus on religious knowledge and spells."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 3, 3, 2, 4, 2))),
         "condizioni": {"skill": {"theology": 30, "ulthar": 40, "education": 60}, "imprese": ["deed_9004"]},
@@ -905,9 +966,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "priest_of_dagon": {
-        "nome": "Sacerdote di Dagon", "nome_originale": "Priest of Dagon",
-        "descrizione": "Una persona che ha dedicato la vita al servizio del Dio Dagon. "
+        "nome": T("Sacerdote di Dagon", "Priest of Dagon"), "nome_originale": "Priest of Dagon",  # non tradurre
+        "descrizione": T("Una persona che ha dedicato la vita al servizio del Dio Dagon. "
                        "Focus su conoscenza religiosa e incantesimi.",
+                       "A person who has devoted their life to the service of the God Dagon. "
+                       "Focus on religious knowledge and spells."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 3, 2, 3, 1, 1))),
         "condizioni": {"skill": {"theology": 30, "ulthar": 40, "education": 60}, "imprese": ["deed_1319"]},
@@ -936,9 +999,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "priest_of_foxbird": {
-        "nome": "Sacerdote di Foxbird", "nome_originale": "Priest of Foxbird",
-        "descrizione": "Un uomo o una donna che ha dedicato la vita al servizio di Foxbird, "
+        "nome": T("Sacerdote di Foxbird", "Priest of Foxbird"), "nome_originale": "Priest of Foxbird",  # non tradurre
+        "descrizione": T("Un uomo o una donna che ha dedicato la vita al servizio di Foxbird, "
                        "il Dio della Magia. Focus su conoscenza magica e incantesimi.",
+                       "A man or woman who has devoted their life to the service of Foxbird, "
+                       "the God of Magic. Focus on magical knowledge and spells."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 4, 4, 2, 2, 2, 3))),
         "condizioni": {"livello": 30, "imprese": ["deed_4316"]},
@@ -973,9 +1038,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "priest_of_marduk": {
-        "nome": "Sacerdote di Marduk", "nome_originale": "Priest of Marduk",
-        "descrizione": "Una persona che ha dedicato la vita al servizio del Dio Marduk. "
+        "nome": T("Sacerdote di Marduk", "Priest of Marduk"), "nome_originale": "Priest of Marduk",  # non tradurre
+        "descrizione": T("Una persona che ha dedicato la vita al servizio del Dio Marduk. "
                        "Focus su conoscenza religiosa e incantesimi.",
+                       "A person who has devoted their life to the service of the God Marduk. "
+                       "Focus on religious knowledge and spells."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 3, 2, 2, 2, 4))),
         "condizioni": {"skill": {"theology": 30, "arkham": 40, "education": 60}, "imprese": ["deed_57"]},
@@ -1008,9 +1075,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "priest_of_shub_niggurath": {
-        "nome": "Sacerdote di Shub-Niggurath", "nome_originale": "Priest of Shub-Niggurath",
-        "descrizione": "Una persona che ha dedicato la vita al servizio del Dio "
+        "nome": T("Sacerdote di Shub-Niggurath", "Priest of Shub-Niggurath"), "nome_originale": "Priest of Shub-Niggurath",  # non tradurre
+        "descrizione": T("Una persona che ha dedicato la vita al servizio del Dio "
                        "Shub-Niggurath. Focus su conoscenza religiosa e incantesimi.",
+                       "A person who has devoted their life to the service of the God Shub-"
+                       "Niggurath. Focus on religious knowledge and spells."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 3, 2, 3, 2, 2))),
         "condizioni": {"skill": {"theology": 30, "arkham": 40, "education": 60}, "imprese": ["deed_1329"]},
@@ -1040,9 +1109,12 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "priest_of_thanatos": {
-        "nome": "Sacerdote di Thanatos", "nome_originale": "Priest of Thanatos",
-        "descrizione": "Una persona che ha dedicato la vita al servizio di Thanatos e al "
+        "nome": T("Sacerdote di Thanatos", "Priest of Thanatos"), "nome_originale": "Priest of Thanatos",  # non tradurre
+        "descrizione": T("Una persona che ha dedicato la vita al servizio di Thanatos e al "
                        "ciclo naturale della vita. Equilibrio tra abilita' mondane e conoscenza mistica.",
+                       "A person who has devoted their life to the service of Thanatos and the"
+                       " natural cycle of life. A balance between worldly abilities and "
+                       "mystical knowledge."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 3, 2, 3, 2, 1))),
         "condizioni": {"livello": 30, "cult": "thanatos",
@@ -1073,9 +1145,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "priest_of_yog_sothoth": {
-        "nome": "Sacerdote di Yog-Sothoth", "nome_originale": "Priest of Yog-Sothoth",
-        "descrizione": "Una persona che ha dedicato la vita al servizio del Dio "
+        "nome": T("Sacerdote di Yog-Sothoth", "Priest of Yog-Sothoth"), "nome_originale": "Priest of Yog-Sothoth",  # non tradurre
+        "descrizione": T("Una persona che ha dedicato la vita al servizio del Dio "
                        "Yog-Sothoth. Focus su conoscenza religiosa e incantesimi.",
+                       "A person who has devoted their life to the service of the God Yog-"
+                       "Sothoth. Focus on religious knowledge and spells."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 3, 3, 2, 2, 1))),
         "condizioni": {"skill": {"theology": 30, "arkham": 40, "education": 60}, "imprese": ["deed_1309"]},
@@ -1103,8 +1177,9 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "private_investigator": {
-        "nome": "Investigatore Privato", "nome_originale": "Private Investigator",
-        "descrizione": "Un investigatore scalcinato in stile Raymond Chandler.",
+        "nome": T("Investigatore Privato", "Private Investigator"), "nome_originale": "Private Investigator",  # non tradurre
+        "descrizione": T("Un investigatore scalcinato in stile Raymond Chandler.",
+                       "A down-at-heel investigator in the style of Raymond Chandler."),
         "attributo_primario": "con",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 4, 2, 4, 4, 2))),
         "condizioni": {"livello": 30,
@@ -1134,10 +1209,13 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "professor": {
-        "nome": "Professore", "nome_originale": "Professor",
-        "descrizione": "Un membro della facolta' della famosa Universita' Miskatonic ad "
+        "nome": T("Professore", "Professor"), "nome_originale": "Professor",  # non tradurre
+        "descrizione": T("Un membro della facolta' della famosa Universita' Miskatonic ad "
                        "Arkham. Il processo di selezione e' severo: serve un livello avanzato di "
                        "conoscenza nel proprio campo di studi.",
+                       "A faculty member of the famous Miskatonic University in Arkham. The "
+                       "selection process is strict: an advanced level of knowledge in one's "
+                       "field of study is required."),
         "attributo_primario": "int",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 4, 3, 2, 2, 3, 3))),
         "condizioni": {"livello": 30,
@@ -1165,9 +1243,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "ranger": {
-        "nome": "Ranger", "nome_originale": "Ranger",
-        "descrizione": "Una persona addestrata al combattimento che vive e prospera nelle "
+        "nome": T("Ranger", "Ranger"), "nome_originale": "Ranger",  # non tradurre
+        "descrizione": T("Una persona addestrata al combattimento che vive e prospera nelle "
                        "vaste foreste selvagge delle Dreamlands, a disagio in citta'.",
+                       "A person trained in combat who lives and thrives in the vast wild "
+                       "forests of the Dreamlands, ill at ease in cities."),
         "attributo_primario": "dex",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 3, 2, 3, 2, 2, 2))),
         "condizioni": {"livello": 30, "skill": {"education": 40, "ulthar": 60, "axe": 85},
@@ -1209,9 +1289,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "scout": {
-        "nome": "Esploratore", "nome_originale": "Scout",
-        "descrizione": "Una persona che ha affinato varieta' di abilita' di tracciamento, "
+        "nome": T("Esploratore", "Scout"), "nome_originale": "Scout",  # non tradurre
+        "descrizione": T("Una persona che ha affinato varieta' di abilita' di tracciamento, "
                        "esplorazione, combattimento e criminalita'. Forte focus fisico, con un po' di istruzione.",
+                       "A person who has honed a variety of tracking, exploration, combat and "
+                       "criminal abilities. A strong physical focus, with a little education."),
         "attributo_primario": "dex",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 2, 3, 2, 3, 1))),
         "condizioni": {"skill": {"education": 20, "hide": 30, "sneak": 30, "streetwise": 40, "ulthar": 40}},
@@ -1243,9 +1325,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "soldier": {
-        "nome": "Soldato", "nome_originale": "Soldier",
-        "descrizione": "Una persona addestrata all'arte della battaglia, armata e "
+        "nome": T("Soldato", "Soldier"), "nome_originale": "Soldier",  # non tradurre
+        "descrizione": T("Una persona addestrata all'arte della battaglia, armata e "
                        "disarmata. Focus su abilita' fisiche e di combattimento.",
+                       "A person trained in the art of battle, armed and unarmed. Focus on "
+                       "physical and combat abilities."),
         "attributo_primario": "str",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 2, 3, 3, 3, 2))),
         "condizioni": {"skill": {"education": 30, "streetwise": 30, "arkham": 40}},
@@ -1273,9 +1357,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "spirit_summoner": {
-        "nome": "Evocatore di Spiriti", "nome_originale": "Spirit Summoner",
-        "descrizione": "Uno Zoog maestro di magia con abilita' arcane altamente "
+        "nome": T("Evocatore di Spiriti", "Spirit Summoner"), "nome_originale": "Spirit Summoner",  # non tradurre
+        "descrizione": T("Uno Zoog maestro di magia con abilita' arcane altamente "
                        "addestrate. Forte focus su magia, occultismo e incantesimi.",
+                       "A Zoog master of magic with highly trained arcane abilities. A strong "
+                       "focus on magic, the occult and spells."),
         "attributo_primario": "wis",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 3, 3, 3, 2, 4, 3))),
         "condizioni": {"razza": "zoog", "livello": 30,
@@ -1309,9 +1395,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "squid_hunter": {
-        "nome": "Cacciatore di Calamari", "nome_originale": "Squid Hunter",
-        "descrizione": "Un guerriero Profondo altamente addestrato nell'arte della "
+        "nome": T("Cacciatore di Calamari", "Squid Hunter"), "nome_originale": "Squid Hunter",  # non tradurre
+        "descrizione": T("Un guerriero Profondo altamente addestrato nell'arte della "
                        "battaglia. Focus su abilita' fisiche e di combattimento.",
+                       "A Deep One warrior highly trained in the art of battle. Focus on "
+                       "physical and combat abilities."),
         "attributo_primario": "str",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 2, 2, 3, 2, 1))),
         "condizioni": {"razza": "deep_one", "skill": {"innsmouth": 40, "spear": 70}, "imprese": ["deed_9061"]},
@@ -1343,9 +1431,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "thief": {
-        "nome": "Ladro", "nome_originale": "Thief",
-        "descrizione": "Una persona che ha affinato le abilita' di rubare agli altri. "
+        "nome": T("Ladro", "Thief"), "nome_originale": "Thief",  # non tradurre
+        "descrizione": T("Una persona che ha affinato le abilita' di rubare agli altri. "
                        "Focus fisico, con un po' di istruzione.",
+                       "A person who has honed the ability to steal from others. Physical "
+                       "focus, with a little education."),
         "attributo_primario": "dex",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (2, 2, 2, 3, 2, 3, 2))),
         "condizioni": {"skill": {"education": 30, "hide": 30, "sneak": 30, "streetwise": 30, "arkham": 40}},
@@ -1377,9 +1467,11 @@ PROFESSIONI_AVANZATE = {
         },
     },
     "warrior": {
-        "nome": "Guerriero", "nome_originale": "Warrior",
-        "descrizione": "Una persona ben addestrata nell'arte della battaglia, armata e "
+        "nome": T("Guerriero", "Warrior"), "nome_originale": "Warrior",  # non tradurre
+        "descrizione": T("Una persona ben addestrata nell'arte della battaglia, armata e "
                        "disarmata. Forte concentrazione su abilita' fisiche e di combattimento.",
+                       "A person well trained in the art of battle, armed and unarmed. A "
+                       "strong concentration on physical and combat abilities."),
         "attributo_primario": "str",
         "modificatori_attributi": dict(zip(ATTRIBUTI_ORDINE, (3, 2, 2, 3, 2, 2, 2))),
         "condizioni": {"skill": {"ulthar": 40, "streetwise": 60}, "imprese": ["deed_9061"]},
@@ -1427,38 +1519,46 @@ def nome_professione_avanzata(prof_id):
 
 def valuta_condizioni(personaggio, prof_id):
     """Controlla se personaggio soddisfa le condizioni della professione
-    avanzata prof_id. Ritorna (ok: bool, motivi_mancanti: list[str])."""
+    avanzata prof_id. Ritorna (ok: bool, motivi_mancanti: list[str]); i
+    motivi sono testi bilingui (T)."""
     entry = PROFESSIONI_AVANZATE.get(prof_id)
     if not entry:
-        return False, ["Professione sconosciuta."]
+        return False, [T("Professione sconosciuta.", "Unknown profession.")]
 
     condizioni = entry["condizioni"]
     mancanti = []
 
     livello_richiesto = condizioni.get("livello")
     if livello_richiesto and personaggio.livello_personaggio() < livello_richiesto:
-        mancanti.append(f"livello {livello_richiesto} (hai {personaggio.livello_personaggio()})")
+        mancanti.append(T("livello {livello} (hai {attuale})", "level {livello} (you have {attuale})").format(
+            livello=livello_richiesto, attuale=personaggio.livello_personaggio()))
 
     razza_richiesta = condizioni.get("razza")
     if razza_richiesta and personaggio.db.race != razza_richiesta:
         from world.races import nome_razza
-        mancanti.append(f"razza {nome_razza(razza_richiesta)}")
+        mancanti.append(T("razza {razza}", "race {razza}").format(razza=nome_razza(razza_richiesta)))
 
+    # Audit del 15 dicembre 2026 (ECO-9): si guardava db.cult, che nessuno
+    # imposta mai; il culto vero e' db.divinita (WORSHIP, world/worship.py).
     cult_richiesto = condizioni.get("cult")
-    if cult_richiesto and personaggio.db.cult != cult_richiesto:
-        mancanti.append(f"cult {cult_richiesto}")
+    if cult_richiesto and personaggio.db.divinita != cult_richiesto:
+        from world.worship import nome_divinita
+        mancanti.append(T("adorare {culto} (WORSHIP)", "worship {culto} (WORSHIP)").format(
+            culto=nome_divinita(cult_richiesto)))
 
     intervallo_allineamento = condizioni.get("allineamento")
     if intervallo_allineamento:
         minimo, massimo = intervallo_allineamento
         if not (minimo <= (personaggio.db.alignment or 0) <= massimo):
-            mancanti.append(f"allineamento tra {minimo} e {massimo}")
+            mancanti.append(T("allineamento tra {minimo} e {massimo}", "alignment between {minimo} and {massimo}").format(
+                minimo=minimo, massimo=massimo))
 
     for skill_id, soglia in condizioni.get("skill", {}).items():
         rating = (personaggio.db.skills or {}).get(skill_id, 0)
         if rating < soglia:
             from world.skills import nome_skill
-            mancanti.append(f"{nome_skill(skill_id)} {soglia}% (hai {rating}%)")
+            mancanti.append(T("{skill} {soglia}% (hai {rating}%)", "{skill} {soglia}% (you have {rating}%)").format(
+                skill=nome_skill(skill_id), soglia=soglia, rating=rating))
 
     imprese_richieste = condizioni.get("imprese", [])
     if imprese_richieste:
@@ -1468,6 +1568,6 @@ def valuta_condizioni(personaggio, prof_id):
         for impresa in imprese_richieste:
             if impresa not in imprese_fatte:
                 titolo = REGISTRO_IMPRESE.get(impresa, (impresa,))[0]
-                mancanti.append(f"impresa \"{titolo}\"")
+                mancanti.append(T("impresa \"{titolo}\"", "deed \"{titolo}\"").format(titolo=titolo))
 
     return not mancanti, mancanti

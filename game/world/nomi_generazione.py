@@ -30,6 +30,8 @@ nome giocabile - vedi genera_nome() vs genera_descrizione_estesa().
 
 import random
 
+from world.lingua import T
+
 # --- Umani di Arkham (professioni: apprendista, cadetto,
 # studentessa_conventuale, teppista, universitario) - Nuova Inghilterra
 # anni '20, nomi anglosassoni/puritani coloniali. ---
@@ -68,10 +70,22 @@ ULTHAR_NOMI_F = [
     "Menet", "Suvara", "Thessaly", "Orlith", "Zanet", "Ysolde",
 ]
 ULTHAR_EPITETI = [
-    "delle Cento Torri", "del Vecchio Tempio", "il Sognatore", "la Sognatrice",
-    "delle Terre Basse", "del Fiume Skai", "dei Sette Gatti", "il Silenzioso",
-    "la Silenziosa", "delle Nebbie", "il Viandante", "la Viandante",
-    "delle Colline Grige", "del Bosco Incantato", "il Custode", "la Custode",
+    T("delle Cento Torri", "of the Hundred Towers"),
+    T("del Vecchio Tempio", "of the Old Temple"),
+    T("il Sognatore", "the Dreamer"),
+    T("la Sognatrice", "the Dreamer"),
+    T("delle Terre Basse", "of the Lowlands"),
+    T("del Fiume Skai", "of the River Skai"),
+    T("dei Sette Gatti", "of the Seven Cats"),
+    T("il Silenzioso", "the Silent"),
+    T("la Silenziosa", "the Silent"),
+    T("delle Nebbie", "of the Mists"),
+    T("il Viandante", "the Wanderer"),
+    T("la Viandante", "the Wanderer"),
+    T("delle Colline Grige", "of the Gray Hills"),
+    T("del Bosco Incantato", "of the Enchanted Wood"),
+    T("il Custode", "the Keeper"),
+    T("la Custode", "the Keeper"),
 ]
 
 # --- Umani di Dylath-Leen (professione: monello) - citta' portuale
@@ -85,9 +99,18 @@ DYLATH_LEEN_NOMI_F = [
     "Ondine", "Kestrel", "Marika", "Farrah", "Lior", "Zohra",
 ]
 DYLATH_LEEN_EPITETI = [
-    "il Randagio", "la Randagia", "delle Banchine", "il Contrabbandiere",
-    "la Contrabbandiera", "dai Piedi Leggeri", "delle Vele Nere", "lo Scugnizzo",
-    "la Scugnizza", "del Molo Vecchio", "il Nottambulo", "la Nottambula",
+    T("il Randagio", "the Stray"),
+    T("la Randagia", "the Stray"),
+    T("delle Banchine", "of the Wharves"),
+    T("il Contrabbandiere", "the Smuggler"),
+    T("la Contrabbandiera", "the Smuggler"),
+    T("dai Piedi Leggeri", "the Light-Footed"),
+    T("delle Vele Nere", "of the Black Sails"),
+    T("lo Scugnizzo", "the Guttersnipe"),
+    T("la Scugnizza", "the Guttersnipe"),
+    T("del Molo Vecchio", "of the Old Pier"),
+    T("il Nottambulo", "the Night Owl"),
+    T("la Nottambula", "the Night Owl"),
 ]
 
 # --- Profondi (Deep Ones, professioni: cacciatore_di_molluschi,
@@ -101,8 +124,14 @@ PROFONDI_NOMI = [
     "Thalassa", "Undine", "Naida", "Marina", "Delphine", "Lorelei",
 ]
 PROFONDI_EPITETI = [
-    "dal sangue antico", "delle acque profonde", "di Yhanthlei", "del profondo",
-    "che serve Dagon", "che serve Hydra", "dalle branchie nascoste", "del coro sommerso",
+    T("dal sangue antico", "of the ancient blood"),
+    T("delle acque profonde", "of the deep waters"),
+    T("di Y'ha-nthlei", "of Y'ha-nthlei"),  # audit del 15 dicembre 2026 (LIN-11a): grafia canonica
+    T("del profondo", "of the deep"),
+    T("che serve Dagon", "who serves Dagon"),
+    T("che serve Hydra", "who serves Hydra"),
+    T("dalle branchie nascoste", "of the hidden gills"),
+    T("del coro sommerso", "of the sunken choir"),
 ]
 
 # --- Mi-Go (professioni: cacciatore_di_cervelli, scienziato_migo) -
@@ -116,9 +145,12 @@ MIGO_NOMI = [
     "Nkaian", "Ossadag", "Yaddith", "Tondbaas", "Shugonar", "Ixanoth",
 ]
 MIGO_CODICI = [
-    "Unita' di Raccolta 7-Yuggoth", "Emissario del Corpo di Spedizione 3",
-    "Osservatore Designato 12", "Agente Micologico 9", "Esploratore-Chirurgo 4",
-    "Unita' di Trasporto Cerebrale 2",
+    T("Unita' di Raccolta 7-Yuggoth", "Harvesting Unit 7-Yuggoth"),
+    T("Emissario del Corpo di Spedizione 3", "Emissary of Expeditionary Corps 3"),
+    T("Osservatore Designato 12", "Designated Observer 12"),
+    T("Agente Micologico 9", "Mycological Agent 9"),
+    T("Esploratore-Chirurgo 4", "Explorer-Surgeon 4"),
+    T("Unita' di Trasporto Cerebrale 2", "Brain Transport Unit 2"),
 ]
 
 # --- Shoggoth (professione: melma) - privi di un vero nome proprio:
@@ -132,12 +164,12 @@ SHOGGOTH_NOMI = [
     "Akeley", "Sawyer", "Danforth", "Jenkins", "Prescott", "Holt",
 ]
 SHOGGOTH_DESCRIZIONI = [
-    "una forma instabile che ricorda vagamente un pescatore",
-    "l'eco di qualcuno che una volta si chiamava cosi'",
-    "una forma assunta di recente, non ancora perfezionata",
-    "cio' che resta di una vittima, indossato come un vestito",
-    "una delle tante forme che porta a turno",
-    "un'imitazione approssimativa, con troppi occhi",
+    T("una forma instabile che ricorda vagamente un pescatore", "an unstable shape vaguely reminiscent of a fisherman"),
+    T("l'eco di qualcuno che una volta si chiamava cosi'", "the echo of someone who once bore that name"),
+    T("una forma assunta di recente, non ancora perfezionata", "a recently assumed shape, not yet perfected"),
+    T("cio' che resta di una vittima, indossato come un vestito", "what remains of a victim, worn like a suit of clothes"),
+    T("una delle tante forme che porta a turno", "one of the many shapes it wears in turn"),
+    T("un'imitazione approssimativa, con troppi occhi", "a rough imitation, with too many eyes"),
 ]
 
 # --- Yithiani (professione: esploratore_yithiano) - la Grande Razza,
@@ -150,9 +182,12 @@ YITHIAN_NOMI = [
     "Ilyaros", "Corvath", "Theodrin", "Vareth", "Zyanor", "Ulmenoth",
 ]
 YITHIAN_TITOLI = [
-    "Primo Osservatore della Grande Razza", "Cronista del Ciclo Undicesimo",
-    "Custode degli Archivi Conici", "Trasmigrato tra un'era e l'altra",
-    "Studioso delle menti altrui", "Guardiano della memoria collettiva",
+    T("Primo Osservatore della Grande Razza", "First Observer of the Great Race"),
+    T("Cronista del Ciclo Undicesimo", "Chronicler of the Eleventh Cycle"),
+    T("Custode degli Archivi Conici", "Keeper of the Conical Archives"),
+    T("Trasmigrato tra un'era e l'altra", "Transmigrated from one era to another"),
+    T("Studioso delle menti altrui", "Scholar of other minds"),
+    T("Guardiano della memoria collettiva", "Guardian of the collective memory"),
 ]
 
 # --- Zoog (professioni: maghetto, zefiro) - piccoli e chiassosi
@@ -215,12 +250,14 @@ def genera_descrizione_estesa(prof_id, nome):
     mai come proposta di nome giocabile. Ritorna None per i pool senza
     un simile elemento descrittivo."""
     pool = POOL_PER_PROFESSIONE.get(prof_id, "arkham")
+    # Concatenazioni, non f-string: gli epiteti sono T() e il risultato
+    # resta bilingue.
     if pool in ("arkham",):
-        return f"{nome} {random.choice(_ESTESO_PER_POOL[pool])}"
+        return nome + " " + random.choice(_ESTESO_PER_POOL[pool])
     if pool in ("ulthar", "dylath_leen", "profondi"):
-        return f"{nome}, {random.choice(_ESTESO_PER_POOL[pool])}"
+        return nome + ", " + random.choice(_ESTESO_PER_POOL[pool])
     if pool in ("migo", "yithian"):
-        return f"{nome} ({random.choice(_ESTESO_PER_POOL[pool])})"
+        return nome + " (" + random.choice(_ESTESO_PER_POOL[pool]) + ")"
     if pool == "shoggoth":
-        return f"{nome} - {random.choice(_ESTESO_PER_POOL[pool])}"
+        return nome + " - " + random.choice(_ESTESO_PER_POOL[pool])
     return None

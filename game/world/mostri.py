@@ -71,203 +71,286 @@ specificati dalla fonte, scelta di design esplicita che rispecchia lo
 stesso tema gia' usato per i buff temporanei Were.
 """
 
-from world.colori import pericolo
+from world.colori import PERICOLO, RESET
+from world.lingua import T, N, imposta_bilingue, imposta_inglese, rendi
+
+
+def _pericolo(testo):
+    """Come world.colori.pericolo(), ma il Testo resta bilingue (colora()
+    lo renderebbe una str piatta nella lingua attiva)."""
+    return PERICOLO + testo + RESET
 
 MARGINE_AGGRESSIONE = 5
 BONUS_DANNO_LUNA_PIENA = 4
 
 BESTIARIO = {
     "ghoul": {
-        "nome": "un ghoul",
-        "descrizione": (
+        "nome": T("un ghoul", "a ghoul"),
+        "alias_en": ("ghoul",),
+        "descrizione": T(
             "Una creatura canina e umanoide insieme, la pelle grigiastra tesa "
             "sulle ossa, le unghie annerite e spezzate dallo scavare tra le "
             "tombe. Ringhia sommessamente, mostrando denti troppo numerosi "
-            "per una bocca umana."
+            "per una bocca umana.",
+            "A creature at once canine and humanoid, its grayish skin stretched "
+            "over the bones, its nails blackened and broken from digging among the "
+            "graves. It growls softly, baring more teeth than a human mouth "
+            "should hold."
         ),
         "livello": 8, "hp_max": 79, "allineamento": -400, "orrore": 8, "tipo_orrore": "non_morti",
         "attacca_a_vista": True, "non_morto": True,
         "skills": {"hand_to_hand": 45, "dodge": 25, "strangle": 20, "crush": 15},
         "frasi_ambiente": [
-            "Il ghoul scava con le unghie annerite tra la terra smossa.",
-            "Un ringhio sommesso sale dalla gola del ghoul.",
+            T("Il ghoul scava con le unghie annerite tra la terra smossa.",
+              "The ghoul digs through the loose earth with its blackened nails."),
+            T("Un ringhio sommesso sale dalla gola del ghoul.",
+              "A low growl rises from the ghoul's throat."),
         ],
     },
     "cultista": {
-        "nome": "un cultista incappucciato",
-        "descrizione": (
+        "nome": T("un cultista incappucciato", "a hooded cultist"),
+        "alias_en": ("cultist", "hooded cultist"),  # non tradurre
+        "descrizione": T(
             "Una figura avvolta in una tonaca scura, il volto nascosto da un "
             "cappuccio. Stringe tra le mani un pugnale ricurvo inciso con "
-            "simboli che feriscono la vista a fissarli troppo a lungo."
+            "simboli che feriscono la vista a fissarli troppo a lungo.",
+            "A figure wrapped in a dark robe, its face hidden by a hood. It "
+            "clutches a curved dagger engraved with symbols that hurt the eyes "
+            "if you stare at them too long."
         ),
         "livello": 5, "hp_max": 55, "allineamento": -600, "orrore": 4, "tipo_orrore": "occulto",
         "attacca_a_vista": False,
         "skills": {"hand_to_hand": 30, "dodge": 20, "dagger": 35},
         "frasi_ambiente": [
-            "Il cultista mormora un cantico in una lingua che ferisce l'orecchio.",
-            "Il cultista traccia simboli nell'aria con un dito tremante.",
+            T("Il cultista mormora un cantico in una lingua che ferisce l'orecchio.",
+              "The cultist murmurs a chant in a tongue that wounds the ear."),
+            T("Il cultista traccia simboli nell'aria con un dito tremante.",
+              "The cultist traces symbols in the air with a trembling finger."),
         ],
     },
     "ibrido_profondo": {
-        "nome": "un ibrido dei Profondi",
-        "descrizione": (
+        "nome": T("un ibrido dei Profondi", "a Deep One hybrid"),
+        "alias_en": ("hybrid", "deep one hybrid"),  # non tradurre
+        "descrizione": T(
             "Un uomo dagli occhi sporgenti e privi di palpebre, la pelle "
             "squamosa e umida attorno al collo, dove qualcosa che assomiglia "
-            "a delle branchie si apre e si chiude a ogni respiro affannoso."
+            "a delle branchie si apre e si chiude a ogni respiro affannoso.",
+            "A man with bulging, lidless eyes, the skin around his neck scaly "
+            "and damp, where something that looks like gills opens and closes "
+            "with every labored breath."
         ),
         "livello": 10, "hp_max": 95, "allineamento": -300, "orrore": 6, "tipo_orrore": "profondi",
         "attacca_a_vista": False,
         "skills": {"hand_to_hand": 50, "dodge": 20, "crush": 30, "strong_grip": 25},
         "wimpy_soglia": 25,
         "frasi_ambiente": [
-            "L'ibrido dei Profondi annusa l'aria umida, in cerca dell'odore del mare.",
-            "Un suono gutturale, quasi un canto, sfugge alle sue branchie.",
+            T("L'ibrido dei Profondi annusa l'aria umida, in cerca dell'odore del mare.",
+              "The Deep One hybrid sniffs the damp air, searching for the smell of the sea."),
+            T("Un suono gutturale, quasi un canto, sfugge alle sue branchie.",
+              "A guttural sound, almost a song, escapes from its gills."),
         ],
     },
     "mummia_custode": {
-        "nome": "una mummia custode",
-        "descrizione": (
+        "nome": T("una mummia custode", "a guardian mummy"),
+        "alias_en": ("mummy", "guardian mummy"),  # non tradurre
+        "descrizione": T(
             "Bende ingiallite dai millenni avvolgono un corpo che non "
             "dovrebbe piu' potersi muovere, eppure cammina, lento e "
-            "inesorabile, gli occhi due pozzi di ambra scura nel volto avvolto."
+            "inesorabile, gli occhi due pozzi di ambra scura nel volto avvolto.",
+            "Bandages yellowed by the millennia wrap a body that should no "
+            "longer be able to move, and yet it walks, slow and relentless, its "
+            "eyes two pools of dark amber in the wrapped face."
         ),
         "livello": 12, "hp_max": 111, "allineamento": -200, "orrore": 9, "tipo_orrore": "non_morti",
         "attacca_a_vista": True, "non_morto": True,
         "skills": {"hand_to_hand": 55, "crush": 35, "dodge": 10, "enhanced_damage": 20},
         "sentinella": True,
         "frasi_ambiente": [
-            "La mummia custode volge lo sguardo verso l'ingresso, immobile.",
-            "Un fruscio di bende accompagna ogni suo minimo movimento.",
+            T("La mummia custode volge lo sguardo verso l'ingresso, immobile.",
+              "The guardian mummy turns its gaze toward the entrance, motionless."),
+            T("Un fruscio di bende accompagna ogni suo minimo movimento.",
+              "A rustle of bandages accompanies its every slightest movement."),
         ],
     },
     "sciacallo_mutato": {
-        "nome": "uno sciacallo mutato",
-        "descrizione": (
+        "nome": T("uno sciacallo mutato", "a mutated jackal"),
+        "alias_en": ("jackal", "mutated jackal"),  # non tradurre
+        "descrizione": T(
             "Uno sciacallo dal pelo rado e a chiazze, con un secondo paio di "
             "occhi vestigiali che si aprono appena sopra i primi. Si muove a "
-            "scatti innaturali, come se il proprio corpo gli fosse estraneo."
+            "scatti innaturali, come se il proprio corpo gli fosse estraneo.",
+            "A jackal with thin, patchy fur and a second pair of vestigial eyes "
+            "opening just above the first. It moves in unnatural jerks, as if "
+            "its own body were a stranger to it."
         ),
         "livello": 6, "hp_max": 63, "allineamento": -100, "orrore": 3, "tipo_orrore": "sconosciuto",
         "attacca_a_vista": True,
         "skills": {"hand_to_hand": 35, "dodge": 30, "second_attack": 15},
         "wimpy_soglia": 25,
         "frasi_ambiente": [
-            "Lo sciacallo mutato fiuta il terreno con il suo secondo paio di occhi.",
-            "Uno scatto innaturale attraversa il corpo dello sciacallo.",
+            T("Lo sciacallo mutato fiuta il terreno con il suo secondo paio di occhi.",
+              "The mutated jackal sniffs the ground with its second pair of eyes."),
+            T("Uno scatto innaturale attraversa il corpo dello sciacallo.",
+              "An unnatural jerk runs through the jackal's body."),
         ],
     },
     "cane_di_tindalos": {
-        "nome": "un cane di Tindalos",
-        "descrizione": (
+        "nome": T("un cane di Tindalos", "a Hound of Tindalos"),
+        "alias_en": ("hound", "hound of tindalos"),  # non tradurre
+        "descrizione": T(
             "Una forma sottile e angolosa emerge dall'angolo piu' vicino della "
             "stanza, come se lo spigolo stesso si fosse aperto per lasciarla "
             "passare. Non ha una forma fissa: solo linee spezzate e una fame "
-            "che viene da fuori del tempo."
+            "che viene da fuori del tempo.",
+            "A thin, angular shape emerges from the nearest corner of the room, "
+            "as if the angle itself had opened to let it through. It has no "
+            "fixed form: only broken lines and a hunger that comes from outside "
+            "of time."
         ),
         "livello": 20, "hp_max": 175, "allineamento": -800, "orrore": 18, "tipo_orrore": "esterni",
         "attacca_a_vista": True,
         "skills": {"hand_to_hand": 70, "dodge": 50, "backstab": 40, "enhanced_damage": 40},
         "insegue_chi_fugge": True,
         "frasi_ambiente": [
-            "Il cane di Tindalos scivola da un angolo all'altro della stanza.",
-            "Uno stridio che viene da fuori del tempo increspa l'aria.",
+            T("Il cane di Tindalos scivola da un angolo all'altro della stanza.",
+              "The Hound of Tindalos slips from one corner of the room to another."),
+            T("Uno stridio che viene da fuori del tempo increspa l'aria.",
+              "A screech from outside of time ripples the air."),
         ],
     },
     "byakhee": {
-        "nome": "un byakhee",
-        "descrizione": (
+        "nome": T("un byakhee", "a byakhee"),
+        "alias_en": ("byakhee",),
+        "descrizione": T(
             "Un'enorme forma alata, in parte uccello e in parte insetto e in "
             "parte qualcos'altro che la mente rifiuta di catalogare, plana "
             "silenziosa sopra la testa prima di ripiegare le ali e planare "
-            "all'attacco."
+            "all'attacco.",
+            "A huge winged shape, part bird and part insect and part something "
+            "else the mind refuses to classify, glides silently overhead before "
+            "folding its wings and swooping in to attack."
         ),
         "livello": 15, "hp_max": 135, "allineamento": -500, "orrore": 12, "tipo_orrore": "esterni",
         "attacca_a_vista": True,
         "skills": {"hand_to_hand": 60, "dodge": 45, "circle": 30, "second_attack": 20},
         "frasi_ambiente": [
-            "Il byakhee piega le ali enormi, scrutando l'orizzonte.",
-            "Un frullio secco e innaturale accompagna ogni suo movimento.",
+            T("Il byakhee piega le ali enormi, scrutando l'orizzonte.",
+              "The byakhee folds its huge wings, scanning the horizon."),
+            T("Un frullio secco e innaturale accompagna ogni suo movimento.",
+              "A dry, unnatural whirring accompanies its every movement."),
         ],
     },
     "shoggoth_minore": {
-        "nome": "un piccolo shoggoth",
-        "descrizione": (
+        "nome": T("un piccolo shoggoth", "a small shoggoth"),
+        "alias_en": ("shoggoth",),
+        "descrizione": T(
             "Una massa nera e lucida, grande quanto un carro, che scorre "
             "sul pavimento formando e riassorbendo occhi e bocche a caso "
             "sulla propria superficie. \"Tekeli-li\", sembra mormorare, "
-            "in una parodia delle voci che ha divorato."
+            "in una parodia delle voci che ha divorato.",
+            "A black, glistening mass as large as a wagon, flowing across the "
+            "floor and forming and reabsorbing eyes and mouths at random on its "
+            "surface. \"Tekeli-li\", it seems to murmur, in a parody of the "
+            "voices it has devoured."
         ),
         "livello": 25, "hp_max": 223, "allineamento": -700, "orrore": 20, "tipo_orrore": "antichi",
         "attacca_a_vista": True,
         "skills": {"hand_to_hand": 75, "crush": 60, "strangle": 40, "enhanced_damage": 45},
         "sentinella": True,
         "frasi_ambiente": [
-            "\"Tekeli-li\", mormora la massa nera, riassorbendo un'altra bocca casuale.",
-            "Il piccolo shoggoth scorre lentamente sul pavimento, lasciando una scia lucida.",
+            T("\"Tekeli-li\", mormora la massa nera, riassorbendo un'altra bocca casuale.",
+              "\"Tekeli-li\", murmurs the black mass, reabsorbing another random mouth."),
+            T("Il piccolo shoggoth scorre lentamente sul pavimento, lasciando una scia lucida.",
+              "The small shoggoth flows slowly across the floor, leaving a glistening trail."),
         ],
     },
     "gug": {
-        "nome": "un gug",
-        "descrizione": (
+        "nome": T("un gug", "a gug"),
+        "alias_en": ("gug",),
+        "descrizione": T(
             "Un gigante peloso alto quanto due uomini, con una bocca verticale "
             "che si apre dall'attaccatura dei capelli al mento, orlata di "
             "zanne. Le braccia enormi terminano in artigli capaci di aprire "
-            "in due un corpo umano con un solo colpo."
+            "in due un corpo umano con un solo colpo.",
+            "A hairy giant twice the height of a man, with a vertical mouth "
+            "that opens from the hairline to the chin, rimmed with fangs. Its "
+            "huge arms end in claws that can split a human body in two with a "
+            "single blow."
         ),
         "livello": 18, "hp_max": 159, "allineamento": -450, "orrore": 14, "tipo_orrore": "onirici",
         "attacca_a_vista": True,
         "skills": {"hand_to_hand": 65, "crush": 50, "bash": 35, "enhanced_damage": 30},
         "frasi_ambiente": [
-            "Il gug apre la sua bocca verticale in un ringhio silenzioso.",
-            "Le enormi braccia del gug raschiano contro le pareti di pietra.",
+            T("Il gug apre la sua bocca verticale in un ringhio silenzioso.",
+              "The gug opens its vertical mouth in a silent snarl."),
+            T("Le enormi braccia del gug raschiano contro le pareti di pietra.",
+              "The gug's huge arms scrape against the stone walls."),
         ],
     },
     "bestia_lunare": {
-        "nome": "una bestia lunare",
-        "descrizione": (
+        "nome": T("una bestia lunare", "a moon-beast"),
+        "alias_en": ("moon-beast", "moonbeast", "beast"),  # non tradurre
+        "descrizione": T(
             "Una forma grigiastra e informe, vagamente a forma di rospo, che "
             "grugnisce con una voce che ricorda troppo da vicino il riso di "
             "un uomo. Serve i mercanti lunari in luoghi che nessun essere "
-            "sano vorrebbe visitare."
+            "sano vorrebbe visitare.",
+            "A grayish, shapeless form, vaguely toadlike, that grunts in a voice "
+            "far too reminiscent of a man's laughter. It serves the moon "
+            "merchants in places no sane being would wish to visit."
         ),
         "livello": 16, "hp_max": 143, "allineamento": -550, "orrore": 13, "tipo_orrore": "onirici",
         "attacca_a_vista": False,
         "sensibile_luna": True,
         "skills": {"hand_to_hand": 58, "dodge": 20, "crush": 40, "strong_grip": 30},
         "frasi_ambiente": [
-            "La bestia lunare grugnisce con un suono che ricorda una risata umana.",
-            "Un tremito percorre la sua forma grigiastra e informe.",
+            T("La bestia lunare grugnisce con un suono che ricorda una risata umana.",
+              "The moon-beast grunts with a sound like human laughter."),
+            T("Un tremito percorre la sua forma grigiastra e informe.",
+              "A shudder runs through its grayish, shapeless form."),
         ],
     },
     "cacciatore_notturno": {
-        "nome": "un cacciatore notturno",
-        "descrizione": (
+        "nome": T("un cacciatore notturno", "a night-gaunt"),
+        "alias_en": ("night-gaunt", "nightgaunt", "gaunt"),  # non tradurre
+        "descrizione": T(
             "Una figura alata nera e senza volto, la pelle liscia e lucida "
             "come corno levigato. Non emette suono alcuno, nemmeno quando "
-            "afferra la sua preda tra le braccia e si solleva in volo."
+            "afferra la sua preda tra le braccia e si solleva in volo.",
+            "A black, winged, faceless figure, its skin smooth and slick as "
+            "polished horn. It makes no sound at all, not even when it seizes its "
+            "prey in its arms and rises into flight."
         ),
         "livello": 14, "hp_max": 127, "allineamento": -350, "orrore": 15, "tipo_orrore": "onirici",
         "attacca_a_vista": True,
         "skills": {"hand_to_hand": 55, "dodge": 40, "strong_grip": 35, "circle": 25},
         "insegue_chi_fugge": True,
         "frasi_ambiente": [
-            "Il cacciatore notturno dispiega le ali nere senza il minimo rumore.",
-            "Una presenza silenziosa aleggia nell'aria, in attesa.",
+            T("Il cacciatore notturno dispiega le ali nere senza il minimo rumore.",
+              "The night-gaunt spreads its black wings without the slightest sound."),
+            T("Una presenza silenziosa aleggia nell'aria, in attesa.",
+              "A silent presence hovers in the air, waiting."),
         ],
     },
     "marinaio_annegato": {
-        "nome": "un marinaio annegato",
-        "descrizione": (
+        "nome": T("un marinaio annegato", "a drowned sailor"),
+        "alias_en": ("sailor", "drowned sailor"),  # non tradurre
+        "descrizione": T(
             "Un cadavere gonfio d'acqua, l'uniforme marcia incollata alla "
             "pelle livida. Si muove a scatti, come se ancora obbedisse a "
-            "ordini impartiti da un ufficiale morto da tempo."
+            "ordini impartiti da un ufficiale morto da tempo.",
+            "A waterlogged, bloated corpse, its rotting uniform stuck to the "
+            "livid skin. It moves in jerks, as if still obeying orders given "
+            "by an officer long dead."
         ),
         "livello": 7, "hp_max": 71, "allineamento": -250, "orrore": 7, "tipo_orrore": "non_morti",
         "attacca_a_vista": True,
         "skills": {"hand_to_hand": 38, "crush": 25, "dodge": 10},
         "frasi_ambiente": [
-            "Il marinaio annegato ripete un ordine incomprensibile, con voce gorgogliante.",
-            "Acqua scura gocciola dall'uniforme marcia del marinaio annegato.",
+            T("Il marinaio annegato ripete un ordine incomprensibile, con voce gorgogliante.",
+              "The drowned sailor repeats an incomprehensible order in a gurgling voice."),
+            T("Acqua scura gocciola dall'uniforme marcia del marinaio annegato.",
+              "Dark water drips from the drowned sailor's rotting uniform."),
         ],
     },
 }
@@ -286,10 +369,11 @@ def crea_mostro(chiave_bestiario, location, zona=None):
 
     dati = BESTIARIO.get(chiave_bestiario)
     if not dati:
-        raise KeyError(f"Mostro sconosciuto: {chiave_bestiario}")
+        raise KeyError(f"Mostro sconosciuto: {chiave_bestiario}")  # non tradurre
 
-    mostro = create.create_object("typeclasses.npcs.NPC", key=dati["nome"], location=location)
-    mostro.db.desc = dati["descrizione"]
+    mostro = create.create_object("typeclasses.npcs.NPC", key=rendi(dati["nome"], "it"), location=location)
+    imposta_bilingue(mostro, "desc", dati["descrizione"])
+    imposta_inglese(mostro, nome=rendi(dati["nome"], "en"), alias=dati.get("alias_en", ()))
     mostro.db.livello = dati["livello"]
     mostro.db.hp_max = dati["hp_max"]
     mostro.db.hp = dati["hp_max"]
@@ -301,13 +385,80 @@ def crea_mostro(chiave_bestiario, location, zona=None):
     mostro.db.skills = dict(dati["skills"])
     mostro.db.bestiario_chiave = chiave_bestiario
     mostro.db.zona = zona
+    # Audit del 15 dicembre 2026 (CMB-23): dove tornare se finisce fuori
+    # zona (world/mostri_movimento.py:riporta_nella_zona)
+    mostro.db.stanza_origine = location
     mostro.db.sentinella = dati.get("sentinella", False)
     mostro.db.wimpy_soglia = dati.get("wimpy_soglia", 0)
     mostro.db.insegue_chi_fugge = dati.get("insegue_chi_fugge", False)
-    mostro.db.frasi_ambiente = list(dati.get("frasi_ambiente", []))
+    imposta_frasi_ambiente(mostro, dati.get("frasi_ambiente", []))
     mostro.db.non_morto = dati.get("non_morto", False)
     mostro.db.sensibile_luna = dati.get("sensibile_luna", False)
     return mostro
+
+
+def imposta_frasi_ambiente(npc, frasi):
+    """Salva le battute ambientali di un NPC in due liste gemelle:
+    db.frasi_ambiente (italiano) e db.frasi_ambiente_en (inglese, stesso
+    ordine). Le frasi possono essere T(...) o str (solo italiano).
+    world/mostri_movimento.py:tenta_frase_ambiente le ricompone in un
+    Testo bilingue. Idempotente: riscrive solo se qualcosa cambia."""
+    it = [rendi(f, "it") for f in frasi]
+    en = [rendi(f, "en") for f in frasi]
+    if list(npc.db.frasi_ambiente or []) != it:
+        npc.db.frasi_ambiente = it
+    if list(npc.db.frasi_ambiente_en or []) != en:
+        npc.db.frasi_ambiente_en = en
+    return npc
+
+
+def allinea_inglese():
+    """Da' nome, descrizione, alias e battute inglesi ai mostri gia' vivi
+    nel database (nati prima delle due lingue), riconoscendoli dal
+    bestiario_chiave. Non tocca HP, zona, posizione o altro stato.
+    Idempotente; la chiama COSTRUISCIMONDO. Ritorna quanti ne ha toccati."""
+    from evennia.objects.models import ObjectDB
+
+    toccati = 0
+    for mostro in ObjectDB.objects.get_by_attribute(key="bestiario_chiave"):
+        dati = BESTIARIO.get(mostro.db.bestiario_chiave)
+        if not dati:
+            continue
+        imposta_inglese(mostro, nome=rendi(dati["nome"], "en"), alias=dati.get("alias_en", ()))
+        # la descrizione inglese solo se quella italiana e' ancora quella
+        # del bestiario (non riscritta a mano da uno staff)
+        if mostro.db.desc == rendi(dati["descrizione"], "it"):
+            imposta_bilingue(mostro, "desc", dati["descrizione"])
+        frasi = dati.get("frasi_ambiente", [])
+        if list(mostro.db.frasi_ambiente or []) in ([], [rendi(f, "it") for f in frasi]):
+            imposta_frasi_ambiente(mostro, frasi)
+        toccati += 1
+    return toccati
+
+
+def _puo_notare(npc, personaggio):
+    """Audit del 15 dicembre 2026 (CMB-24): i mostri aggressivi attaccavano
+    anche chi era invisibile e lo staff in WIZINVIS (che con PERMAPK attiva
+    rischiava la cancellazione del personaggio). Un mostro attacca solo chi
+    puo' vedere (il lock "view" del personaggio: invisibilita' magica,
+    WIZINVIS, CLOAK, Rilevare l'Invisibile - server/conf/lockfuncs.py), e
+    mai lo staff senza professione, che e' li' per osservare."""
+    db = getattr(personaggio, "db", None)
+    if db is None:
+        return False
+    if db.wizinvis:
+        return False
+    account = getattr(personaggio, "account", None)
+    if account is not None and not db.active_profession:
+        try:
+            if account.permissions.check("Builder") or account.is_superuser:
+                return False
+        except Exception:
+            pass
+    try:
+        return personaggio.access(npc, "view", default=True)
+    except Exception:
+        return True
 
 
 def tenta_aggro(npc, personaggio):
@@ -323,18 +474,34 @@ def tenta_aggro(npc, personaggio):
     NPC. Stessa semantica gia' dichiarata in rooms.py, solo centralizzata."""
     if not getattr(npc, "vivo", False) or npc.db.combat_target:
         return False
+    if not _puo_notare(npc, personaggio):
+        return False
     from world.esperienza import livello_effettivo
+    from world.pk import puo_aggredire, responsabile
+
+    if responsabile(npc) is not npc:
+        # Audit del 15 dicembre 2026 (MAG-5): un Guardiano degli Antichi,
+        # gli zombie di Inquietudine o i rivoltosi attaccavano i newbie (e
+        # chi li aveva evocati). Un PNG controllato segue le regole PK di
+        # chi lo controlla, e non si rivolta contro di lui.
+        ok, _ = puo_aggredire(npc, personaggio)
+        if not ok:
+            return False
 
     if (
         npc.db.attacca_a_vista
         and livello_effettivo(personaggio) <= (npc.db.livello or 1) + MARGINE_AGGRESSIONE
     ):
-        npc.location.msg_contents(pericolo(f"{npc.key} si avventa su {personaggio.key}!"), exclude=[])
+        npc.location.msg_contents(
+            _pericolo(T("{npc} si avventa su {pg}!", "{npc} lunges at {pg}!").format(
+                npc=N(npc), pg=N(personaggio))), exclude=[])
         npc.avvia_combattimento(personaggio)
         return True
     if personaggio.db.criminale and npc.db.protetto:
         npc.location.msg_contents(
-            pericolo(f"{npc.key} riconosce {personaggio.key} come un criminale e lo attacca!"), exclude=[]
+            _pericolo(T("{npc} riconosce {pg} come un criminale e lo attacca!",
+                        "{npc} recognizes {pg} as a criminal and attacks!").format(
+                npc=N(npc), pg=N(personaggio))), exclude=[]
         )
         npc.avvia_combattimento(personaggio)
         return True
@@ -376,7 +543,9 @@ def tenta_assist(npc_attaccato, attaccante):
             and not altro.db.combat_target
         ):
             altro.location.msg_contents(
-                pericolo(f"{altro.key} si unisce alla difesa di {npc_attaccato.key}!"), exclude=[]
+                _pericolo(T("{altro} si unisce alla difesa di {difeso}!",
+                            "{altro} joins in the defense of {difeso}!").format(
+                    altro=N(altro), difeso=N(npc_attaccato))), exclude=[]
             )
             altro.avvia_combattimento(attaccante)
 
@@ -401,8 +570,93 @@ def tenta_inseguimento(cacciatore, vittima, destinazione):
         and getattr(cacciatore, "vivo", False)
     ):
         return False
-    cacciatore.location.msg_contents(pericolo(f"{cacciatore.key} insegue {vittima.key}!"), exclude=[])
+    # Audit del 15 dicembre 2026 (CMB-23): l'inseguimento portava il
+    # mostro fuori dalla sua zona, dove poi restava fermo per sempre.
+    from world.mostri_movimento import destinazione_nella_zona
+    if not destinazione_nella_zona(cacciatore, destinazione):
+        return False
+    cacciatore.location.msg_contents(
+        _pericolo(T("{cacciatore} insegue {vittima}!", "{cacciatore} chases {vittima}!").format(
+            cacciatore=N(cacciatore), vittima=N(vittima))), exclude=[])
     cacciatore.move_to(destinazione, quiet=True)
-    destinazione.msg_contents(pericolo(f"{cacciatore.key} arriva all'inseguimento!"), exclude=[])
+    destinazione.msg_contents(
+        _pericolo(T("{cacciatore} arriva all'inseguimento!", "{cacciatore} arrives in pursuit!").format(
+            cacciatore=N(cacciatore))), exclude=[])
     cacciatore.avvia_combattimento(vittima)
     return True
+
+
+# ---------------------------------------------------------------------
+# Oro dei mostri
+# ---------------------------------------------------------------------
+# Audit del 15 dicembre 2026 (ECO-17), decisione dell'utente: l'oro
+# entrava nel gioco solo dalle missioni, e i 52 negozi restavano
+# inutilizzabili per ore. Ora ogni mostro del bestiario lascia, morendo
+# per mano di un giocatore, un po' d'oro proporzionato al suo livello:
+# fra ORO_MOSTRO_MIN_PER_LIVELLO e ORO_MOSTRO_MAX_PER_LIVELLO per livello
+# (un ghoul di livello 8: 8-24 oro; uno shoggoth di livello 25: 25-75).
+ORO_MOSTRO_MIN_PER_LIVELLO = 1
+ORO_MOSTRO_MAX_PER_LIVELLO = 3
+
+
+def oro_del_mostro(npc):
+    """Quanto oro lascia `npc` morendo: 0 se non e' un mostro del
+    bestiario (PNG di ambientazione, fuggitivi delle missioni,
+    evocati)."""
+    import random
+
+    if not getattr(npc.db, "bestiario_chiave", None):
+        return 0
+    livello = max(1, int(npc.db.livello or 1))
+    minimo = max(0, ORO_MOSTRO_MIN_PER_LIVELLO) * livello
+    massimo = max(minimo, ORO_MOSTRO_MAX_PER_LIVELLO * livello)
+    return random.randint(minimo, massimo)
+
+
+def lascia_oro_mostro(npc, uccisore, cadavere):
+    """L'oro di un mostro ucciso: con AUTOGOLD va dritto nella borsa di
+    chi l'ha ucciso (diviso con il gruppo presente, se ha anche
+    AUTOSPLIT); senza, resta nel cadavere come monete da raccogliere (GET
+    ORO CADAVERE). Solo per uccisioni di un personaggio giocante (o di un
+    suo seguace/evocato: l'oro va al padrone). Ritorna l'oro lasciato."""
+    from world.pk import responsabile
+
+    if uccisore is None:
+        return 0
+    chi = responsabile(uccisore)
+    if not hasattr(chi, "is_typeclass") or not chi.is_typeclass("typeclasses.characters.Character", exact=False):
+        return 0
+    oro = oro_del_mostro(npc)
+    if oro <= 0:
+        return 0
+
+    if chi.db.autogold or cadavere is None:
+        gruppo = [chi]
+        if chi.db.autosplit:
+            from world.gruppo import membri_gruppo
+            gruppo += [m for m in membri_gruppo(chi) if m is not chi and m.location == chi.location]
+        quota, resto = divmod(oro, len(gruppo))
+        for membro in gruppo:
+            parte = quota + (resto if membro is chi else 0)
+            if parte <= 0:
+                continue
+            membro.db.gold = (membro.db.gold or 0) + parte
+            if membro is chi:
+                membro.msg(T("Prendi {oro} oro da {nome}.", "You take {oro} gold from {nome}.").format(
+                    oro=parte, nome=N(npc)))
+            else:
+                membro.msg(T("{chi} divide il bottino: ricevi {oro} oro.",
+                             "{chi} splits the loot: you receive {oro} gold.").format(chi=chi.key, oro=parte))
+        return oro
+
+    from evennia.utils import create
+    monete = create.create_object("typeclasses.objects.Monete", key=f"{oro} monete d'oro",  # non tradurre
+                                  location=cadavere)
+    monete.aliases.add(["monete", "oro"])
+    imposta_inglese(monete, nome=f"{oro} gold coins", alias=("coins", "gold"))  # non tradurre
+    imposta_bilingue(monete, "desc", T("Monete d'oro, ancora sporche del loro vecchio padrone.",
+                                       "Gold coins, still grimy from their former owner."))
+    monete.db.oro = oro
+    chi.msg(T("Nel cadavere luccicano {oro} monete d'oro (GET ORO CADAVERE, o attiva AUTOGOLD).",
+              "{oro} gold coins glint in the corpse (GET GOLD CORPSE, or turn on AUTOGOLD).").format(oro=oro))
+    return oro

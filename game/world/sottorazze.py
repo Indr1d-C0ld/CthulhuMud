@@ -86,25 +86,33 @@ commands/cthulhu_sottorazze.py per i comandi):
 import random
 
 from world.colori import pericolo
+from world.lingua import N, T, imposta_bilingue
 
 GENERAZIONE_INIZIALE = 4
 
+# helps/lineage.txt: Scion/Dynasty (lich), Blood/House (vampire),
+# Progeny/Kin (were)
 TERMINOLOGIA = {
-    "lich": {"discendente": "scion", "gruppo": "dinastia", "pool": "potere"},
-    "vampire": {"discendente": "sangue", "gruppo": "casata", "pool": "sangue"},
-    "were": {"discendente": "progenie", "gruppo": "branco", "pool": "lumen"},
+    "lich": {"discendente": T("scion", "scion"), "gruppo": T("dinastia", "dynasty"),
+             "pool": T("potere", "power")},
+    "vampire": {"discendente": T("sangue", "blood"), "gruppo": T("casata", "house"),
+                "pool": T("sangue", "blood")},
+    "were": {"discendente": T("progenie", "progeny"), "gruppo": T("branco", "kin"),
+             "pool": T("lumen", "lumen")},
 }
 
-NOMI_SOTTORAZZA = {"lich": "Lich", "vampire": "Vampiro", "were": "Licantropo"}
+NOMI_SOTTORAZZA = {"lich": T("Lich", "Lich"), "vampire": T("Vampiro", "Vampire"),
+                   "were": T("Licantropo", "Werewolf")}
 
 
 def diventa_sottorazza(personaggio, tipo, casa=None):
     """Azione PERMANENTE e irreversibile: rende personaggio un membro di
     tipo ('lich'/'vampire'/'were') alla generazione iniziale (4a)."""
     if tipo not in TERMINOLOGIA:
-        return False, "Sottorazza sconosciuta."
+        return False, T("Sottorazza sconosciuta.", "Unknown subrace.")
     if personaggio.db.sottorazza:
-        return False, f"{personaggio.key} e' gia' {NOMI_SOTTORAZZA[personaggio.db.sottorazza]}."
+        return False, T("{nome} e' gia' {sottorazza}.", "{nome} is already a {sottorazza}.").format(
+            nome=N(personaggio), sottorazza=NOMI_SOTTORAZZA[personaggio.db.sottorazza])
     personaggio.db.sottorazza = tipo
     personaggio.db.generazione = GENERAZIONE_INIZIALE
     personaggio.db.pool_sottorazza = 0
@@ -112,7 +120,9 @@ def diventa_sottorazza(personaggio, tipo, casa=None):
     personaggio.db.genitore_sottorazza = None
     if tipo == "were":
         personaggio.db.in_forma_animale = False
-    return True, f"{personaggio.key} e' ora {NOMI_SOTTORAZZA[tipo]} (generazione {GENERAZIONE_INIZIALE})."
+    return True, T("{nome} e' ora {sottorazza} (generazione {generazione}).",
+                   "{nome} is now a {sottorazza} (generation {generazione}).").format(
+        nome=N(personaggio), sottorazza=NOMI_SOTTORAZZA[tipo], generazione=GENERAZIONE_INIZIALE)
 
 
 def induce(maestro, vittima, tipo):
@@ -121,17 +131,87 @@ def induce(maestro, vittima, tipo):
     un passo piu' vicino al maestro nella catena. La fonte specifica che
     questi comandi NON creano una nuova sottorazza dal nulla: agiscono
     solo su chi e' gia' di quel tipo."""
+    # Audit del 15 dicembre 2026 (CMB-14): il comando si applicava a
+    # chiunque fosse presente, anche a se stessi e anche a chi era gia' piu'
+    # puro, peggiorandone per sempre la generazione senza chiederglielo. Ora
+    # vale solo se avvicina davvero la vittima alla 1a generazione, mai su
+    # se stessi, e diventa un'offerta che la vittima deve accettare
+    # (<sottorazza> accept, entro DURATA_OFFERTA_INDUZIONE secondi).
+    ok, messaggio = _induzione_valida(maestro, vittima, tipo)
+    if not ok:
+        return False, messaggio
+    import time
+    vittima.ndb.offerta_induzione = {
+        "maestro": maestro, "tipo": tipo, "scade": time.time() + DURATA_OFFERTA_INDUZIONE,
+    }
+    nuova = (maestro.db.generazione or GENERAZIONE_INIZIALE) + 1
+    vittima.msg(T(
+        "{maestro} ti offre il proprio lignaggio: diventeresti {discendente} di {maestro}, "
+        "alla generazione {generazione} (ora sei alla {attuale}). Il cambiamento e' permanente. "
+        "Per accettare: |w{comando} accept|n (entro {secondi} secondi).",
+        "{maestro} offers you their lineage: you would become {discendente} of {maestro}, "
+        "of generation {generazione} (you are now of generation {attuale}). The change is permanent. "
+        "To accept: |w{comando} accept|n (within {secondi} seconds).",
+    ).format(maestro=N(maestro), discendente=TERMINOLOGIA[tipo]["discendente"], generazione=nuova,
+             attuale=vittima.db.generazione or GENERAZIONE_INIZIALE, comando=tipo,
+             secondi=DURATA_OFFERTA_INDUZIONE))
+    return True, T("Offri il tuo lignaggio a {nome}: deve accettare con {comando} accept.",
+                   "You offer your lineage to {nome}: they must accept with {comando} accept.").format(
+        nome=N(vittima), comando=tipo)
+
+
+# Audit del 15 dicembre 2026 (CMB-14): quanto resta valida un'offerta di
+# LICH BESTOW / VAMPIRE EMBRACE / WERE BITE prima di dover essere ripetuta.
+DURATA_OFFERTA_INDUZIONE = 120
+
+
+def _induzione_valida(maestro, vittima, tipo):
+    """I controlli di induce(), ripetuti all'accettazione."""
     if maestro.db.sottorazza != tipo:
-        return False, f"Non sei {NOMI_SOTTORAZZA[tipo]}."
-    if vittima.db.sottorazza != tipo:
-        return False, f"{vittima.key} non e' {NOMI_SOTTORAZZA[tipo]}."
+        return False, T("Non sei {sottorazza}.", "You are not a {sottorazza}.").format(
+            sottorazza=NOMI_SOTTORAZZA[tipo])
+    if vittima is maestro:
+        return False, T("Non puoi farlo su te stesso/a.", "You can't do that to yourself.")
+    if not getattr(vittima, "db", None) or vittima.db.sottorazza != tipo:
+        return False, T("{nome} non e' {sottorazza}.", "{nome} is not a {sottorazza}.").format(
+            nome=N(vittima), sottorazza=NOMI_SOTTORAZZA[tipo])
+    nuova = (maestro.db.generazione or GENERAZIONE_INIZIALE) + 1
+    if nuova >= (vittima.db.generazione or GENERAZIONE_INIZIALE):
+        return False, T("{nome} e' gia' alla generazione {attuale}: il tuo lignaggio non lo/la "
+                        "avvicinerebbe alla purezza.",
+                        "{nome} is already of generation {attuale}: your lineage would not bring "
+                        "them closer to purity.").format(
+            nome=N(vittima), attuale=vittima.db.generazione or GENERAZIONE_INIZIALE)
+    return True, None
+
+
+def accetta_induzione(vittima, tipo):
+    """<sottorazza> accept: la vittima accetta l'offerta ricevuta con
+    induce(). Ritorna (ok, messaggio)."""
+    import time
+    offerta = vittima.ndb.offerta_induzione
+    if not offerta or offerta.get("tipo") != tipo or offerta.get("scade", 0) < time.time():
+        vittima.ndb.offerta_induzione = None
+        return False, T("Nessuno ti ha offerto il proprio lignaggio.", "Nobody has offered you their lineage.")
+    maestro = offerta.get("maestro")
+    vittima.ndb.offerta_induzione = None
+    if not maestro or not maestro.pk or maestro.location != vittima.location:
+        return False, T("Chi ti ha fatto l'offerta non e' piu' qui.", "Whoever made you the offer is no longer here.")
+    ok, messaggio = _induzione_valida(maestro, vittima, tipo)
+    if not ok:
+        return False, messaggio
     vittima.db.generazione = (maestro.db.generazione or GENERAZIONE_INIZIALE) + 1
     vittima.db.casa_sottorazza = maestro.db.casa_sottorazza
     vittima.db.genitore_sottorazza = maestro.key
-    return True, (
-        f"{vittima.key} e' ora alla generazione {vittima.db.generazione}, "
-        f"{TERMINOLOGIA[tipo]['discendente']} di {maestro.key}."
-    )
+    testo = T(
+        "{nome} e' ora alla generazione {generazione}, "
+        "{discendente} di {maestro}.",
+        "{nome} is now of generation {generazione}, "
+        "{discendente} of {maestro}.",
+    ).format(nome=N(vittima), generazione=vittima.db.generazione,
+             discendente=TERMINOLOGIA[tipo]["discendente"], maestro=N(maestro))
+    maestro.msg(testo)
+    return True, testo
 
 
 def moltiplicatore_generazione(personaggio):
@@ -232,9 +312,13 @@ def tenta_ricarica_lumen(personaggio):
 SECONDI_REALI_PER_ORA_DI_GIOCO = 30   # confermato dalla fonte, immhelp_conditions.txt
 GIORNI_CICLO_LUNARE = 28              # confermato dalla fonte: "standard 28 day cycle"
 
+# T creati al caricamento: valgono come l'italiano nei confronti
+# (luna_piena() confronta con "piena")
 FASI_LUNARI = (
-    "nuova", "crescente", "primo quarto", "gibbosa crescente",
-    "piena", "gibbosa calante", "ultimo quarto", "calante",
+    T("nuova", "new"), T("crescente", "waxing crescent"), T("primo quarto", "first quarter"),
+    T("gibbosa crescente", "waxing gibbous"), T("piena", "full"),
+    T("gibbosa calante", "waning gibbous"), T("ultimo quarto", "last quarter"),
+    T("calante", "waning crescent"),
 )
 
 
@@ -254,7 +338,9 @@ def fase_lunare(quando=None):
     esplicita, arbitraria."""
     import datetime
 
-    quando = quando or datetime.datetime.utcnow()
+    # Audit del 15 dicembre 2026 (AGG-12): utcnow() e' deprecata da Python
+    # 3.12; stesso valore (UTC senza fuso), come le date passate dai chiamanti.
+    quando = quando or datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
     epoca_calendario = datetime.datetime(2000, 1, 6)
     secondi_reali_trascorsi = (quando - epoca_calendario).total_seconds()
     secondi_reali_per_giorno_di_gioco = 24 * SECONDI_REALI_PER_ORA_DI_GIOCO
@@ -264,7 +350,7 @@ def fase_lunare(quando=None):
 
 
 def luna_piena():
-    return fase_lunare() == "piena"
+    return fase_lunare().per("it") == "piena"  # non tradurre
 
 
 def applica_buff_temporaneo(personaggio, campo, delta, durata_secondi, messaggio_scadenza=None):
@@ -304,14 +390,24 @@ def applica_buff_temporaneo(personaggio, campo, delta, durata_secondi, messaggio
         valore_precedente = getattr(personaggio.db, campo, 0) or 0
     for script_vecchio in personaggio.scripts.get(f"buff_{campo}"):
         script_vecchio.delete()
-    setattr(personaggio.db, campo, (getattr(personaggio.db, campo, 0) or 0) + delta)
+    # Audit del 15 dicembre 2026 (CMB-4, MAG-4): al rinnovo il delta si
+    # sommava al valore GIA' potenziato. 40 WERE RAGE davano +400 a
+    # colpire, 30 LICH ENHANCE portavano WIS da 12 a 42 (e un passaggio di
+    # livello in quel momento regalava practice per sempre), cinque Scudi
+    # +120 alla classe armatura. Ora un solo potenziamento per campo: il
+    # rinnovo riparte dal valore originale e fa ripartire la durata.
+    setattr(personaggio.db, campo, (valore_precedente or 0) + delta)
     script = personaggio.scripts.add(
         "typeclasses.scripts.SottorazzaBuffExpireScript",
         key=f"buff_{campo}",
     )
     script.db.campo = campo
     script.db.valore_precedente = valore_precedente
-    script.db.messaggio_scadenza = messaggio_scadenza
+    # con un T bilingue salva anche il gemello inglese (TRADUZIONE.md 3.4)
+    if messaggio_scadenza is None:
+        script.db.messaggio_scadenza = None
+    else:
+        imposta_bilingue(script, "messaggio_scadenza", messaggio_scadenza)
     # Terza correzione, stesso test dal vivo: assegnare .interval come
     # semplice attributo NON riarma il timer gia' avviato da .add() -
     # stesso identico problema gia' risolto per RigenerazioneScript in
@@ -329,22 +425,46 @@ def tenta_bite(vampiro, vittima):
     di danno dalla fonte: qui un colpo disarmato con le zanne come arma
     naturale, indipendente da qualunque arma impugnata."""
     if vampiro.db.sottorazza != "vampire":
-        return False, "Non sei un Vampiro."
+        return False, T("Non sei un Vampiro.", "You are not a Vampire.")
     if not vampiro.db.zanne_visibili:
-        return False, "Devi prima scoprire le zanne (VAMPIRE FANGS)."
+        return False, T("Devi prima scoprire le zanne (VAMPIRE FANGS).", "You must bare your fangs first (VAMPIRE FANGS).")
     # NPC di servizio (NPC.intoccabile): altrimenti il morso annuncerebbe un danno che
     # subisci_danno poi annulla
-    from world.pk import e_intoccabile, messaggio_intoccabile
+    from world.pk import e_intoccabile, messaggio_intoccabile, puo_aggredire
     if e_intoccabile(vittima):
         return False, messaggio_intoccabile(vittima)
+    # Audit del 15 dicembre 2026 (CMB-3, CMB-7, CMB-8): il morso non
+    # consultava le regole PK (12 morsi uccidevano un newbie), si poteva
+    # mordere se stessi (e incassare la propria taglia) e qualunque cosa,
+    # senza attesa. Ora: un altro essere vivente, le regole PK, un morso
+    # per round come le mosse speciali.
+    if vittima is vampiro:
+        return False, T("Non puoi mordere te stesso/a.", "You can't bite yourself.")
+    # Audit del 15 dicembre 2026 (CMB-8): solo un essere vivo (un'uscita
+    # diventava il bersaglio del combattimento, con un traceback)
+    if not hasattr(vittima, "subisci_danno") or not getattr(vittima, "vivo", False):
+        return False, T("Non puoi mordere questo.", "You can't bite that.")
+    ok, messaggio = puo_aggredire(vampiro, vittima)
+    if not ok:
+        return False, messaggio
+    import time
+    adesso = time.time()
+    if (vampiro.ndb.prossima_mossa or 0) > adesso:
+        return False, T("Non hai ancora ritrovato la posizione per un altro morso.",
+                        "You haven't yet found your footing for another bite.")
+    vampiro.ndb.prossima_mossa = adesso + 3.0
     if vampiro.db.combat_target is not vittima:
         vampiro.avvia_combattimento(vittima)
     if random.uniform(0, 100) > vampiro.calcola_hit_chance(vittima, forza_disarmato=True):
-        vampiro.location.msg_contents(pericolo(f"{vampiro.key} tenta di morsicare {vittima.key}, ma manca."))
+        vampiro.location.msg_contents(
+            pericolo(T("{attore} tenta di morsicare {vittima}, ma manca.", "{attore} tries to bite {vittima}, but misses.")),
+            mapping={"attore": vampiro, "vittima": vittima})
         return True, None
     forza = vampiro.valore_attributo("str") if hasattr(vampiro, "valore_attributo") else 10
     danno = random.randint(2, 6) + forza // 5 + vampiro.skill_rating("enhanced_damage") // 25
-    vampiro.location.msg_contents(pericolo(f"{vampiro.key} morde {vittima.key} per {danno} danni!"))
+    vampiro.location.msg_contents(
+        pericolo(T("{attore} morde {vittima} per {danno} danni!", "{attore} bites {vittima} for {danno} damage!")),
+        mapping={"attore": vampiro, "vittima": vittima, "danno": danno})
     morto = vittima.subisci_danno(danno)
     if morto:
         from world.combat import gestisci_morte
@@ -357,13 +477,15 @@ def lineage_di(personaggio):
     from world.races import nome_razza
 
     razza = nome_razza(personaggio.db.race) if personaggio.db.race else "?"
-    riga = f"{personaggio.key} - {razza}"
+    riga = N(personaggio) + " - " + razza
     tipo = personaggio.db.sottorazza
     if tipo:
         info = TERMINOLOGIA[tipo]
-        riga += f", {NOMI_SOTTORAZZA[tipo]} generazione {personaggio.db.generazione}"
+        riga += T(", {sottorazza} generazione {generazione}", ", {sottorazza} generation {generazione}").format(
+            sottorazza=NOMI_SOTTORAZZA[tipo], generazione=personaggio.db.generazione)
         if personaggio.db.casa_sottorazza:
-            riga += f" ({info['gruppo']}: {personaggio.db.casa_sottorazza})"
+            riga += " (" + info["gruppo"] + f": {personaggio.db.casa_sottorazza})"
         if personaggio.db.genitore_sottorazza:
-            riga += f" - {info['discendente']} di {personaggio.db.genitore_sottorazza}"
+            riga += T(" - {discendente} di {genitore}", " - {discendente} of {genitore}").format(
+                discendente=info["discendente"], genitore=personaggio.db.genitore_sottorazza)
     return riga

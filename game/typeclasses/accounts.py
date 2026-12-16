@@ -28,6 +28,8 @@ from evennia.accounts.accounts import DefaultGuest
 from evennia.contrib.rpg.character_creator.character_creator import ContribChargenAccount
 from evennia.utils.utils import is_iter
 
+from world.lingua import T, unisci
+
 _MAX_NR_CHARACTERS = settings.MAX_NR_CHARACTERS
 
 
@@ -164,14 +166,148 @@ class Account(ContribChargenAccount):
 --------------------------------------------------------------------
 """.strip()
 
-    def at_look(self, target=None, session=None, **kwargs):
-        """Versione italiana dello splash out-of-character."""
+    # Le due lingue: lo stesso splash per chi gioca in inglese.
+    ooc_appearance_template_en = """
+--------------------------------------------------------------------
+{header}
 
+{sessions}
+
+  |whelp|n - more commands
+  |wpublic <text>|n - talk on the public channel
+  |wcharcreate <name> [=description]|n - create a new character
+  |wchardelete <name>|n - delete a character
+  |wic <name>|n - enter the game as that character (|wooc|n to come back here)
+  |wic|n - enter the game with the last character you played.
+
+{characters}
+{footer}
+--------------------------------------------------------------------
+""".strip()
+
+    def at_disconnect(self, reason=None, **kwargs):
+        """Chi si scollega mentre possiede un PNG (MINDTRANSFER,
+        Possessione) torna al proprio corpo, che esce dal gioco come a
+        ogni logout; il PNG resta libero nella sua stanza.
+
+        Audit del 15 dicembre 2026 (MAG-7): il PNG restava "occupato" per
+        sempre (yithian_originale valorizzato, lock intestato all'account)
+        e il corpo vero restava nel mondo, indifeso, a giocatore assente."""
+        super().at_disconnect(reason=reason, **kwargs)
+        # Il corpo originale tiene in db.mente_altrove il PNG posseduto
+        # (Evennia non aggiorna _last_puppet quando si cambia corpo).
+        for originale in self.characters.all():
+            veicolo = originale.db.mente_altrove if originale else None
+            if veicolo is None:
+                continue
+            if getattr(veicolo, "pk", None) and veicolo.sessions.count():
+                continue
+            if getattr(veicolo, "pk", None):
+                veicolo.db.yithian_originale = None
+                veicolo.locks.add("puppet:false()")
+            originale.db.mente_altrove = None
+            self.db._last_puppet = originale
+            if originale.location is not None and not originale.sessions.count():
+                originale.db.prelogout_location = originale.location
+                originale.location = None
+
+    @classmethod
+    def is_banned(cls, **kwargs):
+        """Il controllo dei ban di Evennia (usato da CONNECT, dalla chat
+        prima del login e dal login del sito) con le regole di world/ban.py:
+        nomi ripuliti, indirizzi `::ffff:` del telnet dual-stack, IPv6 e
+        reti, indirizzi confrontati per intero (audit del 15 dicembre
+        2026, SIS-2, ACC-7, REG-9)."""
+        from world.ban import e_bandito
+
+        return e_bandito(nome=kwargs.get("username"), indirizzo=kwargs.get("ip"))
+
+    def at_post_login(self, session=None, **kwargs):
+        """WIZLOCK applicato a ogni via d'accesso.
+
+        Analisi del 13 dicembre 2026: il controllo stava solo nel comando
+        CONNECT di telnet. Restavano fuori il login automatico del client
+        web (che riprende la sessione del sito) e il ramo "connect guest".
+        Questo hook scatta alla fine di OGNI login, da qualunque parte
+        arrivi, quindi e' il posto giusto. Il controllo in CONNECT resta:
+        li' il messaggio arriva prima ancora di entrare."""
+        from evennia.server.models import ServerConfig
+        # Audit del 15 dicembre 2026 (SIS-2): il ban era controllato solo
+        # da CONNECT; il login automatico del client web, che riprende la
+        # sessione del sito, entrava anche con l'account o l'indirizzo
+        # banditi. Qui vale per ogni via d'accesso, come il WIZLOCK.
+        if session is not None and not self.is_superuser:
+            from world.ban import e_bandito
+
+            if e_bandito(nome=self.key, indirizzo=getattr(session, "address", None)):
+                session.msg(T("|rSei stato bandito da CthulhuMUD.|n", "|rYou have been banned from CthulhuMUD.|n"))
+                session.sessionhandler.disconnect(session, "ban")
+                return
+        if (
+            session is not None
+            and ServerConfig.objects.conf("wizlock", default=False)
+            and not self.check_permstring("Builder")
+        ):
+            session.msg(T("|RIl gioco e' temporaneamente chiuso a chiunque non sia dello staff (WIZLOCK).|n",
+                          "|RThe game is temporarily closed to anyone who is not staff (WIZLOCK).|n"))
+            session.sessionhandler.disconnect(session, "WIZLOCK")
+            return
+        self._allinea_lingua(session)
+        # Audit del 15 dicembre 2026 (LIN-1): la lingua dell'account vale
+        # per tutto l'accesso (splash, messaggi di Evennia) e poi si
+        # ripristina. Prima restava attiva anche dopo, fino al primo comando
+        # di testo di un giocatore qualunque: il login automatico del client
+        # web e quello via GMCP non passano dall'inputfunc `text`, e tick,
+        # script e combattimento lavoravano intanto in inglese.
+        from world.lingua import con_lingua, lingua_di
+
+        with con_lingua(lingua_di(self)):
+            super().at_post_login(session=session, **kwargs)
+
+    def _allinea_lingua(self, session):
+        """Le due lingue (world/lingua.py). Se la sessione ha scelto una
+        lingua alla schermata d'ingresso (LANGUAGE ENGLISH, LINGUA
+        ITALIANO), quella diventa la preferenza dell'account, come se
+        l'avesse scelta con LANGUAGE dopo l'accesso. Chi non ha mai scelto
+        resta in italiano e riceve un promemoria in tutte e due le lingue.
+
+        Audit del 15 dicembre 2026 (LIN-8): la scelta all'ingresso e' un
+        comando esplicito, quindi cambia sempre la preferenza (lo dice ora
+        anche l'aiuto di LANGUAGE); chi non sceglie nulla tiene la sua.
+        Anche CREATE salva la scelta, sul nuovo account."""
+        from world.lingua import imposta_lingua_account
+
+        scelta = getattr(session.ndb, "lingua", None) if session is not None else None
+        if scelta:
+            imposta_lingua_account(self, scelta)
+        elif not self.attributes.get("lingua", default=None):
+            if session is not None:
+                session.msg(
+                    "|wLINGUA|n: giochi in italiano. "  # non tradurre: e' gia' in tutte e due le lingue
+                    "|wLANGUAGE ENGLISH|n: play in English."
+                )
+        else:
+            imposta_lingua_account(self, self.attributes.get("lingua"))
+
+    def at_look(self, target=None, session=None, **kwargs):
+        """Versione italiana dello splash out-of-character.
+
+        Le due lingue: lo splash si compone come Testo bilingue (T,
+        unisci), quindi esce nella lingua della sessione che lo riceve
+        anche quando Evennia lo chiama da solo (at_post_login)."""
+
+        # Evennia passa al login il gestore dei personaggi (self.characters),
+        # che non si scorre come una lista: senza .all() la schermata diceva
+        # sempre "Non hai ancora un personaggio" (difetto trovato nel
+        # collaudo delle due lingue, 14 dicembre 2026).
+        if target is not None and callable(getattr(target, "all", None)) and not hasattr(target, "return_appearance"):
+            target = target.all()
         if target and not is_iter(target):
             if hasattr(target, "return_appearance"):
                 return target.return_appearance(self)
             else:
-                return f"{target} non ha un aspetto di gioco."
+                return T("{bersaglio} non ha un aspetto di gioco.",
+                         "{bersaglio} has no in-game appearance.").format(bersaglio=str(target))
 
         characters = list(tar for tar in target if tar) if target else []
         ncars = len(characters)
@@ -181,7 +317,8 @@ class Account(ContribChargenAccount):
         if not nsess:
             return ""
 
-        txt_header = f"Account |g{self.name}|n (sei fuori dal personaggio, OOC)"
+        txt_header = T("Account |g{nome}|n (sei fuori dal personaggio, OOC)",
+                       "Account |g{nome}|n (you are Out-of-Character, OOC)").format(nome=self.name)
 
         sess_strings = []
         for isess, sess in enumerate(sessions):
@@ -194,13 +331,14 @@ class Account(ContribChargenAccount):
             )
             sess_strings.append(f"{sess_str} {addr}")
 
-        txt_sessions = "|wSessioni connesse:|n\n" + "\n".join(sess_strings)
+        txt_sessions = T("|wSessioni connesse:|n\n", "|wConnected sessions:|n\n") + "\n".join(sess_strings)
 
         if not characters:
-            txt_characters = "Non hai ancora un personaggio. Usa |wcharcreate|n."
+            txt_characters = T("Non hai ancora un personaggio. Usa |wcharcreate|n.",
+                               "You don't have a character yet. Use |wcharcreate|n.")
         else:
             max_chars = (
-                "illimitato"
+                T("illimitato", "unlimited")
                 if self.is_superuser or _MAX_NR_CHARACTERS is None
                 else _MAX_NR_CHARACTERS
             )
@@ -213,22 +351,29 @@ class Account(ContribChargenAccount):
                         sid = sess in sessions and sessions.index(sess) + 1
                         if sess and sid:
                             char_strings.append(
-                                f" - |G{char.name}|n [{', '.join(char.permissions.all())}] "
-                                f"(giocato da te nella sessione {sid})"
+                                T(" - |G{nome}|n [{permessi}] (giocato da te nella sessione {sid})",
+                                  " - |G{nome}|n [{permessi}] (played by you in session {sid})").format(
+                                    nome=char.name, permessi=", ".join(char.permissions.all()), sid=sid)
                             )
                         else:
                             char_strings.append(
-                                f" - |R{char.name}|n [{', '.join(char.permissions.all())}] "
-                                "(giocato da qualcun altro)"
+                                T(" - |R{nome}|n [{permessi}] (giocato da qualcun altro)",
+                                  " - |R{nome}|n [{permessi}] (played by someone else)").format(
+                                    nome=char.name, permessi=", ".join(char.permissions.all()))
                             )
+                elif char.attributes.get("chargen_step", default=None):
+                    # Audit del 15 dicembre 2026 (ACC-8): il personaggio a meta'
+                    # creazione ha un nome provvisorio e non si puo' giocare.
+                    char_strings.append(T(" - {nome} |y(creazione da finire: |wcharcreate|y)|n",
+                                          " - {nome} |y(creation to finish: |wcharcreate|y)|n").format(nome=char.name))
                 else:
                     char_strings.append(f" - {char.name} [{', '.join(char.permissions.all())}]")
 
-            txt_characters = (
-                f"Personaggio/i disponibile/i ({ncars}/{max_chars}, |wic <nome>|n per giocare):|n\n"
-                + "\n".join(char_strings)
-            )
-        return self.ooc_appearance_template.format(
+            txt_characters = T(
+                "Personaggio/i disponibile/i ({n}/{massimo}, |wic <nome>|n per giocare):|n\n",
+                "Available character(s) ({n}/{massimo}, |wic <name>|n to play):|n\n",
+            ).format(n=ncars, massimo=max_chars) + unisci("\n", char_strings)
+        return T(self.ooc_appearance_template, self.ooc_appearance_template_en).format(
             header=txt_header,
             sessions=txt_sessions,
             characters=txt_characters,

@@ -23,4 +23,14 @@ class Exit(ObjectParent, DefaultExit):
 
     """
 
-    pass
+    def at_object_creation(self):
+        """Le due lingue: un'uscita che e' una direzione (nord, su,
+        fuori...) prende da sola nome e alias inglesi (north/n, up/u,
+        out). Le altre li ricevono dal costruttore della loro zona, con
+        world.lingua.imposta_inglese."""
+        super().at_object_creation()
+        from world.lingua import DIREZIONI, imposta_inglese
+
+        voce = DIREZIONI.get((self.key or "").strip().lower())
+        if voce:
+            imposta_inglese(self, nome=voce[0], alias=voce[1])

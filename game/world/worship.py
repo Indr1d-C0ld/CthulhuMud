@@ -52,49 +52,64 @@ semplice estensione di SACRIFICE/WORSHIP.
 import random
 
 from world.colori import orrore
+from world.lingua import N, T
 
 DIVINITA = {
     "bast": {
         "nome": "Bast",
         "allineamento": 400,
-        "descrizione": "La Dea gattesca dell'Antico Egitto, protettrice silenziosa "
-                       "di chi cammina nell'ombra con grazia e astuzia.",
+        "descrizione": T("La Dea gattesca dell'Antico Egitto, protettrice silenziosa "
+                         "di chi cammina nell'ombra con grazia e astuzia.",
+                         "The cat Goddess of Ancient Egypt, silent protector "
+                         "of those who walk in the shadows with grace and cunning."),
     },
     "marduk": {
         "nome": "Marduk",
         "allineamento": 700,
-        "descrizione": "Il Dio guerriero che uccise Tiamat: eroe dei Guerrieri della "
-                       "Luce, attende il giorno in cui Grande Cthulhu si risvegliera'.",
+        "descrizione": T("Il Dio guerriero che uccise Tiamat: eroe dei Guerrieri della "
+                         "Luce, attende il giorno in cui Grande Cthulhu si risvegliera'.",
+                         "The warrior God who slew Tiamat: hero of the Warriors of "
+                         "Light, he awaits the day when Great Cthulhu shall awaken."),
     },
     "foxbird": {
         "nome": "Foxbird",
         "allineamento": 0,
-        "descrizione": "Il Dio della Magia, patrono di chi cerca la conoscenza "
-                       "arcana per la conoscenza stessa, senza fedelta' a bene o male.",
+        "descrizione": T("Il Dio della Magia, patrono di chi cerca la conoscenza "
+                         "arcana per la conoscenza stessa, senza fedelta' a bene o male.",
+                         "The God of Magic, patron of those who seek arcane knowledge "
+                         "for its own sake, loyal to neither good nor evil."),
     },
     "thanatos": {
         "nome": "Thanatos",
         "allineamento": 0,
-        "descrizione": "Il custode del ciclo naturale della vita e della morte: "
-                       "non premia ne' punisce chi vive e muore secondo natura.",
+        "descrizione": T("Il custode del ciclo naturale della vita e della morte: "
+                         "non premia ne' punisce chi vive e muore secondo natura.",
+                         "The keeper of the natural cycle of life and death: he "
+                         "neither rewards nor punishes those who live and die as nature intends."),
     },
     "dagon": {
         "nome": "Dagon",
         "allineamento": -700,
-        "descrizione": "Il Dio dei Profondi, venerato a Innsmouth: promette potere "
-                       "a chi accetta di mescolare il proprio sangue col mare.",
+        "descrizione": T("Il Dio dei Profondi, venerato a Innsmouth: promette potere "
+                         "a chi accetta di mescolare il proprio sangue col mare.",
+                         "The God of the Deep Ones, worshiped in Innsmouth: he promises power "
+                         "to those who agree to mingle their blood with the sea."),
     },
     "shub_niggurath": {
         "nome": "Shub-Niggurath",
         "allineamento": -800,
-        "descrizione": "La Capra Nera dei Boschi dai Mille Cuccioli: fertilita' "
-                       "mostruosa e proliferazione senza fine, indifferente all'ordine.",
+        "descrizione": T("La Capra Nera dei Boschi dai Mille Cuccioli: fertilita' "
+                         "mostruosa e proliferazione senza fine, indifferente all'ordine.",
+                         "The Black Goat of the Woods with a Thousand Young: monstrous "
+                         "fertility and endless proliferation, indifferent to order."),
     },
     "yog_sothoth": {
         "nome": "Yog-Sothoth",
         "allineamento": -600,
-        "descrizione": "Colui-che-e'-la-Porta: onnisciente e alieno, la sua "
-                       "conoscenza proibita corrompe chi la insegue troppo a lungo.",
+        "descrizione": T("Colui-che-e'-la-Porta: onnisciente e alieno, la sua "
+                         "conoscenza proibita corrompe chi la insegue troppo a lungo.",
+                         "He-Who-Is-the-Gate: omniscient and alien, his "
+                         "forbidden knowledge corrupts those who pursue it too long."),
     },
 }
 
@@ -115,10 +130,11 @@ def adora(personaggio, divinita_id):
     ATTUALE, quindi qui viene azzerata per coerenza - scelta di design
     dichiarata, dato che la fonte non specifica il comportamento."""
     if divinita_id not in DIVINITA:
-        return False, "Divinita' sconosciuta."
+        return False, T("Divinita' sconosciuta.", "Unknown god.")
     personaggio.db.divinita = divinita_id
     personaggio.db.pieta = 0
-    return True, orrore(f"Ora adori {nome_divinita(divinita_id)}.")
+    return True, orrore(T("Ora adori {divinita}.", "You now worship {divinita}.").format(
+        divinita=nome_divinita(divinita_id)))
 
 
 def _mana_divinita(divinita_id):
@@ -139,9 +155,10 @@ def sacrifica(personaggio, oggetto, automatico=False):
     your piety") ma alimenta comunque il mana della divinita'."""
     divinita_id = personaggio.db.divinita
     if not divinita_id:
-        return False, "Non adori nessuna divinita': usa WORSHIP <divinita> per sceglierne una."
+        return False, T("Non adori nessuna divinita': usa WORSHIP <divinita> per sceglierne una.",
+                        "You don't worship any god: use WORSHIP <god> to choose one.")
     if oggetto is personaggio:
-        return False, "Non puoi sacrificare te stesso."
+        return False, T("Non puoi sacrificare te stesso.", "You can't sacrifice yourself.")
     # Ultimo argine (audit totale): SACRIFICE cerca solo nell'inventario, ma
     # questa funzione e' chiamata anche da altri percorsi (AUTOSAC sui
     # cadaveri) e cancella cio' che riceve. Un essere vivente, una stanza o
@@ -149,21 +166,26 @@ def sacrifica(personaggio, oggetto, automatico=False):
     # reale, trovato in world/magic.py:_rischio_distrugge_oggetto.
     from world.magic import e_oggetto_inanimato
     if not e_oggetto_inanimato(oggetto):
-        return False, f"{getattr(oggetto, 'key', 'Quello')} non e' qualcosa che si possa sacrificare."
+        return False, T("{oggetto} non e' qualcosa che si possa sacrificare.",
+                        "{oggetto} is not something that can be sacrificed.").format(
+            oggetto=N(oggetto) if hasattr(oggetto, "key") else T("Quello", "That"))
 
     valore = getattr(oggetto.db, "valore", None)
     if not valore:
         valore = 1
-    nome_oggetto = oggetto.key
+    nome_oggetto = N(oggetto)
     oggetto.delete()
 
     _cresci_mana_divinita(divinita_id, random.randint(*GUADAGNO_MANA_DIVINITA_PER_SACRIFICIO))
 
     if automatico:
-        return True, orrore(f"{personaggio.key} sacrifica {nome_oggetto} a {nome_divinita(divinita_id)}.")
+        return True, orrore(T("{nome} sacrifica {oggetto} a {divinita}.", "{nome} sacrifices {oggetto} to {divinita}.").format(
+            nome=N(personaggio), oggetto=nome_oggetto, divinita=nome_divinita(divinita_id)))
 
     personaggio.db.pieta = (personaggio.db.pieta or 0) + valore
-    messaggio = f"Sacrifichi {nome_oggetto} a {nome_divinita(divinita_id)} (pieta' ora {personaggio.db.pieta})."
+    messaggio = T("Sacrifichi {oggetto} a {divinita} (pieta' ora {pieta}).",
+                  "You sacrifice {oggetto} to {divinita} (piety now {pieta}).").format(
+        oggetto=nome_oggetto, divinita=nome_divinita(divinita_id), pieta=personaggio.db.pieta)
 
     allineamento_pg = personaggio.db.alignment or 0
     allineamento_divinita = DIVINITA[divinita_id]["allineamento"]
@@ -175,7 +197,9 @@ def sacrifica(personaggio, oggetto, automatico=False):
     ):
         ricompensa = random.randint(valore // 2, valore)
         personaggio.db.gold = (personaggio.db.gold or 0) + ricompensa
-        messaggio += f" {nome_divinita(divinita_id)} gradisce l'offerta: ricevi {ricompensa} oro."
+        messaggio += T(" {divinita} gradisce l'offerta: ricevi {ricompensa} oro.",
+                       " {divinita} is pleased with the offering: you receive {ricompensa} gold.").format(
+            divinita=nome_divinita(divinita_id), ricompensa=ricompensa)
 
     return True, orrore(messaggio)
 
@@ -195,8 +219,12 @@ def info_divinita(divinita_id):
     entry = DIVINITA.get(divinita_id)
     if not entry:
         return None
-    return (
-        f"|w{entry['nome']}|n\n\n{entry['descrizione']}\n\n"
-        f"Allineamento: {entry['allineamento']}\n"
-        f"Mana della divinita' (da sacrifici recenti): {_mana_divinita(divinita_id)}"
-    )
+    return T(
+        "|w{nome}|n\n\n{descrizione}\n\n"
+        "Allineamento: {allineamento}\n"
+        "Mana della divinita' (da sacrifici recenti): {mana}",
+        "|w{nome}|n\n\n{descrizione}\n\n"
+        "Alignment: {allineamento}\n"
+        "The god's mana (from recent sacrifices): {mana}",
+    ).format(nome=entry["nome"], descrizione=entry["descrizione"],
+             allineamento=entry["allineamento"], mana=_mana_divinita(divinita_id))

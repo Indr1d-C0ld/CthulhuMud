@@ -30,6 +30,10 @@ RESET = "|n"
 
 
 def colora(testo, colore):
+    # Le due lingue: con un Testo bilingue (world.lingua.T) la somma resta
+    # bilingue; una f-string lo appiattirebbe nella lingua attiva.
+    if isinstance(testo, str):
+        return colore + testo + RESET
     return f"{colore}{testo}{RESET}"
 
 

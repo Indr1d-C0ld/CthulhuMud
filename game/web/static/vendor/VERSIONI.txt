@@ -1,0 +1,30 @@
+Librerie JavaScript e CSS di terzi servite in locale dal sito e dal client web
+(audit del 15 dicembre 2026, AGG-7). Prima venivano da cinque CDN esterni,
+due dei quali senza controllo d'integrita' (golden-layout.com, cdn.rawgit.com).
+
+Fonte: il registro npm (https://registry.npmjs.org/<pacchetto>/-/<pacchetto>-<versione>.tgz),
+con l'hash sha512 del pacchetto controllato contro il campo dist.integrity del
+registro; ogni file confrontato byte per byte con la copia di un CDN
+indipendente (code.jquery.com, cdn.jsdelivr.net, golden-layout.com). I valori
+sha384 qui sotto sono gli stessi degli attributi integrity nei template
+(web/templates/website/base.html, web/templates/webclient/base.html).
+
+| Libreria | Versione | Perche' questa | Licenza |
+| jQuery | 3.8.0 | ultima della serie 3: il client web di Evennia e Bootstrap 4 vogliono jQuery 3 | MIT |
+| Bootstrap | 4.6.2 | ultima della serie 4 (bundle con Popper 1.16.1): la 5 cambia classi e data-attributes di tutti i template | MIT |
+| GoldenLayout | 1.5.8 | quella che golden-layout.com/files/latest serviva (stesso file); la 2.x ha un'altra API | MIT |
+| favico.js | 0.3.10 | ultima | MIT |
+
+bootstrap-4.6.2/css/bootstrap.min.css           sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N
+bootstrap-4.6.2/js/bootstrap.bundle.min.js      sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct
+favico-0.3.10/favico-0.3.10.min.js              sha384-G9QTBpKMEnFloo3SFqY++SXhphZI453Wn5FWP6espbpW9YlR0oCi8ZQnY4hiMcUc
+golden-layout-1.5.8/css/goldenlayout-base.css   sha384-SK0/cP5MrNwUnqH6ne2Fge06haXKfDAvu4Fr86/XiHSKn0+IH2PISqZROVyxhbhI
+golden-layout-1.5.8/css/goldenlayout-dark-theme.css sha384-m6nkD25rBaNey/pSePwrGdNZE6+f3ltBjMfci/KJ4v99mr6J1COmAgC/8aWrN1vY
+golden-layout-1.5.8/js/goldenlayout.min.js      sha384-ImdyMhh0ZiHo9bmGGDB585ypuXI7MbDMqycwH+JUovXz7ExdiuwPh2MymDNU42A6
+jquery-3.8.0/jquery.min.js                      sha384-y+mmtWM/UTOfSHNDviSCB4KK3sjOB+d26CdhTfXdfo+iil53SyrMmplvPuHHGfaD
+jquery-3.8.0/jquery.slim.min.js                 sha384-V78UfKsTRKnoybouv82wMPQtWgGGMk49PtKNw8mgMrjzNHRloLpRruWrj4F1e0Pd
+
+Per aggiornarne una: scaricare il .tgz da npm, controllare dist.integrity,
+mettere i file in una cartella nuova con la versione nel nome, ricalcolare
+l'hash (openssl dgst -sha384 -binary FILE | base64) e aggiornare template,
+questo elenco e il test game/tests/test_dipendenze.py.

@@ -1,40 +1,55 @@
-# Welcome to Evennia!
+# game/ — CthulhuMud ITA Redux
 
-This is your game directory, set up to let you start with
-your new game right away. An overview of this directory is found here:
-https://github.com/evennia/evennia/wiki/Directory-Overview#the-game-directory
+*Italiano più sotto · English below.*
 
-You can delete this readme file when you've read it and you can
-re-arrange things in this game-directory to suit your own sense of
-organisation (the only exception is the directory structure of the
-`server/` directory, which Evennia expects). If you change the structure
-you must however also edit/add to your settings file to tell Evennia
-where to look for things.
+## Italiano
 
-Your game's main configuration file is found in
-`server/conf/settings.py` (but you don't need to change it to get
-started). If you just created this directory (which means you'll already
-have a `virtualenv` running if you followed the default instructions),
-`cd` to this directory then initialize a new database using
+Questa è la cartella di gioco di [Evennia](https://www.evennia.com/) 6.1.0 per
+**CthulhuMud ITA Redux**, il porting di CthulhuMUD giocabile in italiano e in
+inglese. Il README completo del progetto è [`../README.md`](../README.md)
+(in inglese [`../README.en.md`](../README.en.md)).
 
-    evennia migrate
+- `commands/`: i comandi del gioco, dello staff e del building;
+- `typeclasses/`: personaggi, PNG, stanze, uscite, oggetti, script;
+- `world/`: regole, registri e costruzione del mondo (`costruisci_mondo.py`);
+- `web/`: il sito e il client web, in due lingue;
+- `server/conf/`: impostazioni (`settings.py`; `secret_settings.py` ha i
+  segreti, ed è il motivo per cui il repo resta privato), MSSP, telnet, hook
+  di avvio;
+- `tests/`: i test automatici (`evennia test --settings settings.py tests`).
 
-To start the server, stand in this directory and run
+Avvio, da questa cartella e con il venv del gioco:
 
+    evennia migrate      # solo la prima volta, su un database nuovo
     evennia start
 
-This will start the server, logging output to the console. Make
-sure to create a superuser when asked. By default you can now connect
-to your new game using a MUD client on `localhost`, port `4000`.  You can
-also log into the web client by pointing a browser to
-`http://localhost:4001`.
+Porte in esercizio su Balthasar: telnet **8889**; sito **4001** e websocket
+**4002** solo su `127.0.0.1`, esposti da Apache sotto `/cthulhumud/` (vedi
+[«Porte»](../README.md#porte) nel README). Il mondo si ricostruisce dal codice
+con il comando di staff `COSTRUISCIMONDO`.
 
-# Getting started
+## English
 
-From here on you might want to look at one of the beginner tutorials:
-http://github.com/evennia/evennia/wiki/Tutorials.
+This is the [Evennia](https://www.evennia.com/) 6.1.0 game folder of
+**CthulhuMud ITA Redux**, the CthulhuMUD port playable in Italian and in
+English. The full project README is [`../README.en.md`](../README.en.md)
+(Italian: [`../README.md`](../README.md)).
 
-Evennia's documentation is here:
-https://github.com/evennia/evennia/wiki.
+- `commands/`: game, staff and building commands;
+- `typeclasses/`: characters, NPCs, rooms, exits, objects, scripts;
+- `world/`: rules, registries and world building (`costruisci_mondo.py`);
+- `web/`: the website and the web client, in both languages;
+- `server/conf/`: settings (`settings.py`; `secret_settings.py` holds the
+  secrets, which is why the repository stays private), MSSP, telnet, startup
+  hooks;
+- `tests/`: the automated tests (`evennia test --settings settings.py tests`).
 
-Enjoy!
+To start it, from this folder and with the game's venv:
+
+    evennia migrate      # first time only, on a new database
+    evennia start
+
+Ports in production on Balthasar: telnet **8889**; website **4001** and
+websocket **4002** on `127.0.0.1` only, published by Apache under
+`/cthulhumud/` (see ["Ports"](../README.en.md#ports) in the README). The world
+is rebuilt from code with the staff command `COSTRUISCIMONDO`.

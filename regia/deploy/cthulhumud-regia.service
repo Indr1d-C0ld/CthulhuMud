@@ -1,0 +1,28 @@
+# Servizio systemd UTENTE della Regia di CthulhuMUD (installato da deploy/installa.sh, senza sudo).
+# Il pannello resta sempre acceso; il gioco ha le sue unità (cthulhumud.service e il watchdog).
+#   systemctl --user status cthulhumud-regia
+#   journalctl --user -u cthulhumud-regia -f
+[Unit]
+Description=CthulhuMUD - Regia (pannello di amministrazione su 127.0.0.1:8106)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Claude/balthasar-cthulhumud/regia
+Environment=PYTHONUNBUFFERED=1
+# Audit del 15 dicembre 2026 (AGG-3): il venv del pannello (regia/venv, creato
+# da deploy/installa.sh dal lock regia/requirements.txt), non i pacchetti Debian.
+ExecStart=%h/Claude/balthasar-cthulhumud/regia/venv/bin/python -m pannello --config dati/config.json
+Restart=on-failure
+RestartSec=5
+# INDISPENSABILE: quando il pannello avvia o riavvia il gioco, `evennia start`
+# demonizza Portal e Server dentro il cgroup di QUESTO servizio. Con il
+# KillMode predefinito (control-group), fermare o riavviare il pannello
+# ucciderebbe anche il gioco. Così systemd ferma solo il processo del pannello.
+# (Stesso difetto già visto e corretto nel watchdog, deploy/systemd/.)
+KillMode=process
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

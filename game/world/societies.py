@@ -64,79 +64,105 @@ dichiarati" di questo progetto (es. tipo_orrore dei mostri) non sono
 riferimento, qui non c'e' nulla di equivalente per i 6 clan).
 """
 
+from world.lingua import T
+
 RANGO_INVITATO = 1
 RANGO_MEMBRO = 2
 RANGO_CONSIGLIO = 4
 RANGO_LEADER = 8
 
 NOMI_RANGO = {
-    RANGO_INVITATO: "invitato/a",
-    RANGO_MEMBRO: "membro",
-    RANGO_CONSIGLIO: "membro del consiglio",
-    RANGO_LEADER: "leader",
+    RANGO_INVITATO: T("invitato/a", "invited"),
+    RANGO_MEMBRO: T("membro", "member"),
+    RANGO_CONSIGLIO: T("membro del consiglio", "council member"),
+    RANGO_LEADER: T("leader", "leader"),
 }
 
 SCALA_RANGHI = (RANGO_INVITATO, RANGO_MEMBRO, RANGO_CONSIGLIO, RANGO_LEADER)
 
 SOCIETA = {
     "arkham_masonic_lodge": {
-        "nome": "Loggia Massonica di Arkham",
-        "descrizione": (
+        "nome": T("Loggia Massonica di Arkham", "Arkham Masonic Lodge"),
+        "descrizione": T(
             "Un gruppo di viaggiatori instancabili, uniti dal racconto delle proprie "
             "avventure e dalle voci su segreti perduti nel tempo. Sempre pronti ad "
             "aiutarsi a vicenda e ad assistere i piu' giovani in cerca di un oggetto, o "
-            "anche di qualcosa che non si puo' comprare: l'illuminazione."
+            "anche di qualcosa che non si puo' comprare: l'illuminazione.",
+            "A band of restless travelers, brought together by the tales of their own "
+            "adventures and by rumors of secrets lost in time. Always ready to help one "
+            "another and to aid the young in their search for an item, or even for "
+            "something no money can buy: enlightenment.",
         ),
         "leader": None,
     },
     "cabal_du_quixotic": {
-        "nome": "Cabal Du Quixotic",
-        "descrizione": (
+        "nome": T("Cabal Du Quixotic", "Cabal Du Quixotic"),
+        "descrizione": T(
             "Una societa' interessata all'esplorazione dei segreti in ogni loro forma, "
             "condivisi con chi e' disposto a pagarne il prezzo. Per entrare, si richiede "
             "di fornire alla dirigenza una mappa dettagliata di un'area non ancora "
-            "mappata, o una raccolta equivalente di informazioni su qualche aspetto del mondo."
+            "mappata, o una raccolta equivalente di informazioni su qualche aspetto del mondo.",
+            "A society devoted to exploring secrets in all their forms, shared with "
+            "whoever is willing to pay their price. To join, you must give the leadership "
+            "a detailed map of an area not yet charted, or an equivalent body of "
+            "knowledge about some aspect of the world.",
         ),
         "leader": "Wod",
     },
     "esoteric_order_of_dagon": {
-        "nome": "Ordine Esoterico di Dagon",
-        "descrizione": (
+        "nome": T("Ordine Esoterico di Dagon", "Esoteric Order of Dagon"),
+        "descrizione": T(
             "Un culto misterioso radicato nella decadente citta' portuale di Innsmouth, "
             "importato dalle navi mercantili di Obed Marsh. Voci di incroci tra i membri "
             "del culto e i Profondi, e rituali blasfemi celebrati di notte verso la "
-            "Barriera del Diavolo, attendono il giorno del risveglio di Grande Cthulhu."
+            "Barriera del Diavolo, attendono il giorno del risveglio di Grande Cthulhu.",
+            "A mysterious cult rooted in the decaying seaport of Innsmouth, brought "
+            "over by the trading ships of Obed Marsh. Whispers tell of unions between "
+            "the cultists and the Deep Ones, and of blasphemous rites held by night out "
+            "toward Devil Reef, as they await the day Great Cthulhu awakens.",
         ),
         "leader": None,
     },
     "renders_of_the_veil": {
-        "nome": "Squarciatori del Velo",
-        "descrizione": (
+        "nome": T("Squarciatori del Velo", "Renders of the Veil"),
+        "descrizione": T(
             "Ci sono troppe cose nascoste, troppi ciarlatani, troppi predatori segreti in "
             "attesa degli ignari. Ogni forma di inganno e trappola va combattuta, dagli dei "
             "oscuri agli uomini malvagi fino ai moralisti che vorrebbero imporre a tutti "
-            "una vita di contemplazione divina."
+            "una vita di contemplazione divina.",
+            "Too much lies hidden: too many charlatans, too many secret predators lurking "
+            "for the unwary. Every kind of deceit and snare must be fought, from the dark "
+            "gods to wicked men, all the way to the moralists who would force a life of "
+            "divine contemplation on everyone.",
         ),
         "leader": "Aemilia",
     },
     "ulthar_arcanuum": {
-        "nome": "Arcanuum di Ulthar",
-        "descrizione": (
+        "nome": T("Arcanuum di Ulthar", "Ulthar Arcanuum"),
+        "descrizione": T(
             "L'obiettivo dell'Arcanuum e' l'acquisizione e la conservazione della "
             "conoscenza magica e la sperimentazione nelle Dreamlands: unire le diverse "
             "energie magiche che scorrono in flusso e riflusso dalla dimensione terrestre. "
             "Benvenuti coloro che si sono risvegliati alla vera magia e hanno scelto una "
-            "professione affine alle nostre credenze."
+            "professione affine alle nostre credenze.",
+            "The Arcanuum seeks to gather and preserve magical knowledge and to "
+            "experiment in the Dreamlands: to unite the many magical energies that ebb "
+            "and flow out of the earthly dimension. Welcome are those who have awakened "
+            "to true magic and chosen a profession in keeping with our beliefs.",
         ),
         "leader": "Thistle",
     },
     "warriors_of_light": {
-        "nome": "Guerrieri della Luce",
-        "descrizione": (
+        "nome": T("Guerrieri della Luce", "Warriors of Light"),
+        "descrizione": T(
             "Fin dalla creazione, questi guerrieri sacri tengono a bada le forze del male. "
             "Seguendo l'esempio di Marduk nell'uccidere Tiamat, attendono il giorno in cui "
             "Grande Cthulhu si risvegliera' dal sonno per poterlo distruggere e porre fine "
-            "alla sua influenza malvagia. Si riconoscono dal sigillo di Marduk portato sul petto."
+            "alla sua influenza malvagia. Si riconoscono dal sigillo di Marduk portato sul petto.",
+            "Since the creation these holy warriors have held the forces of evil at bay. "
+            "Following Marduk's example in slaying Tiamat, they await the day Great "
+            "Cthulhu rises from his slumber, so that they may destroy him and end his "
+            "evil influence. They are known by the sigil of Marduk worn upon the breast.",
         ),
         "leader": None,
     },
@@ -168,20 +194,22 @@ def unisciti(personaggio, societa_id, rango=RANGO_MEMBRO):
     dopo un invito/approvazione (nessun comando di auto-iscrizione: come
     da fonte, i clan pubblici non sono self-service)."""
     if societa_id not in SOCIETA:
-        return False, "Societa' sconosciuta."
+        return False, T("Societa' sconosciuta.", "Unknown society.")
     ranghi = societa_di(personaggio)
     ranghi[societa_id] = rango
     personaggio.db.societa_ranghi = ranghi
-    return True, f"Ora fai parte di {nome_societa(societa_id)} come {NOMI_RANGO[rango]}."
+    return True, T("Ora fai parte di {societa} come {rango}.", "You now belong to {societa}, with the rank of {rango}.").format(
+        societa=nome_societa(societa_id), rango=NOMI_RANGO[rango])
 
 
 def lascia(personaggio, societa_id):
     ranghi = societa_di(personaggio)
     if societa_id not in ranghi:
-        return False, f"Non fai parte di {nome_societa(societa_id)}."
+        return False, T("Non fai parte di {societa}.", "You are not part of {societa}.").format(
+            societa=nome_societa(societa_id))
     ranghi.pop(societa_id, None)
     personaggio.db.societa_ranghi = ranghi
-    return True, f"Lasci {nome_societa(societa_id)}."
+    return True, T("Lasci {societa}.", "You leave {societa}.").format(societa=nome_societa(societa_id))
 
 
 def leader_reale(societa_id):

@@ -1,0 +1,9 @@
+/* CthulhuMUD (audit del 15 dicembre 2026, AGG-7): copia di
+   evennia/web/static/webclient/fonts/DejaVuSansMono.css con l'indirizzo
+   relativo: quello di Evennia (/static/...) sotto /cthulhumud/ non esiste. */
+@font-face {
+    font-family: 'DejaVu Sans Mono';
+    src: url('DejaVuSansMono-webfont.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}

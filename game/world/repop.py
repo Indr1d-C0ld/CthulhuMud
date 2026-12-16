@@ -48,9 +48,38 @@ def _voci_zona(zona):
     return [voce for voce in TABELLA_RESET if voce[3] == zona]
 
 
+def _stanze_dei_giocatori():
+    """Le stanze dove si trovano i personaggi collegati (partendo dalle
+    sessioni, non da tutti i PNG e le stanze del database: CMB-35)."""
+    import evennia
+
+    stanze = []
+    for sessione in evennia.SESSION_HANDLER.get_sessions():
+        puppet = getattr(sessione, "puppet", None)
+        stanza = getattr(puppet, "location", None) if puppet is not None else None
+        if stanza is not None and stanza not in stanze:
+            stanze.append(stanza)
+    return stanze
+
+
 def zona_occupata(zona):
-    """True se almeno un giocatore connesso si trova in una delle
-    stanze coperte dalle voci di reset di questa zona."""
+    """True se almeno un giocatore connesso si trova in una stanza della
+    zona.
+
+    Audit del 15 dicembre 2026 (CMB-32): si guardavano solo le stanze
+    delle voci di reset (dove nascono i mostri). Un giocatore fermo in
+    un'altra stanza della zona la faceva contare come vuota, e la zona si
+    ripopolava ogni 5 minuti invece che ogni 30: l'"esercito che si
+    rigenera" che la regola della fonte voleva evitare. Ora vale ogni
+    stanza con una categoria di tag della zona (ZONA_CATEGORIE)."""
+    from world.popola_mostri import ZONA_CATEGORIE
+
+    categorie = ZONA_CATEGORIE.get(zona)
+    if categorie:
+        return any(
+            any(stanza.tags.get(category=cat) for cat in categorie)
+            for stanza in _stanze_dei_giocatori()
+        )
     for _, tag_stanza, categoria, _ in _voci_zona(zona):
         for stanza in search.search_tag(tag_stanza, category=categoria):
             for oggetto in stanza.contents:
@@ -66,8 +95,10 @@ def _presenti_per_chiave_in_zona(zona):
     contato, come il MRESET della fonte."""
     from evennia.objects.models import ObjectDB
 
+    # Audit del 15 dicembre 2026 (CMB-35): filtro in SQL sulla chiave
+    # dell'attributo invece di leggere gli attributi di tutti i PNG.
     conteggio = {}
-    for o in ObjectDB.objects.filter(db_typeclass_path="typeclasses.npcs.NPC"):
+    for o in ObjectDB.objects.get_by_attribute(key="bestiario_chiave"):
         if o.db.zona == zona and o.db.bestiario_chiave and (o.db.hp or 0) > 0:
             conteggio[o.db.bestiario_chiave] = conteggio.get(o.db.bestiario_chiave, 0) + 1
     return conteggio
@@ -157,21 +188,74 @@ def controlla_e_ripopola_tutte_le_zone(ultimo_reset):
         if n:
             risultati.append(("hub_alieni", n))
 
+    # I PNG d'ambientazione (passanti, impiegati, destinatari del corriere)
+    # e le guardie: uccisi, non tornavano piu' finche' lo staff non
+    # rilanciava COSTRUISCIMONDO (audit del 15 dicembre 2026, CMB-13). I
+    # loro popolatori sono idempotenti: creano un abitante solo nelle stanze
+    # rimaste vuote, ma riscrivono nome e descrizione inglesi a quelli
+    # esistenti: per questo girano ogni mezz'ora, non ogni cinque minuti.
+    # Le sessioni del sito scadute (audit del 15 dicembre 2026, SIS-5): ogni
+    # visita anonima ne scrive una nel database del gioco, e nessuno le
+    # cancellava (769 su Balthasar, 282 gia' scadute). Una volta al giorno.
+    if ora - ultimo_reset.get("sessioni_web", 0) >= 24 * 3600:
+        ultimo_reset["sessioni_web"] = ora
+        cancellate = cancella_sessioni_scadute()
+        if cancellate:
+            risultati.append(("sessioni_web", cancellate))
+
+    if ora - ultimo_reset.get("ambientazione", 0) >= INTERVALLO_ZONA_OCCUPATA:
+        ultimo_reset["ambientazione"] = ora
+        n = ripopola_npc_ambientazione()
+        if n:
+            risultati.append(("ambientazione", n))
+
     return risultati
+
+
+def cancella_sessioni_scadute():
+    """Cancella le sessioni del sito scadute; ritorna quante erano."""
+    try:
+        from django.contrib.sessions.models import Session
+        from django.utils import timezone
+
+        scadute = Session.objects.filter(expire_date__lt=timezone.now())
+        n = scadute.count()
+        if n:
+            scadute.delete()
+        return n
+    except Exception:
+        from evennia.utils import logger
+        logger.log_trace("pulizia delle sessioni del sito")  # non tradurre
+        return 0
+
+
+def ripopola_npc_ambientazione():
+    """Ricrea i PNG d'ambientazione mancanti e rimette le guardie protette.
+    Ritorna il numero di PNG creati."""
+    from evennia.objects.models import ObjectDB
+
+    from world.pk import marca_npc_protetti
+    from world.popola_npc_ambientazione import popola_npc_ambientazione
+    from world.popola_npc_ambientazione_cairo import popola_npc_ambientazione_cairo
+    from world.popola_npc_ambientazione_zoog import popola_npc_ambientazione_zoog
+
+    prima = ObjectDB.objects.filter(db_typeclass_path="typeclasses.npcs.NPC").count()
+    for popola in (popola_npc_ambientazione, popola_npc_ambientazione_cairo, popola_npc_ambientazione_zoog):
+        try:
+            popola()
+        except Exception:
+            from evennia.utils import logger
+            logger.log_trace(f"ripopolamento dei PNG d'ambientazione: {popola.__name__}")  # non tradurre
+    marca_npc_protetti()
+    return ObjectDB.objects.filter(db_typeclass_path="typeclasses.npcs.NPC").count() - prima
 
 
 def zona_occupata_hub_alieni():
     """Vero se c'e' almeno un personaggio giocante nelle quattro aree.
     Stessa logica di zona_occupata(), ma su una categoria di tag sola."""
-    from evennia.objects.models import ObjectDB
-
-    for r in ObjectDB.objects.filter(db_typeclass_path="typeclasses.rooms.Room"):
-        if not r.tags.get(category="hub_alieno_room"):
-            continue
-        for o in r.contents:
-            if o.is_typeclass("typeclasses.characters.Character", exact=False):
-                return True
-    return False
+    # Audit del 15 dicembre 2026 (CMB-35): dalle sessioni, non da tutte le
+    # stanze del database
+    return any(stanza.tags.get(category="hub_alieno_room") for stanza in _stanze_dei_giocatori())
 
 
 def avvia_repop():

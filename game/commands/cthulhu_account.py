@@ -24,8 +24,25 @@ from evennia.commands.default.muxcommand import MuxCommand
 from evennia.contrib.rpg.character_creator.character_creator import ContribCmdCharCreate
 from evennia.utils import logger, search, utils
 
+from commands.cthulhu_admin import indirizzo_sessione
+from world.lingua import T, unisci
+
 _MAX_NR_CHARACTERS = settings.MAX_NR_CHARACTERS
 _AUTO_PUPPET_ON_LOGIN = settings.AUTO_PUPPET_ON_LOGIN
+
+
+def in_combattimento(personaggio):
+    """Vero se il personaggio sta combattendo (vale anche per i PNG
+    impersonati dallo staff o con MINDTRANSFER)."""
+    return bool(personaggio is not None and getattr(personaggio, "in_combattimento", False))
+
+
+# Audit del 15 dicembre 2026 (ACC-18): lo stesso divieto di QUIT (CMB-9)
+# per OOC/UNPUPPET, IC su un altro personaggio e CHARDELETE.
+MSG_IN_COMBATTIMENTO = T(
+    "Non puoi lasciare il personaggio nel mezzo di un combattimento! Prova prima a fuggire (FLEE).",
+    "You can't leave your character in the middle of a fight! Try to FLEE first.",
+)
 
 
 class CmdOOCLook(MuxAccountLookCommand):
@@ -36,6 +53,15 @@ class CmdOOCLook(MuxAccountLookCommand):
       look
 
     Guarda nello stato OOC.
+    """
+
+    help_en = """
+    look while out-of-character (OOC)
+
+    Usage:
+      look
+
+    Look around while in the OOC state.
     """
 
     key = "look"
@@ -49,16 +75,20 @@ class CmdOOCLook(MuxAccountLookCommand):
         """implementa il comando look OOC"""
 
         if self.session.puppet:
-            self.msg("Al momento non hai la possibilita' di guardarti attorno.")
+            self.msg(T("Al momento non hai la possibilita' di guardarti attorno.",
+                       "You are unable to look around right now."))
             return
 
         if _AUTO_PUPPET_ON_LOGIN and _MAX_NR_CHARACTERS == 1 and self.playable:
-            self.msg("Sei fuori dal personaggio (OOC).\nUsa |wic|n per rientrare nel gioco.")
+            self.msg(T("Sei fuori dal personaggio (OOC).\nUsa |wic|n per rientrare nel gioco.",
+                       "You are out-of-character (OOC).\nUse |wic|n to get back into the game."))
             return
 
         self.msg(self.account.at_look(target=self.playable, session=self.session))
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): i passi della
+# creazione guidata sono in world/chargen_menu.py.
 class CmdCharCreate(ContribCmdCharCreate):
     """
     crea un nuovo personaggio (o riprendi quello in corso)
@@ -67,8 +97,19 @@ class CmdCharCreate(ContribCmdCharCreate):
       charcreate
 
     Ti guida passo per passo nella creazione di un nuovo personaggio
-    (razza, professione, nome - vedi world/chargen_menu.py). Se avevi
+    (razza, professione, nome). Se avevi
     gia' iniziato e non hai finito, riprende da dove eri rimasto/a.
+    """
+
+    help_en = """
+    create a new character (or resume the one in progress)
+
+    Usage:
+      charcreate
+
+    Guides you step by step through the creation of a new character
+    (race, profession, name). If you had already started and did not
+    finish, it picks up where you left off.
     """
 
     # Fase K, ventesima tornata: sottoclasse invece di riusare
@@ -90,7 +131,23 @@ class CmdCharCreate(ContribCmdCharCreate):
             # NEWLOCK blocca solo la creazione di personaggi DAVVERO
             # nuovi (helps/wizlock.txt) - riprendere un chargen gia'
             # iniziato non e' "creare un nuovo personaggio".
-            self.msg("La creazione di nuovi personaggi e' temporaneamente bloccata (NEWLOCK).")
+            self.msg(T("La creazione di nuovi personaggi e' temporaneamente bloccata (NEWLOCK).",
+                       "The creation of new characters is temporarily locked (NEWLOCK)."))
+            return
+        # Analisi del 13 dicembre 2026: su un database appena creato, prima
+        # di COSTRUISCIMONDO, le stanze di partenza non esistono. Il
+        # personaggio nasceva allora nella START_LOCATION di Evennia, il
+        # Limbo (#2), che non ha uscite: bloccato per sempre senza l'aiuto
+        # dello staff. Meglio non farlo nascere affatto.
+        from world.rooms_newbie import TAG_CATEGORY
+        from evennia.objects.models import ObjectDB
+        if not ObjectDB.objects.filter(db_tags__db_category=TAG_CATEGORY).exists():
+            self.msg(T(
+                "Il mondo di gioco non e' ancora stato costruito, quindi non c'e' un luogo "
+                "in cui far nascere il personaggio. Avvisa lo staff (comando COSTRUISCIMONDO).",
+                "The game world has not been built yet, so there is no place for the "
+                "character to be born. Tell the staff (command COSTRUISCIMONDO).",
+            ))
             return
         super().func()
 
@@ -102,7 +159,18 @@ class CmdCharDelete(MuxCommand):
     Uso:
         chardelete <nomepersonaggio>
 
-    Elimina permanentemente uno dei tuoi personaggi.
+    Elimina permanentemente uno dei tuoi personaggi. Non si puo'
+    eliminare un personaggio nel mezzo di un combattimento.
+    """
+
+    help_en = """
+    delete a character - this cannot be undone!
+
+    Usage:
+        chardelete <charactername>
+
+    Permanently deletes one of your characters. A character cannot be
+    deleted in the middle of a fight.
     """
 
     key = "chardelete"
@@ -114,7 +182,7 @@ class CmdCharDelete(MuxCommand):
         account = self.account
 
         if not self.args:
-            self.msg("Uso: chardelete <nomepersonaggio>")
+            self.msg(T("Uso: chardelete <nomepersonaggio>", "Usage: chardelete <charactername>"))
             return
 
         match = [
@@ -123,41 +191,56 @@ class CmdCharDelete(MuxCommand):
             if char.key.lower() == self.args.lower()
         ]
         if not match:
-            self.msg("Non hai nessun personaggio con questo nome da eliminare.")
+            self.msg(T("Non hai nessun personaggio con questo nome da eliminare.",
+                       "You have no character with that name to delete."))
             return
         elif len(match) > 1:
-            self.msg(
+            self.msg(T(
                 "Annullato - ci sono due personaggi con lo stesso nome. Chiedi a un admin di "
-                "eliminare quello giusto."
-            )
+                "eliminare quello giusto.",
+                "Aborted - there are two characters with the same name. Ask an admin to "
+                "delete the right one.",
+            ))
             return
         else:
             from evennia.utils.evmenu import get_input
 
             def _callback(caller, callback_prompt, result):
-                if result.lower() in ("si", "s", "yes", "y"):
+                if result.lower() in ("si", "s", "yes", "y") and in_combattimento(caller.ndb._char_to_delete):
+                    # il combattimento puo' essere cominciato durante la domanda
+                    self.msg(MSG_IN_COMBATTIMENTO)
+                elif result.lower() in ("si", "s", "yes", "y"):
                     delobj = caller.ndb._char_to_delete
                     key = delobj.key
                     caller.characters.remove(delobj)
                     delobj.delete()
-                    self.msg(f"Il personaggio '{key}' e' stato eliminato permanentemente.")
+                    self.msg(T("Il personaggio '{nome}' e' stato eliminato permanentemente.",
+                               "The character '{nome}' has been permanently deleted.").format(nome=key))
                     logger.log_sec(
-                        f"Character Deleted: {key} (Caller: {account}, IP: {self.session.address})."
+                        f"Character Deleted: {key} (Caller: {account}, IP: {indirizzo_sessione(self)})."
                     )
                 else:
-                    self.msg("Eliminazione annullata.")
+                    self.msg(T("Eliminazione annullata.", "Deletion aborted."))
                 del caller.ndb._char_to_delete
 
             match = match[0]
+            # Audit del 15 dicembre 2026 (ACC-18): cancellare chi combatte
+            # era una fuga dalla morte (come QUIT, CMB-9).
+            if in_combattimento(match):
+                self.msg(MSG_IN_COMBATTIMENTO)
+                return
             account.ndb._char_to_delete = match
 
             if not match.access(account, "delete"):
-                self.msg("Non hai il permesso di eliminare questo personaggio.")
+                self.msg(T("Non hai il permesso di eliminare questo personaggio.",
+                           "You do not have permission to delete this character."))
                 return
 
-            prompt = (
+            prompt = T(
                 "|rQuesto distruggera' permanentemente '%s'. Non si puo' annullare.|n"
-                " Continuare si/[no]?"
+                " Continuare si/[no]?",
+                "|rThis will permanently destroy '%s'. This cannot be undone.|n"
+                " Continue yes/[no]?",
             )
             get_input(account, prompt % match.key, _callback)
 
@@ -175,9 +258,32 @@ class CmdIC(MuxCommand):
     tu ne abbia il diritto. Nota che e' l'ACCOUNT a possedere i
     personaggi/oggetti, ed e' lui ad aver bisogno del permesso corretto!
 
-    Non puoi diventare un oggetto gia' controllato da un altro account.
+    Non puoi diventare un oggetto gia' controllato da un altro account,
+    ne' un personaggio di cui non hai finito la creazione (CHARCREATE la
+    riprende). Non puoi cambiare personaggio nel mezzo di un
+    combattimento: prima FLEE.
     In linea di principio <personaggio> puo' essere qualsiasi oggetto di
     gioco, purche' tu come account abbia il diritto di possederlo.
+    """
+
+    help_en = """
+    control an object you have permission to puppet
+
+    Usage:
+      ic <character>
+
+    Go in-character (IC) as the given character.
+
+    This will attempt to "become" a different object, assuming you have
+    the right to do so. Note that it's the ACCOUNT that puppets
+    characters/objects, and it is the account that needs the correct
+    permission!
+
+    You cannot become an object that is already controlled by another
+    account, nor a character whose creation you have not finished
+    (CHARCREATE resumes it). You cannot switch character in the middle
+    of a fight: FLEE first. In principle <character> can be any in-game object, as long
+    as you, as an account, have the right to puppet it.
     """
 
     key = "ic"
@@ -198,7 +304,7 @@ class CmdIC(MuxCommand):
         if not self.args:
             character_candidates = [account.db._last_puppet] if account.db._last_puppet else []
             if not character_candidates:
-                self.msg("Uso: ic <personaggio>")
+                self.msg(T("Uso: ic <personaggio>", "Usage: ic <character>"))
                 return
         else:
             if playables := account.characters:
@@ -230,29 +336,45 @@ class CmdIC(MuxCommand):
                     )
 
         if not character_candidates:
-            self.msg("Non e' una scelta di personaggio valida.")
+            self.msg(T("Non e' una scelta di personaggio valida.", "That is not a valid character choice."))
             return
         if len(character_candidates) > 1:
             self.msg(
-                "Piu' bersagli con lo stesso nome:\n %s"
+                T("Piu' bersagli con lo stesso nome:\n %s", "Multiple targets with the same name:\n %s")
                 % ", ".join("%s(#%s)" % (obj.key, obj.id) for obj in character_candidates)
             )
             return
         else:
             new_character = character_candidates[0]
 
+        # Audit del 15 dicembre 2026 (ACC-8): il contrib crea il personaggio
+        # al primo passo del menu, con un nome casuale. Con IC ci si entrava
+        # a meta' creazione: niente razza, professione e attributi, nel Limbo.
+        if new_character.attributes.get("chargen_step", default=None):
+            self.msg(T("|w{nome}|n non e' ancora finito: scrivi |wcharcreate|n per completarne la creazione.",
+                       "|w{nome}|n is not finished yet: type |wcharcreate|n to complete its creation.").format(
+                nome=new_character.key))
+            return
+        # Audit del 15 dicembre 2026 (ACC-18): passare a un altro personaggio
+        # lasciava quello in combattimento, come QUIT (CMB-9).
+        attuale = session.puppet if session else None
+        if attuale is not None and attuale != new_character and in_combattimento(attuale):
+            self.msg(MSG_IN_COMBATTIMENTO)
+            return
+
         try:
             account.puppet_object(session, new_character)
             account.db._last_puppet = new_character
             logger.log_sec(
                 f"Puppet Success: (Caller: {account}, Target: {new_character}, IP:"
-                f" {self.session.address})."
+                f" {indirizzo_sessione(self)})."
             )
         except RuntimeError as exc:
-            self.msg(f"|rNon puoi diventare |C{new_character.name}|n: {exc}")
+            self.msg(T("|rNon puoi diventare |C{nome}|n: {errore}",
+                       "|rYou cannot become |C{nome}|n: {errore}").format(nome=new_character.name, errore=exc))
             logger.log_sec(
                 f"Puppet Failed: %s (Caller: {account}, Target: {new_character}, IP:"
-                f" {self.session.address})."
+                f" {indirizzo_sessione(self)})."
             )
 
 
@@ -266,7 +388,20 @@ class CmdOOC(MuxAccountLookCommand):
     Esci dal personaggio, andando fuori dal personaggio (OOC).
 
     Questo ti fara' lasciare il tuo personaggio attuale, mettendoti in
-    uno stato OOC incorporeo.
+    uno stato OOC incorporeo. Non si puo' uscire nel mezzo di un
+    combattimento: prima FLEE.
+    """
+
+    help_en = """
+    stop puppeting and go OOC
+
+    Usage:
+      ooc
+
+    Go out-of-character (OOC).
+
+    This will leave your current character and put you in an incorporeal
+    OOC state. You cannot leave in the middle of a fight: FLEE first.
     """
 
     key = "ooc"
@@ -284,24 +419,31 @@ class CmdOOC(MuxAccountLookCommand):
 
         old_char = account.get_puppet(session)
         if not old_char:
-            string = "Sei gia' fuori dal personaggio (OOC)."
+            string = T("Sei gia' fuori dal personaggio (OOC).", "You are already out-of-character (OOC).")
             self.msg(string)
+            return
+        # Audit del 15 dicembre 2026 (ACC-18): come QUIT (CMB-9), uscire dal
+        # personaggio toglieva il corpo dal combattimento senza costi.
+        if in_combattimento(old_char):
+            self.msg(MSG_IN_COMBATTIMENTO)
             return
 
         account.db._last_puppet = old_char
 
         try:
             account.unpuppet_object(session)
-            self.msg("\n|GSei uscito dal personaggio (OOC).|n\n")
+            self.msg(T("\n|GSei uscito dal personaggio (OOC).|n\n", "\n|GYou go out-of-character (OOC).|n\n"))
 
             if _AUTO_PUPPET_ON_LOGIN and _MAX_NR_CHARACTERS == 1 and self.playable:
-                self.msg("Sei fuori dal personaggio (OOC).\nUsa |wic|n per rientrare nel gioco.")
+                self.msg(T("Sei fuori dal personaggio (OOC).\nUsa |wic|n per rientrare nel gioco.",
+                           "You are out-of-character (OOC).\nUse |wic|n to get back into the game."))
                 return
 
             self.msg(account.at_look(target=self.playable, session=session))
 
         except RuntimeError as exc:
-            self.msg(f"|rImpossibile uscire da |c{old_char}|n: {exc}")
+            self.msg(T("|rImpossibile uscire da |c{nome}|n: {errore}",
+                       "|rCould not unpuppet from |c{nome}|n: {errore}").format(nome=old_char, errore=exc))
 
 
 class CmdSessions(MuxCommand):
@@ -312,6 +454,15 @@ class CmdSessions(MuxCommand):
       sessions
 
     Elenca le sessioni attualmente connesse al tuo account.
+    """
+
+    help_en = """
+    check your connected sessions
+
+    Usage:
+      sessions
+
+    Lists the sessions currently connected to your account.
     """
 
     key = "sessions"
@@ -325,7 +476,8 @@ class CmdSessions(MuxCommand):
         account = self.account
         sessions = account.sessions.all()
         table = self.styled_table(
-            "|wsessid", "|wprotocollo", "|whost", "|wpuppet/personaggio", "|wposizione"
+            "|wsessid", T("|wprotocollo", "|wprotocol"), "|whost",  # non tradurre: sessid e host uguali nelle due lingue
+            T("|wpuppet/personaggio", "|wpuppet/character"), T("|wposizione", "|wlocation"),
         )
         for sess in sorted(sessions, key=lambda x: x.sessid):
             char = account.get_puppet(sess)
@@ -333,10 +485,11 @@ class CmdSessions(MuxCommand):
                 str(sess.sessid),
                 str(sess.protocol_key),
                 isinstance(sess.address, tuple) and sess.address[0] or sess.address,
-                char and str(char) or "Nessuno",
-                char and str(char.location) or "N/D",
+                char and str(char) or T("Nessuno", "None"),
+                char and str(char.location) or T("N/D", "N/A"),
             )
-            self.msg(f"|wLe tue sessioni attuali:|n\n{table}")
+            self.msg(T("|wLe tue sessioni attuali:|n\n{tabella}",
+                       "|wYour current sessions:|n\n{tabella}").format(tabella=str(table)))
 
 
 class CmdOption(MuxCommand):
@@ -356,6 +509,21 @@ class CmdOption(MuxCommand):
     capacita' diverse.
     """
 
+    help_en = """
+    set an account option
+
+    Usage:
+      option[/save] [name = value]
+
+    Switches:
+      save - save the current settings for later logins.
+      clear - clear the saved options.
+
+    This command allows you to view and set client interface options.
+    Note that saved options may not be usable if you later connect with
+    a client with different capabilities.
+    """
+
     key = "option"
     aliases = "options"
     switch_options = ("save", "clear")
@@ -373,10 +541,12 @@ class CmdOption(MuxCommand):
         if not self.args:
             if "save" in self.switches:
                 self.caller.db._saved_protocol_flags = flags
-                self.msg("|gTutte le opzioni sono state salvate. Usa option/clear per rimuoverle.|n")
+                self.msg(T("|gTutte le opzioni sono state salvate. Usa option/clear per rimuoverle.|n",
+                           "|gAll options have been saved. Use option/clear to remove them.|n"))
             if "clear" in self.switches:
                 self.caller.db._saved_protocol_flags = {}
-                self.msg("|gTutte le opzioni salvate sono state cancellate.")
+                self.msg(T("|gTutte le opzioni salvate sono state cancellate.",
+                           "|gAll saved options have been cleared."))
 
             options = dict(flags)
             saved_options = dict(self.caller.attributes.get("_saved_protocol_flags", default={}))
@@ -399,30 +569,37 @@ class CmdOption(MuxCommand):
                     )
             options.pop("TTYPE", None)
 
-            header = ("Nome", "Valore", "Salvata") if saved_options else ("Nome", "Valore")
+            header = (
+                (T("Nome", "Name"), T("Valore", "Value"), T("Salvata", "Saved"))
+                if saved_options
+                else (T("Nome", "Name"), T("Valore", "Value"))
+            )
             table = self.styled_table(*header)
             for key in sorted(options):
                 row = [key, options[key]]
                 if saved_options:
-                    saved = " |YSi|n" if key in saved_options else ""
+                    saved = T(" |YSi|n", " |YYes|n") if key in saved_options else ""
                     changed = (
                         "|y*|n" if key in saved_options and flags[key] != saved_options[key] else ""
                     )
                     row.append("%s%s" % (saved, changed))
                 table.add_row(*row)
-            self.msg(f"|wImpostazioni client ({self.session.protocol_key}):|n\n{table}|n")
+            self.msg(T("|wImpostazioni client ({protocollo}):|n\n{tabella}|n",
+                       "|wClient settings ({protocollo}):|n\n{tabella}|n").format(
+                protocollo=self.session.protocol_key, tabella=str(table)))
 
             return
 
         if not self.rhs:
-            self.msg("Uso: option [nome = [valore]]")
+            self.msg(T("Uso: option [nome = [valore]]", "Usage: option [name = [value]]"))
             return
 
         def validate_encoding(new_encoding):
             try:
                 codecs_lookup(new_encoding)
             except LookupError:
-                raise RuntimeError(f"La codifica '|w{new_encoding}|n' non e' valida. ")
+                raise RuntimeError(T("La codifica '|w{codifica}|n' non e' valida. ",
+                                     "The encoding '|w{codifica}|n' is invalid. ").format(codifica=new_encoding))
             return val
 
         def validate_size(new_size):
@@ -436,20 +613,23 @@ class CmdOption(MuxCommand):
                 old_val = flags.get(new_name, False)
                 new_val = validator(new_val)
                 if old_val == new_val:
-                    self.msg(f"L'opzione |w{new_name}|n e' rimasta '|w{old_val}|n'.")
+                    self.msg(T("L'opzione |w{nome}|n e' rimasta '|w{vecchio}|n'.",
+                               "Option |w{nome}|n was kept as '|w{vecchio}|n'.").format(
+                        nome=new_name, vecchio=old_val))
                 else:
                     flags[new_name] = new_val
 
                     if new_name in ["SCREENWIDTH", "SCREENHEIGHT"]:
                         flags["AUTORESIZE"] = False
 
-                    self.msg(
-                        f"L'opzione |w{new_name}|n e' cambiata da '|w{old_val}|n' a"
-                        f" '|w{new_val}|n'."
-                    )
+                    self.msg(T(
+                        "L'opzione |w{nome}|n e' cambiata da '|w{vecchio}|n' a '|w{nuovo}|n'.",
+                        "Option |w{nome}|n was changed from '|w{vecchio}|n' to '|w{nuovo}|n'.",
+                    ).format(nome=new_name, vecchio=old_val, nuovo=new_val))
                 return {new_name: new_val}
             except Exception as err:
-                self.msg(f"|rImpossibile impostare l'opzione |w{new_name}|r:|n {err}")
+                self.msg(T("|rImpossibile impostare l'opzione |w{nome}|r:|n {errore}",
+                           "|rCould not set option |w{nome}|r:|n {errore}").format(nome=new_name, errore=err))
                 return False
 
         validators = {
@@ -484,18 +664,18 @@ class CmdOption(MuxCommand):
         if val and name in validators:
             optiondict = update(name, val, validators[name])
         else:
-            self.msg("|rNessuna opzione chiamata '|w%s|r'." % name)
+            self.msg(T("|rNessuna opzione chiamata '|w%s|r'.", "|rNo option named '|w%s|r'.") % name)
         if optiondict:
             if "save" in self.switches:
                 saved_options = self.account.attributes.get("_saved_protocol_flags", default={})
                 saved_options.update(optiondict)
                 self.account.attributes.add("_saved_protocol_flags", saved_options)
                 for key in optiondict:
-                    self.msg(f"|gOpzione {key} salvata.|n")
+                    self.msg(T("|gOpzione {chiave} salvata.|n", "|gSaved option {chiave}.|n").format(chiave=key))
             if "clear" in self.switches:
                 for key in optiondict:
                     self.account.attributes.get("_saved_protocol_flags", {}).pop(key, None)
-                    self.msg(f"|g{key} rimossa dai salvataggi.")
+                    self.msg(T("|g{chiave} rimossa dai salvataggi.", "|gCleared saved {chiave}.").format(chiave=key))
             self.session.update_flags(**optiondict)
 
 
@@ -509,6 +689,15 @@ class CmdPassword(MuxCommand):
     Cambia la tua password. Assicurati di sceglierne una sicura.
     """
 
+    help_en = """
+    change your password
+
+    Usage:
+      password <old password> = <new password>
+
+    Changes your password. Make sure to pick a safe one.
+    """
+
     key = "password"
     locks = "cmd:pperm(Player)"
 
@@ -519,7 +708,7 @@ class CmdPassword(MuxCommand):
 
         account = self.account
         if not self.rhs:
-            self.msg("Uso: password <vecchiapass> = <nuovapass>")
+            self.msg(T("Uso: password <vecchiapass> = <nuovapass>", "Usage: password <oldpass> = <newpass>"))
             return
         oldpass = self.lhslist[0]
         newpass = self.rhslist[0]
@@ -527,7 +716,7 @@ class CmdPassword(MuxCommand):
         validated, error = account.validate_password(newpass)
 
         if not account.check_password(oldpass):
-            self.msg("La vecchia password indicata non e' corretta.")
+            self.msg(T("La vecchia password indicata non e' corretta.", "The specified old password isn't correct."))
         elif not validated:
             errors = [e for suberror in error.messages for e in error.messages]
             string = "\n".join(errors)
@@ -535,9 +724,9 @@ class CmdPassword(MuxCommand):
         else:
             account.set_password(newpass)
             account.save()
-            self.msg("Password cambiata.")
+            self.msg(T("Password cambiata.", "Password changed."))
             logger.log_sec(
-                f"Password Changed: {account} (Caller: {account}, IP: {self.session.address})."
+                f"Password Changed: {account} (Caller: {account}, IP: {indirizzo_sessione(self)})."
             )
 
 
@@ -555,6 +744,20 @@ class CmdColorTest(MuxCommand):
     truecolor. Non viene fatto nessun controllo per determinare se il
     tuo client supporta i colori - in caso contrario vedrai caratteri
     senza senso.
+    """
+
+    help_en = """
+    test which colors your client supports
+
+    Usage:
+      color ansi | xterm256 | truecolor
+
+    Prints a color map along with the in-mud color codes to use to
+    produce them. It also tests what is supported by your client. The
+    choices are 16-color ansi (supported by most muds), the 256-color
+    xterm256 standard, or truecolor. No checking is done to determine
+    whether your client supports color - if not, you will see garbled
+    characters.
     """
 
     key = "color"
@@ -622,18 +825,24 @@ class CmdColorTest(MuxCommand):
             ]
             dark_fg.extend(["" for _ in range(len(bright_fg) - len(dark_fg))])
             table = utils.format_table([bright_fg, dark_fg, bright_bg, dark_bg])
-            string = "Colori ANSI:"
+            string = str(T("Colori ANSI:", "ANSI colors:"))
             for row in table:
                 string += "\n " + " ".join(row)
             self.msg(string)
-            self.msg(
+            self.msg(T(
                 "||X : nero. ||/ : a capo, ||- : tab, ||_ : spazio, ||* : inverti, ||u :"
                 " sottolineato\n"
                 "Per combinare sfondo e primo piano, aggiungi il marcatore di sfondo per ultimo,"
                 " es. ||r||[B.\n"
                 "Nota: gli sfondi vivaci come ||[r richiedono che il tuo client gestisca i colori"
-                " Xterm256."
-            )
+                " Xterm256.",
+                "||X : black. ||/ : line break, ||- : tab, ||_ : space, ||* : invert, ||u :"
+                " underline\n"
+                "To combine background and foreground, add the background marker last,"
+                " e.g. ||r||[B.\n"
+                "Note: bright backgrounds like ||[r require your client to handle Xterm256"
+                " colors.",
+            ))
 
         elif self.args.startswith("x"):
             table = [[], [], [], [], [], [], [], [], [], [], [], []]
@@ -646,10 +855,12 @@ class CmdColorTest(MuxCommand):
                             % (5 - ir, 5 - ig, 5 - ib, ir, ig, ib, "||[%i%i%i" % (ir, ig, ib))
                         )
             table = self.table_format(table)
-            string = (
+            string = str(T(
                 "Colori Xterm256 (se non vedi tutte le sfumature, il tuo client potrebbe non"
-                " segnalare di gestire xterm256):"
-            )
+                " segnalare di gestire xterm256):",
+                "Xterm256 colors (if not all hues show, your client might not report that it"
+                " can handle xterm256):",
+            ))
             string += "\n" + "\n".join("".join(row) for row in table)
             table = [[], [], [], [], [], [], [], [], [], [], [], []]
             for ibatch in range(4):
@@ -673,11 +884,14 @@ class CmdColorTest(MuxCommand):
             self.msg(string)
 
         elif self.args.startswith("t"):
-            string = (
+            string = str(T(
                 "\n"
                 "Truecolor (se non vedi una transizione arcobaleno fluida, il tuo client potrebbe"
-                " non segnalare di gestire il truecolor): \n"
-            )
+                " non segnalare di gestire il truecolor): \n",
+                "\n"
+                "Truecolor (if you don't see a smooth rainbow transition, your client might"
+                " not report that it can handle truecolor): \n",
+            ))
             display_width = self.client_width()
             num_colors = display_width * 1
             color_block = [
@@ -689,17 +903,21 @@ class CmdColorTest(MuxCommand):
             ]
             string += "\n".join(color_block)
 
-            string += (
+            string += str(T(
                 "\n|nfg: |#FF0000||#FF0000|n (|#F00||#F00|n) fino a |#0000FF||#0000FF|n"
                 " (|#00F||#00F|n)"
                 "\n|nbg: |[#FF0000||[#FF0000|n (|[#F00||[#F00|n) fino a"
-                " |n|[#0000FF||[#0000FF |n(|[#00F||[#00F|n)"
-            )
+                " |n|[#0000FF||[#0000FF |n(|[#00F||[#00F|n)",
+                "\n|nfg: |#FF0000||#FF0000|n (|#F00||#F00|n) to |#0000FF||#0000FF|n"
+                " (|#00F||#00F|n)"
+                "\n|nbg: |[#FF0000||[#FF0000|n (|[#F00||[#F00|n) to"
+                " |n|[#0000FF||[#0000FF |n(|[#00F||[#00F|n)",
+            ))
 
             self.msg(string)
 
         else:
-            self.msg("Uso: color ansi || xterm256 || truecolor")
+            self.msg(T("Uso: color ansi || xterm256 || truecolor", "Usage: color ansi || xterm256 || truecolor"))
 
 
 class CmdQuell(MuxCommand):
@@ -718,6 +936,23 @@ class CmdQuell(MuxCommand):
     quindi un Account non puo' usare un Personaggio con permessi
     superiori per elevare il proprio livello di permesso.
     Usa il comando unquell per tornare al funzionamento normale.
+    """
+
+    help_en = """
+    use character's permissions instead of account's
+
+    Usage:
+      quell
+      unquell
+
+    Normally the permission level of the Account is used when puppeting a
+    Character/Object to determine access. This command will switch the
+    lock system to make use of the puppeted Object's permissions instead.
+    This is useful mainly for testing.
+    Hierarchical permission quelling only works downwards, thus an Account
+    cannot use a higher-permission Character to escalate their permission
+    level.
+    Use the unquell command to revert back to normal operation.
     """
 
     key = "quell"
@@ -739,33 +974,41 @@ class CmdQuell(MuxCommand):
         """Esegue il comando."""
         account = self.account
         permstr = (
-            account.is_superuser and "(superuser)" or "(%s)" % ", ".join(account.permissions.all())
+            account.is_superuser and "(superuser)" or "(%s)" % ", ".join(account.permissions.all())  # non tradurre
         )
         if self.cmdstring in ("unquell", "unquell"):
             if not account.attributes.get("_quell"):
-                self.msg(f"Stai gia' usando i normali permessi dell'Account {permstr}.")
+                self.msg(T("Stai gia' usando i normali permessi dell'Account {permessi}.",
+                           "Already using normal Account permissions {permessi}.").format(permessi=permstr))
             else:
                 account.attributes.remove("_quell")
-                self.msg(f"Permessi dell'Account {permstr} ripristinati.")
+                self.msg(T("Permessi dell'Account {permessi} ripristinati.",
+                           "Account permissions {permessi} restored.").format(permessi=permstr))
         else:
             if account.attributes.get("_quell"):
-                self.msg(f"Stai gia' facendo il quelling dei permessi dell'Account {permstr}.")
+                self.msg(T("Stai gia' facendo il quelling dei permessi dell'Account {permessi}.",
+                           "Already quelling Account {permessi} permissions.").format(permessi=permstr))
                 return
             account.attributes.add("_quell", True)
             puppet = self.session.puppet if self.session else None
             if puppet:
                 cpermstr = "(%s)" % ", ".join(puppet.permissions.all())
-                cpermstr = f"Quelling ai permessi del puppet attuale {cpermstr}."
-                cpermstr += (
-                    f"\n(Nota: se questi sono superiori ai permessi dell'Account {permstr},"
+                cpermstr = T(
+                    "Quelling ai permessi del puppet attuale {permessi_puppet}."
+                    "\n(Nota: se questi sono superiori ai permessi dell'Account {permessi},"
                     " verra' usato il piu' basso dei due.)"
-                )
-                cpermstr += "\nUsa unquell per tornare all'uso normale dei permessi."
+                    "\nUsa unquell per tornare all'uso normale dei permessi.",
+                    "Quelling to current puppet's permissions {permessi_puppet}."
+                    "\n(Note: If this is higher than Account permissions {permessi},"
+                    " the lowest of the two will be used.)"
+                    "\nUse unquell to return to normal permission usage.",
+                ).format(permessi_puppet=cpermstr, permessi=permstr)
                 self.msg(cpermstr)
             else:
-                self.msg(
-                    f"Quelling dei permessi dell'Account {permstr}. Usa unquell per riaverli."
-                )
+                self.msg(T(
+                    "Quelling dei permessi dell'Account {permessi}. Usa unquell per riaverli.",
+                    "Quelling Account permissions {permessi}. Use unquell to get them back.",
+                ).format(permessi=permstr))
         self._recache_locks(account)
 
 
@@ -782,6 +1025,17 @@ class CmdStyle(MuxCommand):
     le opzioni disponibili.
     """
 
+    help_en = """
+    in-game style options
+
+    Usage:
+      style
+      style <option> = <value>
+
+    Configure stylings for in-game display elements like table borders,
+    help entries etc. Use without arguments to see all available options.
+    """
+
     key = "style"
     switch_options = ["clear"]
 
@@ -792,7 +1046,10 @@ class CmdStyle(MuxCommand):
         self.set()
 
     def list_styles(self):
-        table = self.styled_table("Opzione", "Descrizione", "Tipo", "Valore", width=78)
+        table = self.styled_table(
+            T("Opzione", "Option"), T("Descrizione", "Description"), T("Tipo", "Type"),
+            T("Valore", "Value"), width=78,
+        )
         for op_key in self.account.options.options_dict.keys():
             op_found = self.account.options.get(op_key, return_obj=True)
             table.add_row(
@@ -806,4 +1063,5 @@ class CmdStyle(MuxCommand):
         except ValueError as e:
             self.msg(str(e))
             return
-        self.msg(f"Stile {result.key} impostato a {result.display()}")
+        self.msg(T("Stile {chiave} impostato a {valore}", "Style {chiave} set to {valore}").format(
+            chiave=result.key, valore=result.display()))

@@ -1,0 +1,28 @@
+{% extends "website/base.html" %}
+{% comment %}
+Copia bilingue di evennia/web/templates/website/tbi.html.
+{% endcomment %}
+
+{% block titleblock %}{% T "Da realizzare" "To Be Implemented" %}{% endblock %}
+
+{% block header_ext %}
+<META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW">
+{% endblock %}
+
+{% block content %}
+<hr />
+<div class="row">
+    <div class="col">
+        <div class="card text-center">
+            <h1 class="card-header">{% T "Da realizzare..." "To Be Implemented..." %}</h1>
+            <div class="card-body">
+                {% T "Questa funzione non esiste ancora, ma state tranquilli: arriverà!" "This feature has yet to be implemented, but rest assured that it will be!" %}
+                  <br />
+                  <br />
+                  <br />
+                  {% T "Prima o poi..." "Eventually..." %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

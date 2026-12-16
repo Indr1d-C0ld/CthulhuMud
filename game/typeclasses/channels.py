@@ -115,4 +115,55 @@ class Channel(DefaultChannel):
 
     """
 
-    pass
+    def at_pre_msg(self, message, **kwargs):
+        """La regia: chi e' stato silenziato dall'amministrazione su questo
+        canale (azione canale_silenzia del pannello, attributo
+        regia_silenziati) non puo' scriverci. Il messaggio si ferma qui e
+        il mittente riceve un avviso. Un errore della regia non deve mai
+        bloccare i canali: in quel caso il messaggio passa."""
+        try:
+            from world.regia.azioni import silenziato_su_canale
+
+            mittenti = kwargs.get("senders") or []
+            if silenziato_su_canale(self, mittenti):
+                from world.lingua import T
+
+                for mittente in mittenti:
+                    mittente.msg(T("|rL'amministrazione ti ha tolto la parola su questo canale.|n",
+                                   "|rThe administration has silenced you on this channel.|n"))
+                return None
+        except Exception:
+            pass
+        if self._troppo_in_fretta(kwargs.get("senders") or []):
+            return None
+        return super().at_pre_msg(message, **kwargs)
+
+    # Audit del 15 dicembre 2026 (ACC-14): nessun limite di frequenza, 60
+    # messaggi di gossip arrivavano a tutti in un colpo. Per chi non e'
+    # staff: al massimo un messaggio al secondo e 10 ogni 30 secondi.
+    INTERVALLO_MINIMO = 1.0
+    MASSIMO_IN_FINESTRA = 10
+    FINESTRA = 30.0
+
+    def _troppo_in_fretta(self, mittenti):
+        import time
+
+        from world.lingua import T
+
+        adesso = time.time()
+        for mittente in mittenti:
+            try:
+                account = getattr(mittente, "account", None) or mittente
+                if account.check_permstring("Builder"):
+                    continue
+                recenti = [t for t in (mittente.ndb.canali_invii or []) if adesso - t < self.FINESTRA]
+                if (recenti and adesso - recenti[-1] < self.INTERVALLO_MINIMO) or len(recenti) >= self.MASSIMO_IN_FINESTRA:
+                    mittente.msg(T("|yPiano: aspetta qualche secondo prima di scrivere ancora sui canali.|n",
+                                   "|yEasy: wait a few seconds before writing on the channels again.|n"))
+                    mittente.ndb.canali_invii = recenti
+                    return True
+                recenti.append(adesso)
+                mittente.ndb.canali_invii = recenti
+            except Exception:
+                continue
+        return False

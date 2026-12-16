@@ -1,7 +1,7 @@
 {% extends "website/base.html" %}
 
 {% block titleblock %}
-Indice dei Canali
+{% T "Indice dei Canali" "Channel Index" %}
 {% endblock %}
 
 {% block content %}
@@ -11,11 +11,11 @@ Indice dei Canali
   <div class="col">
     <div class="card">
       <div class="card-body">
-        <h1 class="card-title">Indice dei Canali</h1>
+        <h1 class="card-title">{% T "Indice dei Canali" "Channel Index" %}</h1>
         <hr />
         
         <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="{% url 'channels' %}">Canali</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'channels' %}">{% T "Canali" "Channels" %}</a></li>
         </ol>
         <hr />
         
@@ -27,21 +27,21 @@ Indice dei Canali
                 <table class="table table-sm">
                   <thead class="thead-light">
                     <tr>
-                      <th scope="col">Canale</th>
-                      <th scope="col">Descrizione</th>
-                      <th scope="col">Iscritti</th>
+                      <th scope="col">{% T "Canale" "Channel" %}</th>
+                      <th scope="col">{% T "Descrizione" "Description" %}</th>
+                      <th scope="col">{% T "Iscritti" "Subscribers" %}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {% for object in object_list %}
                     <tr>
                       <td><a href="{{ object.web_get_detail_url }}">{{ object.name }}</a></td>
-                      <td>{{ object.db.desc }}</td>
+                      <td>{{ object|desc_l }}</td>
                       <td>{{ object.subscriptions.all|length }}</td>
                     </tr>
                     {% empty %}
                     <tr>
-                      <td colspan="3">Nessun canale trovato.</td>
+                      <td colspan="3">{% T "Nessun canale trovato." "No channels found." %}</td>
                     </tr>
                     {% endfor %}
                   </tbody>
@@ -55,18 +55,18 @@ Indice dei Canali
               
             {% if request.user.is_staff %}
             <!-- admin button -->
-            <a class="btn btn-info btn-block mb-3" href="/admin/comms/channeldb/">Amministrazione</a>
+            <a class="btn btn-info btn-block mb-3" href="{% url 'admin:index' %}comms/channeldb/">{% T "Amministrazione" "Admin" %}</a>
             <!-- end admin button -->
             <hr />
             {% endif %}
           
             {% if most_popular %}
             <div class="card mb-3">
-              <div class="card-header">I pi&ugrave; seguiti</div>
+              <div class="card-header">{% T "I pi&ugrave; seguiti" "Most Popular" %}</div>
               
               <ul class="list-group list-group-flush">
                 {% for top in most_popular %}
-                <a href="{{ top.web_get_detail_url }}" class="list-group-item">{{ top }} <span class="badge badge-light float-right">{{ top.subscriptions.all|length }}</span></a>
+                <a href="{{ top.web_get_detail_url }}" class="list-group-item">{{ top.name }} <span class="badge badge-light float-right">{{ top.subscriptions.all|length }}</span></a>
                 {% endfor %}
               </ul>
               

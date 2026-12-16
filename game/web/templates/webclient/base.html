@@ -1,0 +1,165 @@
+<!DOCTYPE HTML>
+
+<!--
+Extend the main webclient template with this file to get communication
+with evennia set up automatically and get the Evennia JS lib and
+JQuery available.
+-->
+{% comment %}
+Copia di evennia/web/templates/webclient/base.html (Evennia 6.1.0), con
+queste differenze (audit del 15 dicembre 2026, DOC-22 e AGG-7):
+- <html lang> segue la lingua del sito invece di essere sempre "en";
+- gli avvisi di jQuery e Favico mancanti sono nelle due lingue;
+- tolti i riferimenti commentati a options.js, splithandler.js e
+  dual_input.js, file che in Evennia 6.1.0 non esistono piu';
+- jQuery 3.8.0, Bootstrap 4.6.2 (bundle con Popper), GoldenLayout 1.5.8 e
+  favico.js 0.3.10 serviti in locale da web/static/vendor/ con l'hash
+  (integrity), invece che da cinque CDN (Evennia: jQuery 3.2.1, Bootstrap
+  4.0.0-beta, GoldenLayout "latest" e favico senza controllo d'integrita');
+  tolto anche il riferimento commentato a mustache.js su cdnjs;
+- l'icona passa da {% static %}, cosi' funziona anche sotto /cthulhumud/.
+Il resto e' identico: se si aggiorna Evennia, confrontarla con l'originale.
+{% endcomment %}
+{% load static %}
+<html dir="ltr" lang="{{ lingua|default:'it' }}">
+  <head>
+    <title> {{game_name}} </title>
+    <meta http-equiv="content-type", content="application/xhtml+xml; charset=UTF-8" />
+    <meta name="author" content="CthulhuMud ITA Redux" />
+    <meta name="generator" content="Evennia" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="{% static "vendor/bootstrap-4.6.2/css/bootstrap.min.css" %}" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N">
+    <link rel='stylesheet' type="text/css" media="screen" href={% static "webclient/css/webclient.css" %}>
+
+    {% comment %}
+    Allows for loading custom styles without overriding the base site stylesheet
+    {% endcomment %}
+    <!-- Custom CSS -->
+    <link rel='stylesheet' type="text/css" media="screen" href={% static "webclient/css/custom.css" %}>
+
+    <link rel="icon" type="image/x-icon" href="{% static "website/images/evennia_logo.png" %}" />
+
+    <!-- Import JQuery and warn if there is a problem -->
+    {% block jquery_import %}
+<script src="{% static "vendor/jquery-3.8.0/jquery.min.js" %}" integrity="sha384-y+mmtWM/UTOfSHNDviSCB4KK3sjOB+d26CdhTfXdfo+iil53SyrMmplvPuHHGfaD"></script>
+
+    {% endblock %}
+
+    <script type="text/javascript" charset="utf-8">
+        if(!window.jQuery) {
+            document.write("<div class='err'>{% if en %}jQuery library not found. Check that Javascript is not blocked in your browser.{% else %}Libreria jQuery non trovata. Controlla che il browser non blocchi JavaScript.{% endif %}</div>");
+        }
+    </script>
+
+    <!-- This is will only fire if javascript is actually active -->
+    <script language="javascript" type="text/javascript">
+      $(document).ready(function() {
+        $('#noscript').remove();
+        $('#clientwrapper').removeClass('d-none');
+      })
+    </script>
+
+    <!-- Generate a low-quality UID to uniquely identify client tabs -->
+    <script language="javascript" type="text/javascript">
+        function generateUID() {
+            return Math.random().toString(36).substring(2, 15) +
+                Math.random().toString(36).substring(2, 15);
+        }
+        var cuid = generateUID();
+    </script>
+
+    <!-- Set up Websocket url and load the evennia.js library-->
+    <script language="javascript" type="text/javascript">
+        {% if websocket_enabled %}
+            var wsactive = true;
+        {% else %}
+            var wsactive = false;
+        {% endif %}
+
+        {% if browser_sessid %}
+           var csessid = "{{browser_sessid}}";
+        {% else %}
+           var csessid = false;
+        {% endif %}
+
+        {% if websocket_url %}
+            var wsurl = "{{websocket_url}}";
+        {% else %}
+            var wsurl = "ws://" + this.location.hostname + ":{{websocket_port}}";
+        {% endif %}
+    </script>
+    <script src={% static "webclient/js/evennia.js" %} language="javascript" type="text/javascript" charset="utf-8"/></script>
+
+    <!-- set up splits before loading the GUI -->
+    <script type="text/javascript" src="{% static "vendor/golden-layout-1.5.8/js/goldenlayout.min.js" %}" integrity="sha384-ImdyMhh0ZiHo9bmGGDB585ypuXI7MbDMqycwH+JUovXz7ExdiuwPh2MymDNU42A6"></script>
+    <link type="text/css" rel="stylesheet" href="{% static "vendor/golden-layout-1.5.8/css/goldenlayout-base.css" %}" integrity="sha384-SK0/cP5MrNwUnqH6ne2Fge06haXKfDAvu4Fr86/XiHSKn0+IH2PISqZROVyxhbhI" />
+    <link type="text/css" rel="stylesheet" href="{% static "vendor/golden-layout-1.5.8/css/goldenlayout-dark-theme.css" %}" integrity="sha384-m6nkD25rBaNey/pSePwrGdNZE6+f3ltBjMfci/KJ4v99mr6J1COmAgC/8aWrN1vY" />
+    <link type="text/css" rel="stylesheet" href={% static "webclient/css/goldenlayout.css" %} />
+
+    <!-- Load gui library -->
+    {% block guilib_import %}
+        <script src={% static "webclient/js/webclient_gui.js" %} language="javascript" type="text/javascript" charset="utf-8"></script>
+        <script src={% static "webclient/js/plugins/goldenlayout_default_config.js" %} type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/clienthelp.js" %} language="javascript" type="text/javascript" charset="utf-8"></script>
+        <script src={% static "webclient/js/plugins/popups.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/options2.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/iframe.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/message_routing.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/history.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/font.js" %} language="javascript" type="text/javascript" charset="utf-8"></script>
+        <script src={% static "webclient/js/plugins/oob.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/notifications.js" %} language="javascript" type="text/javascript"></script>
+<!--
+        <script src={% static "webclient/js/plugins/hotbuttons.js" %} language="javascript" type="text/javascript"></script>
+-->
+        <script src={% static "webclient/js/plugins/goldenlayout.js" %} language="javascript" type="text/javascript"></script>
+
+        <script src={% static "webclient/js/plugins/is_typing.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/default_in.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/default_out.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/multimedia.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/html.js" %} language="javascript" type="text/javascript"></script>
+        <script src={% static "webclient/js/plugins/text2html.js" %} language="javascript" type="text/javascript"></script>
+    {% endblock %}
+
+    <script src="{% static "vendor/favico-0.3.10/favico-0.3.10.min.js" %}" integrity="sha384-G9QTBpKMEnFloo3SFqY++SXhphZI453Wn5FWP6espbpW9YlR0oCi8ZQnY4hiMcUc" language="javascript" type="text/javascript" charset="utf-8"></script>
+    <script type="text/javascript" charset="utf-8">
+        if(!window.Favico) {
+            document.write("<div class='err'>{% if en %}Favico.js library not found. Check that Javascript is not blocked in your browser.{% else %}Libreria Favico.js non trovata. Controlla che il browser non blocchi JavaScript.{% endif %}</div>");
+        }
+    </script>
+
+    <!-- Bootstrap JS con Popper (bundle) -->
+    <script src="{% static "vendor/bootstrap-4.6.2/js/bootstrap.bundle.min.js" %}" integrity="sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct"></script>
+    {% block scripts %}
+    {% endblock %}
+  </head>
+  <body>
+
+    <div id="connecting">
+        {% block connecting %}
+        {% endblock %}
+    </div>
+
+    <div id="noscript" class="err">
+        <h3>Javascript Error: The Evennia MUD client requires that you
+            have Javascript activated.</h3>
+            <p>Turn off eventual script blockers and/or switch to a
+            web browser supporting javascript. <p>
+            This error could also be due to not being able to access
+            the online jQuery javascript library.</p>
+        <!-- This is will only fire if javascript is actually active -->
+        <script language="javascript" type="text/javascript">
+            $('#noscript').remove();
+        </script>
+    </div>
+
+    <!-- main client -->
+    <div id=clientwrapper class="d-none">
+        {% block client %}
+        {% endblock %}
+    </div>
+  </body>
+</html>

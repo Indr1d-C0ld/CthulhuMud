@@ -36,7 +36,12 @@ Gap chiusi in questa tornata (helps/dreaming.txt):
 
 import random
 
-DREAMLANDS_HUB_PREFIXES = ("ulthar_temple", "dylath_reformatory", "zoog_village")
+# Audit del 15 dicembre 2026 (DOC-10): l'Ufficio della Gilda dei Cacciatori
+# di Taglie (tag start_room "dylath_bounty_office", world/rooms_bounty_office.py)
+# sta a Dylath-Leen, si raggiunge solo dal Riformatorio e per il Codex e' nelle
+# Dreamlands, ma in_dreamlands() non lo riconosceva: li' WAKE non svegliava.
+DREAMLANDS_HUB_PREFIXES = ("ulthar_temple", "dylath_reformatory", "zoog_village",
+                           "dylath_bounty_office")
 DREAMLANDS_TAG_CATEGORIES = ("ulthar_room", "zoogvillage_room", "dreamlands_overworld")
 
 CROCEVIA_TAG = "dlo_crocevia"

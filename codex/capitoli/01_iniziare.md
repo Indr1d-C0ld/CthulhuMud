@@ -16,7 +16,16 @@ create <nomeutente> <password>
 
 per crearne uno nuovo. Se il nome utente o la password contengono spazi, vanno racchiusi tra virgolette doppie.
 
-Una volta creato l'account sei in stato **OOC** (Out Of Character, fuori dal personaggio): da qui puoi creare un nuovo personaggio con `charcreate`, eliminarne uno con `chardelete <nome>`, oppure entrare in gioco con uno già esistente tramite `ic <nome>` (o semplicemente `ic` per riprendere l'ultimo personaggio usato). Un account può gestire più personaggi.
+Una volta creato l'account sei in stato **OOC** (Out Of Character, fuori dal personaggio): da qui puoi creare un nuovo personaggio con `charcreate`, eliminarne uno con `chardelete <nome>`, oppure entrare in gioco con uno già esistente tramite `ic <nome>` (o semplicemente `ic` per riprendere l'ultimo personaggio usato). Un account può gestire più personaggi. Un personaggio di cui non hai finito la creazione compare nell'elenco con la nota «creazione da finire»: non si può giocare finché non la completi con `charcreate`. Nel mezzo di un combattimento non puoi uscire dal personaggio (`ooc`), passare a un altro né eliminarlo: prima devi fuggire (`flee`).
+
+## Scegliere la lingua
+
+CthulhuMud si gioca in **italiano** o in **inglese**, sullo stesso server e nello stesso mondo: altri giocatori possono leggere gli stessi avvenimenti nell'altra lingua. La lingua è un'impostazione dell'**account** e vale per tutti i suoi personaggi.
+
+- Alla schermata d'ingresso, prima di entrare, `LINGUA ITALIANO` mostra il gioco in italiano e `LANGUAGE ENGLISH` in inglese. La scelta diventa la lingua dell'account, sia che tu lo crei in quel momento (`create`) sia che tu entri con uno che hai già (`connect`). Se non scegli nulla, l'account tiene la lingua che ha.
+- In gioco, `LINGUA` da sola mostra la lingua in uso; `LINGUA ITALIANO` o `LINGUA INGLESE` la cambiano, subito.
+
+I comandi funzionano in tutte e due le lingue, qualunque lingua si sia scelta. Il Codex esiste anche in inglese: *The CthulhuMud Codex*, nella stessa pagina della guida.
 
 ## Creare un personaggio
 
@@ -26,7 +35,7 @@ Il comando `charcreate` avvia un menu guidato a più passaggi, che si può inter
 - **Preimpostato**: scegli tra una serie di personaggi già pronti, uno per ogni professione di partenza disponibile — un modo rapido per iniziare subito senza passare per ogni scelta.
 - **Casuale**: razza, professione, attributi e nome vengono tirati a caso per te. Se il risultato non ti convince puoi rigenerare tutto da capo quante volte vuoi, prima di accettarlo definitivamente.
 
-In tutti e tre i casi, alla fine del processo ti viene sempre proposto un nome per il personaggio: puoi accettare quello suggerito o sceglierne uno tu. Il nome deve contenere solo lettere, essere lungo almeno tre caratteri, e non essere già preso — e "già preso" non significa soltanto da un altro giocatore: **non puoi chiamarti come un personaggio non giocante già esistente nel mondo**. Se scegli, per dire, il nome del gioielliere di Arkham, il gioco te lo rifiuterà con un messaggio dedicato. La ragione è concreta: in un mondo testuale ci si riferisce alle persone per nome, e due abitanti omonimi renderebbero ambiguo ogni `look`, `kill` o `give` rivolto a quel nome. Vale anche per i nomi proposti dalla modalità casuale, che vengono verificati con lo stesso criterio prima di esserti offerti.
+In tutti e tre i casi, alla fine del processo ti viene sempre proposto un nome per il personaggio: puoi accettare quello suggerito o sceglierne uno tu. Il nome deve avere da 3 a 20 lettere dell'alfabeto latino (le accentate vanno bene, cifre, spazi e trattini no), non può essere uno dei nomi riservati allo staff e al sistema (`admin`, `staff`, `sistema`, `immortale`, i nomi dei canali e simili, anche scritti con accenti o con cifre al posto delle lettere), e non deve essere già preso — e "già preso" non significa soltanto da un altro giocatore: **non puoi chiamarti come un personaggio non giocante già esistente nel mondo**. Se scegli, per dire, il nome del gioielliere di Arkham, il gioco te lo rifiuterà con un messaggio dedicato. La ragione è concreta: in un mondo testuale ci si riferisce alle persone per nome, e due abitanti omonimi renderebbero ambiguo ogni `look`, `kill` o `give` rivolto a quel nome. Vale anche per i nomi proposti dalla modalità casuale, che vengono verificati con lo stesso criterio prima di esserti offerti.
 
 La **professione di partenza** determina non solo il punto di partenza nel mondo (ogni professione ha una propria stanza/area di respawn e, in molti casi, una propria stanza MORGUE dove finiscono i tuoi cadaveri) ma anche l'insieme iniziale di skill allenabili. Cambiare professione più avanti nel gioco resta comunque sempre possibile (vedi il capitolo *Il Personaggio* per il comando PROF).
 
@@ -40,8 +49,8 @@ Una volta in gioco, alcuni comandi ti torneranno utili da subito:
 - `score` — la tua scheda personaggio completa (attributi, HP/mana/movimento, sanity, valuta locale, eventuale divinità/pietà se già scelta una fede, eventuale sottorazza).
 - `help` — l'indice degli argomenti di aiuto, organizzati per categoria.
 - `help <comando>` — l'aiuto specifico su un comando.
-- `who` — chi altro è connesso in questo momento.
-- `quit` — esce dalla sessione corrente (o da tutte le sessioni, a seconda della sintassi usata).
+- `who` (`chi`) — chi altro è connesso in questo momento.
+- `quit` (`esci`) — esce dalla sessione corrente (o da tutte le sessioni, a seconda della sintassi usata).
 
 I capitoli successivi di questo Codex approfondiscono ogni sistema di gioco nel dettaglio: razze e sottorazze, professioni e progressione delle skill, magia, combattimento, economia, comunicazione e i luoghi del mondo.
 
@@ -51,13 +60,21 @@ Ogni comando del gioco si può scrivere **sia in italiano sia in inglese**:
 sono lo stesso comando. `GUARDA` e `LOOK` fanno la stessa cosa, come
 `ABBRACCIA` e `HUG`, `ATTACCA` e `KILL`, `SCHEDA` e `SCORE`.
 
+Valgono anche per i comandi dell'account, quelli che si usano fuori dal
+personaggio: `CHI` (`WHO`), `ESCI` (`QUIT`), `SCRIVI` (`PAGE`),
+`GIOCA` (`IC`), `FUORIPERSONAGGIO` (`OOC`), `CREAPERSONAGGIO`
+(`CHARCREATE`), `ELIMINAPERSONAGGIO` (`CHARDELETE`), `SESSIONI`,
+`OPZIONI`, `COLORI`, `STILE`, `CAMBIAPASSWORD`, `CANALE`, `AIUTO`
+(`HELP`), `LINGUA` (`LANGUAGE`).
+
 I nomi inglesi vengono dalla fonte originale e restano validi per sempre:
 chi li conosce già non deve reimpararli, chi comincia adesso non deve
 impararli affatto.
 
 ### Il prontuario
 
-Centosessanta comandi più duecento social sono tanti, e la pagina di
+Quasi centocinquanta comandi (lo staff ne ha altri) più duecento social
+sono tanti, e la pagina di
 aiuto di uno alla volta non aiuta a farsene un'idea d'insieme. Per quello
 c'è il prontuario:
 
@@ -111,6 +128,9 @@ Vita e Mana nel pannello laterale, i dati stanno già arrivando.
 | `barre on` | barre di stato in fondo, **con la Sanità mentale** |
 | `barre off` | le nasconde (impostazione di partenza) |
 
+Maiuscole e minuscole sono uguali: `MAPPA` funziona come `mappa`. In
+inglese gli stessi comandi sono `map`, `mapdiag` e `bars on`/`bars off`.
+
 Le barre in fondo sono spente di serie perché il pannello laterale di
 Mudlet mostra già Vita, Mana e Movimento, e delle barre in basso
 coprirebbero l'ultima riga di testo. Restano disponibili per un motivo
@@ -119,15 +139,16 @@ solo: il pannello laterale non conosce la Sanità mentale.
 ### Cosa fa
 
 Il server manda fuori banda due pacchetti: la stanza corrente a ogni
-spostamento (numero, nome, area e uscite) e i valori vitali al collegamento
+spostamento (numero, nome, area, uscite e lingua) e i valori vitali al collegamento
 e a ogni variazione. Il pacchetto li traduce in una mappa che si costruisce
 da sola e in quattro barre — Vita, Mana, Movimento e Sanità mentale.
 
 ### Perché una parte della mappa resta storta
 
-Nel mondo di CthulhuMUD poco più della metà delle uscite ha un **nome
-proprio** (`tribunale`, `navata`, `fuori`) invece di una direzione
-cardinale, e solo 69 stanze su 239 hanno esclusivamente uscite cardinali.
+Nel mondo di CthulhuMUD circa un terzo delle uscite (174 su 492) ha un
+**nome proprio** (`tribunale`, `navata`) invece di una direzione
+cardinale, e 158 stanze su 239 hanno solo uscite cardinali, contando
+anche `dentro` e `fuori`.
 È una caratteristica del MUD originale, che questo porting ha conservato.
 
 Mudlet sa disporre sulla griglia solo le direzioni cardinali. Il server

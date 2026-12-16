@@ -22,143 +22,214 @@ sommergibile, "nave" verso l'Egitto.
 
 from evennia.utils import create, search
 
+from world.altri_mondi_lingua import allinea, it
+from world.lingua import T
+
 TAG_CATEGORY = "cairo_room"
 
 ROOMS = {
     "bazaar": (
-        "Il Bazaar del Cairo",
-        "Il centro pulsante della citta', gremito di venditori "
-        "ambulanti, portatori d'acqua e cittadini che contrattano ad "
-        "alta voce. L'aria e' densa di spezie, fumo di narghile' e "
-        "polvere dorata sollevata da mille sandali.",
+        T("Il Bazaar del Cairo", "The Cairo Bazaar"),
+        T("Il centro pulsante della citta', gremito di venditori "
+          "ambulanti, portatori d'acqua e cittadini che contrattano ad "
+          "alta voce. L'aria e' densa di spezie, fumo di narghile' e "
+          "polvere dorata sollevata da mille sandali.",
+          "The throbbing heart of the city, crowded with street vendors, water "
+          "carriers and townsfolk haggling at the top of their voices. The air "
+          "is thick with spices, hookah smoke and golden dust kicked up by a "
+          "thousand sandals."),
     ),
     "docks": (
-        "I Moli sul Nilo",
-        "Battelli da pesca e piroscafi diretti verso l'America e "
-        "l'Inghilterra sono ormeggiati lungo la riva fangosa del "
-        "Nilo. Facchini scalzi caricano casse sotto il sole "
-        "implacabile.",
+        T("I Moli sul Nilo", "The Nile Docks"),
+        T("Battelli da pesca e piroscafi diretti verso l'America e "
+          "l'Inghilterra sono ormeggiati lungo la riva fangosa del "
+          "Nilo. Facchini scalzi caricano casse sotto il sole "
+          "implacabile.",
+          "Fishing boats and steamers bound for America and England are moored "
+          "along the muddy bank of the Nile. Barefoot porters load crates "
+          "under the merciless sun."),
     ),
     "city_gates": (
-        "Le Porte della Città",
-        "Un massiccio arco di pietra segna il confine settentrionale "
-        "del Cairo. Oltre le porte, la città lascia il posto alla "
-        "sabbia e alla foschia dell'altopiano.",
+        T("Le Porte della Città", "The City Gates"),
+        T("Un massiccio arco di pietra segna il confine settentrionale "
+          "del Cairo. Oltre le porte, la città lascia il posto alla "
+          "sabbia e alla foschia dell'altopiano.",
+          "A massive stone arch marks the northern boundary of Cairo. Beyond "
+          "the gates, the city gives way to the sand and haze of the plateau."),
     ),
     "pyramids": (
-        "Le Piramidi di Giza",
-        "Le grandi piramidi si ergono sull'altopiano di Giza, "
-        "immense e silenziose. Il vento del deserto porta con se' un "
-        "silenzio che nessuna guida turistica riesce mai a "
-        "descrivere davvero.",
+        T("Le Piramidi di Giza", "The Pyramids of Giza"),
+        T("Le grandi piramidi si ergono sull'altopiano di Giza, "
+          "immense e silenziose. Il vento del deserto porta con se' un "
+          "silenzio che nessuna guida turistica riesce mai a "
+          "descrivere davvero.",
+          "The great pyramids rise on the Giza plateau, immense and silent. "
+          "The desert wind carries with it a silence that no tour guide ever "
+          "truly manages to describe."),
     ),
     "sphinx": (
-        "La Sfinge",
-        "Il volto consumato dalla Sfinge osserva l'orizzonte da "
-        "millenni, a sud-est delle piramidi. Alcuni studiosi "
-        "dell'università Miskatonic sosterrebbero che osservi "
-        "qualcosa di ben più specifico dell'orizzonte.",
+        T("La Sfinge", "The Sphinx"),
+        T("Il volto consumato dalla Sfinge osserva l'orizzonte da "
+          "millenni, a sud-est delle piramidi. Alcuni studiosi "
+          "dell'università Miskatonic sosterrebbero che osservi "
+          "qualcosa di ben più specifico dell'orizzonte.",
+          "The worn face of the Sphinx has gazed at the horizon for millennia, "
+          "southeast of the pyramids. Some scholars of Miskatonic University "
+          "would argue that it is watching something far more specific than "
+          "the horizon."),
     ),
     "administrative_area": (
-        "L'Area Amministrativa",
-        "Uffici coloniali dalle facciate imbiancate ospitano "
-        "l'amministrazione del Khedivè. Soldati in uniforme "
-        "sorvegliano gli ingressi con aria annoiata.",
+        T("L'Area Amministrativa", "The Administrative Area"),
+        T("Uffici coloniali dalle facciate imbiancate ospitano "
+          "l'amministrazione del Khedivè. Soldati in uniforme "
+          "sorvegliano gli ingressi con aria annoiata.",
+          "Colonial offices with whitewashed facades house the administration "
+          "of the Khedive. Uniformed soldiers guard the entrances with a bored "
+          "air."),
     ),
     "british_citadel": (
-        "La Cittadella Britannica",
-        "Il quartier generale delle forze del Khedivè, una fortezza "
-        "di pietra chiara che domina la parte orientale della città. "
-        "Le sentinelle non lasciano passare nessuno senza un buon "
-        "motivo.",
+        T("La Cittadella Britannica", "The British Citadel"),
+        T("Il quartier generale delle forze del Khedivè, una fortezza "
+          "di pietra chiara che domina la parte orientale della città. "
+          "Le sentinelle non lasciano passare nessuno senza un buon "
+          "motivo.",
+          "The headquarters of the Khedive's forces, a fortress of pale stone "
+          "that dominates the eastern part of the city. The sentries let no "
+          "one through without good reason."),
     ),
     "residential_ne": (
-        "Quartiere Residenziale di Nord-Est",
-        "Case dai balconi intagliati in legno ospitano mercanti e "
-        "commercianti benestanti. Il profumo di gelsomino aleggia "
-        "nei cortili interni.",
+        T("Quartiere Residenziale di Nord-Est", "Northeast Residential Quarter"),
+        T("Case dai balconi intagliati in legno ospitano mercanti e "
+          "commercianti benestanti. Il profumo di gelsomino aleggia "
+          "nei cortili interni.",
+          "Houses with carved wooden balconies are home to wealthy merchants "
+          "and traders. The scent of jasmine lingers in the inner courtyards."),
     ),
     "residential_se": (
-        "Quartiere Residenziale di Sud-Est",
-        "Un quartiere simile a quello di nord-est ma piu' tranquillo, "
-        "dove vivono soprattutto famiglie di funzionari e piccoli "
-        "proprietari terrieri.",
+        T("Quartiere Residenziale di Sud-Est", "Southeast Residential Quarter"),
+        T("Un quartiere simile a quello di nord-est ma piu' tranquillo, "
+          "dove vivono soprattutto famiglie di funzionari e piccoli "
+          "proprietari terrieri.",
+          "A quarter much like the northeastern one but quieter, home mostly "
+          "to the families of officials and small landowners."),
     ),
     "slums": (
-        "Gli Slums",
-        "Vicoli stretti e case fatiscenti ospitano i cittadini piu' "
-        "poveri del Cairo. Qui la legge del Khedivè conta molto meno "
-        "di quella della strada.",
+        T("Gli Slums", "The Slums"),
+        T("Vicoli stretti e case fatiscenti ospitano i cittadini piu' "
+          "poveri del Cairo. Qui la legge del Khedivè conta molto meno "
+          "di quella della strada.",
+          "Narrow alleys and crumbling houses shelter the poorest citizens of "
+          "Cairo. Here the Khedive's law counts for far less than the law of "
+          "the street."),
     ),
     "causeway": (
-        "La Strada Rialzata",
-        "Un'antica strada rialzata sul livello delle inondazioni "
-        "annuali del Nilo, che conduce verso sud, fuori dai confini "
-        "della città.",
+        T("La Strada Rialzata", "The Causeway"),
+        T("Un'antica strada rialzata sul livello delle inondazioni "
+          "annuali del Nilo, che conduce verso sud, fuori dai confini "
+          "della città.",
+          "An ancient causeway raised above the level of the Nile's yearly "
+          "floods, leading south, out beyond the city limits."),
     ),
     "great_mosque": (
-        "La Grande Moschea",
-        "In fondo alla strada rialzata, i minareti della Grande "
-        "Moschea si stagliano contro il cielo. Il richiamo alla "
-        "preghiera risuona cinque volte al giorno su tutta la città.",
+        T("La Grande Moschea", "The Great Mosque"),
+        T("In fondo alla strada rialzata, i minareti della Grande "
+          "Moschea si stagliano contro il cielo. Il richiamo alla "
+          "preghiera risuona cinque volte al giorno su tutta la città.",
+          "At the end of the causeway, the minarets of the Great Mosque stand "
+          "out against the sky. The call to prayer rings out over the whole "
+          "city five times a day."),
     ),
 }
 
 BAZAAR_SHOPS = {
     "anubis_hotel": (
-        "Anubis Hotel",
-        "hotel anubis",
+        T("Anubis Hotel", "Anubis Hotel"),
+        "hotel anubis",  # non tradurre: chiave dell'uscita (l'inglese e' in USCITE_NEGOZI_EN)
         "anubis",
-        "Un albergo modesto ma pulito, con una grande statua di Anubi "
-        "all'ingresso che alcuni ospiti giurano muova la testa quando "
-        "nessuno guarda direttamente.",
+        T("Un albergo modesto ma pulito, con una grande statua di Anubi "
+          "all'ingresso che alcuni ospiti giurano muova la testa quando "
+          "nessuno guarda direttamente.",
+          "A modest but clean hotel, with a great statue of Anubis at the "
+          "entrance that some guests swear turns its head when no one is "
+          "looking straight at it."),
     ),
     "cloth_merchant": (
-        "Mercante di Stoffe",
-        "mercante di stoffe",
+        T("Mercante di Stoffe", "Cloth Merchant"),
+        "mercante di stoffe",  # non tradurre: chiave dell'uscita (l'inglese e' in USCITE_NEGOZI_EN)
         "stoffe",
-        "Rotoli di lino egiziano di ogni colore riempiono la bottega, "
-        "impilati fino al soffitto basso.",
+        T("Rotoli di lino egiziano di ogni colore riempiono la bottega, "
+          "impilati fino al soffitto basso.",
+          "Bolts of Egyptian linen in every color fill the shop, stacked up to "
+          "the low ceiling."),
     ),
     "farmers_stall": (
-        "Bancarella dei Contadini",
-        "bancarella dei contadini",
+        T("Bancarella dei Contadini", "Farmers' Stall"),
+        "bancarella dei contadini",  # non tradurre: chiave dell'uscita (l'inglese e' in USCITE_NEGOZI_EN)
         "bancarella",
-        "Frutta e verdura fresca, appena portata dai campi lungo il "
-        "Nilo, sono esposte su teli colorati stesi a terra.",
+        T("Frutta e verdura fresca, appena portata dai campi lungo il "
+          "Nilo, sono esposte su teli colorati stesi a terra.",
+          "Fresh fruit and vegetables, just brought in from the fields along "
+          "the Nile, are laid out on colorful cloths spread on the ground."),
     ),
     "abduls_armoury": (
-        "Armeria di Abdul",
-        "armeria di abdul",
+        T("Armeria di Abdul", "Abdul's Armory"),  # audit del 15 dicembre 2026 (LIN-11b): ortografia americana
+        "armeria di abdul",  # non tradurre: chiave dell'uscita (l'inglese e' in USCITE_NEGOZI_EN)
         "abdul",
-        "Sciabole curve e fucili d'ordinanza sono appesi alle pareti. "
-        "Abdul rifornisce soprattutto i soldati del Khedivè, ma non "
-        "fa troppe domande ad altri clienti paganti.",
+        T("Sciabole curve e fucili d'ordinanza sono appesi alle pareti. "
+          "Abdul rifornisce soprattutto i soldati del Khedivè, ma non "
+          "fa troppe domande ad altri clienti paganti.",
+          "Curved sabers and service rifles hang on the walls. Abdul mainly "
+          "supplies the Khedive's soldiers, but he does not ask too many "
+          "questions of other paying customers."),
     ),
     "winemakers_shop": (
-        "Bottega del Vinaio",
-        "bottega del vinaio",
+        T("Bottega del Vinaio", "Winemaker's Shop"),
+        "bottega del vinaio",  # non tradurre: chiave dell'uscita (l'inglese e' in USCITE_NEGOZI_EN)
         "vinaio",
-        "Anfore di vino egiziano riempiono gli scaffali di questa "
-        "piccola bottega, il cui proprietario ne decanta le virtu' "
-        "con entusiasmo forse eccessivo.",
+        T("Anfore di vino egiziano riempiono gli scaffali di questa "
+          "piccola bottega, il cui proprietario ne decanta le virtu' "
+          "con entusiasmo forse eccessivo.",
+          "Amphorae of Egyptian wine fill the shelves of this small shop, "
+          "whose owner extols their virtues with perhaps excessive enthusiasm."),
     ),
     "falcon_armory": (
-        "Falcon Armory",
-        "falcon armory",
+        T("Falcon Armory", "Falcon Armory"),
+        "falcon armory",  # non tradurre: chiave dell'uscita (l'inglese e' in USCITE_NEGOZI_EN)
         "falcon",
-        "Un'armeria piu' moderna delle altre, che vende anche armi da "
-        "fuoco importate dall'Europa a chi puo' permettersele.",
+        T("Un'armeria piu' moderna delle altre, che vende anche armi da "
+          "fuoco importate dall'Europa a chi puo' permettersele.",
+          "An armory more modern than the others, which also sells firearms "
+          "imported from Europe to those who can afford them."),
     ),
     "bakery": (
-        "Panetteria del Bazaar",
+        T("Panetteria del Bazaar", "Bazaar Bakery"),
         "panetteria",
         "pane",
-        "L'odore di pane appena sfornato e dolci al miele si diffonde "
-        "per tutto il Bazaar, richiamando una fila costante di "
-        "clienti.",
+        T("L'odore di pane appena sfornato e dolci al miele si diffonde "
+          "per tutto il Bazaar, richiamando una fila costante di "
+          "clienti.",
+          "The smell of freshly baked bread and honey pastries spreads through "
+          "the whole Bazaar, drawing a steady line of customers."),
     ),
 }
+
+# Le uscite dal Bazaar verso i negozi, in inglese: nome e alias in piu'
+# (quelli italiani restano). Controllati contro i comandi del gioco
+# (world/comandi_italiano.py:verifica_collisioni): nessuna collisione.
+USCITE_NEGOZI_EN = {
+    "anubis_hotel": ("anubis hotel", ("hotel",)),  # non tradurre
+    "cloth_merchant": ("cloth merchant", ("cloth",)),  # non tradurre
+    "farmers_stall": ("farmers stall", ("stall", "farmers")),  # non tradurre
+    # revisione della tornata 4 (LIN-11): "armory" come il nome della stanza;
+    # la vecchia grafia resta come alias per chi la scrive
+    "abduls_armoury": ("abduls armory", ("armoury", "abduls armoury")),  # non tradurre
+    "winemakers_shop": ("winemakers shop", ("winemaker", "wine")),  # non tradurre
+    "falcon_armory": ("falcon armory", ()),  # non tradurre
+    "bakery": ("bakery", ("bread",)),  # non tradurre
+}
+
+# Le uscite della traversata (nave/imbarco), in inglese
+USCITA_NAVE_EN = ("ship", ("embark",))
 
 CONNECTIONS = [
     ("bazaar", "nord", "docks"),
@@ -180,38 +251,51 @@ OPPOSTA = {"nord": "sud", "sud": "nord", "est": "ovest", "ovest": "est"}
 def _get_or_create_room(chiave):
     tag_key = f"cairo_{chiave}"
     existing = search.search_tag(tag_key, category=TAG_CATEGORY)
-    if existing:
-        return existing[0]
     nome, descrizione = ROOMS[chiave]
-    room = create.create_object("typeclasses.rooms.Room", key=nome)
-    room.db.desc = descrizione
+    if existing:
+        return allinea(existing[0], nome=nome, desc=descrizione)
+    room = create.create_object("typeclasses.rooms.Room", key=it(nome))
+    room.db.desc = it(descrizione)
     room.tags.add(tag_key, category=TAG_CATEGORY)
-    return room
+    return allinea(room, nome=nome, desc=descrizione)
 
 
-def _get_or_create_exit(origine, destinazione, chiave, alias):
+def _get_or_create_exit(origine, destinazione, chiave, alias, inglese=None):
+    """inglese: (nome, alias) inglesi delle uscite che non sono direzioni
+    (le direzioni li prendono da sole, vedi typeclasses/exits.py)."""
+    uscita = None
     for obj in origine.exits:
         if obj.destination and obj.destination.id == destinazione.id:
-            return obj
-    return create.create_object(
-        "typeclasses.exits.Exit",
-        key=chiave,
-        aliases=[alias] if alias else [],
-        location=origine,
-        destination=destinazione,
-    )
+            uscita = obj
+            break
+    if uscita is None:
+        uscita = create.create_object(
+            "typeclasses.exits.Exit",
+            key=chiave,
+            aliases=[alias] if alias else [],
+            location=origine,
+            destination=destinazione,
+        )
+    if inglese and uscita.key == chiave:
+        nome_en, alias_en = inglese
+        allinea(uscita, nome=T(chiave, nome_en), alias=alias_en)  # non tradurre
+    return uscita
 
 
 def _get_or_create_shop(chiave, bazaar_room):
     tag_key = f"cairo_shop_{chiave}"
     existing = search.search_tag(tag_key, category=TAG_CATEGORY)
-    if existing:
-        return existing[0]
     nome, uscita, alias, descrizione = BAZAAR_SHOPS[chiave]
-    room = create.create_object("typeclasses.rooms.Room", key=nome)
-    room.db.desc = descrizione
+    if existing:
+        room = allinea(existing[0], nome=nome, desc=descrizione)
+        # l'uscita dal Bazaar esiste gia': le si da' solo l'inglese
+        _get_or_create_exit(bazaar_room, room, uscita, alias, USCITE_NEGOZI_EN.get(chiave))
+        return room
+    room = create.create_object("typeclasses.rooms.Room", key=it(nome))
+    room.db.desc = it(descrizione)
     room.tags.add(tag_key, category=TAG_CATEGORY)
-    _get_or_create_exit(bazaar_room, room, uscita, alias)
+    allinea(room, nome=nome, desc=descrizione)
+    _get_or_create_exit(bazaar_room, room, uscita, alias, USCITE_NEGOZI_EN.get(chiave))
     _get_or_create_exit(room, bazaar_room, "fuori", "fu")
     return room
 
@@ -232,25 +316,29 @@ def _collega_arkham():
 
     cairo_docks = _get_or_create_room("docks")
 
+    nome_mare = T("In Mare Aperto", "On the High Seas")
+    desc_mare = T("Settimane di navigazione attraverso il Mediterraneo e "
+                  "l'Atlantico separano l'Egitto dalle coste del "
+                  "Massachusetts. L'equipaggio conosce la rotta a memoria; "
+                  "i passeggeri, molto meno.",
+                  "Weeks of sailing across the Mediterranean and the Atlantic separate "
+                  "Egypt from the coast of Massachusetts. The crew knows the route by "
+                  "heart; the passengers, far less.")
     existing = search.search_tag("cairo_high_seas", category=TAG_CATEGORY)
     if existing:
         mare_aperto = existing[0]
     else:
         mare_aperto = create.create_object(
-            "typeclasses.rooms.Room", key="In Mare Aperto"
+            "typeclasses.rooms.Room", key=it(nome_mare)
         )
-        mare_aperto.db.desc = (
-            "Settimane di navigazione attraverso il Mediterraneo e "
-            "l'Atlantico separano l'Egitto dalle coste del "
-            "Massachusetts. L'equipaggio conosce la rotta a memoria; "
-            "i passeggeri, molto meno."
-        )
+        mare_aperto.db.desc = it(desc_mare)
         mare_aperto.tags.add("cairo_high_seas", category=TAG_CATEGORY)
+    allinea(mare_aperto, nome=nome_mare, desc=desc_mare)
 
-    _get_or_create_exit(cairo_docks, mare_aperto, "nave", "imbarco")
+    _get_or_create_exit(cairo_docks, mare_aperto, "nave", "imbarco", USCITA_NAVE_EN)
     _get_or_create_exit(mare_aperto, cairo_docks, "cairo", None)
     _get_or_create_exit(mare_aperto, arkham_docks, "arkham", None)
-    _get_or_create_exit(arkham_docks, mare_aperto, "nave", "imbarco")
+    _get_or_create_exit(arkham_docks, mare_aperto, "nave", "imbarco", USCITA_NAVE_EN)
 
     return mare_aperto
 
@@ -280,7 +368,7 @@ def crea_cairo():
         if len(set(chiavi)) != len(chiavi):
             problemi.append((room.key, chiavi))
     if problemi:
-        raise RuntimeError(f"Conflitti di direzione al Cairo: {problemi}")
+        raise RuntimeError(f"Conflitti di direzione al Cairo: {problemi}")  # non tradurre
 
     risultato = dict(aree)
     risultato.update(negozi)

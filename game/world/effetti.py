@@ -47,7 +47,18 @@ combattimento, il parlare, il lanciare incantesimi) invece di
 inseguire ogni possibile interazione.
 """
 
+from world.lingua import imposta_bilingue
 from world.sottorazze import applica_buff_temporaneo  # noqa: F401 (re-esportata)
+
+
+def _salva_messaggio(script, attributo, messaggio):
+    """Salva un messaggio (str o T bilingue) su uno script appena creato:
+    con un T scrive anche il gemello inglese <attributo>_en (TRADUZIONE.md
+    3.4). Gli script lo rileggono con attributo_T()."""
+    if messaggio is None:
+        script.attributes.add(attributo, None)
+    else:
+        imposta_bilingue(script, attributo, messaggio)
 
 
 def applica_stato(personaggio, stato, secondi, messaggio_scadenza=None):
@@ -77,7 +88,7 @@ def applica_stato(personaggio, stato, secondi, messaggio_scadenza=None):
         key=f"stato_{stato}",
     )
     script.db.stato = stato
-    script.db.messaggio_scadenza = messaggio_scadenza
+    _salva_messaggio(script, "messaggio_scadenza", messaggio_scadenza)
     script.start(interval=secondi, force_restart=True)
 
 
@@ -96,6 +107,17 @@ CAMPI_BUFF_NUMERICI = (
     "riduzione_danno_temp", "riduzione_danno_temp2",
     "riduzione_danno_magico_temp", "riduzione_danno_magico_temp2",
     "riflesso_danno_temp", "wimpy_soglia_ignorata_temp",
+)
+
+# Audit del 15 dicembre 2026 (CMB-30): i potenziamenti che la morte non
+# toglieva (attributi temporanei, poteri delle sottorazze). Stanno in un
+# elenco a parte perche' Dissolvi Magia (world/magic.py) usa quello sopra
+# e non deve togliere i poteri delle sottorazze, che non sono incantesimi.
+CAMPI_BUFF_MORTE = (
+    "mod_temp_str", "mod_temp_int", "mod_temp_wis", "mod_temp_dex",
+    "mod_temp_con", "mod_temp_luck", "mod_temp_cha",
+    "bonus_incantesimi", "lich_empower_no_armi", "classe_armatura_maesta",
+    "forma_nebbia", "in_rabbia",
 )
 
 
@@ -126,10 +148,14 @@ def rimuovi_tutti_gli_effetti_magici(personaggio):
     # buff numerici: prima si eliminano gli script, poi si azzerano i campi
     # (l'ordine conta: al contrario, uno script che scattasse nel frattempo
     # rimetterebbe il valore precedente)
-    for campo in CAMPI_BUFF_NUMERICI:
+    campi = CAMPI_BUFF_NUMERICI + CAMPI_BUFF_MORTE
+    for campo in campi:
         for script in personaggio.scripts.get(f"buff_{campo}"):
             script.delete()
-    for campo in CAMPI_BUFF_NUMERICI:
+    # la rigenerazione periodica (WERE REGEN, incantesimo Rigenerazione)
+    for script in personaggio.scripts.get("periodico_rigenerazione"):
+        script.delete()
+    for campo in campi:
         setattr(personaggio.db, campo, 0)
 
     # invisibilita' magica: flag fuori da db.stati, con script dedicato
@@ -158,7 +184,7 @@ def rendi_invisibile(personaggio, secondi, messaggio_scadenza=None):
         key="invis_scadenza",
     )
     script.db.campo_bool = "invisibile"
-    script.db.messaggio_scadenza = messaggio_scadenza
+    _salva_messaggio(script, "messaggio_scadenza", messaggio_scadenza)
     # vedi applica_stato() per il bug del timer mai armato corretto qui
     script.start(interval=secondi, force_restart=True)
 
@@ -182,8 +208,8 @@ def applica_danno_periodico(bersaglio, stato, danno_min, danno_max, secondi_tick
     script.db.tick_totali = numero_tick
     script.db.tick_fatti = 0
     script.db.stato = stato
-    script.db.messaggio_tick = messaggio_tick
-    script.db.messaggio_fine = messaggio_fine
+    _salva_messaggio(script, "messaggio_tick", messaggio_tick)
+    _salva_messaggio(script, "messaggio_fine", messaggio_fine)
     # vedi applica_stato() per il bug del timer mai armato corretto qui:
     # prima di questa correzione veleno/peste non infliggevano MAI danno
     script.start(interval=secondi_tick, force_restart=True)
@@ -205,6 +231,6 @@ def applica_cura_periodica(bersaglio, cura_min, cura_max, secondi_tick, numero_t
     script.db.tick_totali = numero_tick
     script.db.tick_fatti = 0
     script.db.cura = True
-    script.db.messaggio_tick = messaggio_tick
+    _salva_messaggio(script, "messaggio_tick", messaggio_tick)
     # vedi applica_stato() per il bug del timer mai armato corretto qui
     script.start(interval=secondi_tick, force_restart=True)

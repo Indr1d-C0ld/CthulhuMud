@@ -1,0 +1,4 @@
+# Dipendenze dirette del gioco. Il file di lock e' requirements.txt,
+# generato da questo (piu' requirements-override.txt) con: vedi README,
+# "Dipendenze e test".
+evennia==6.1.0

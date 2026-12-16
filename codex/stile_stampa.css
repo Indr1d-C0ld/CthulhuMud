@@ -173,3 +173,10 @@ a {
     color: #555;
     font-style: italic;
 }
+
+/* la data dell'edizione, scritta da build.sh (audit del 15 dicembre 2026, DOC-16) */
+.titlepage .edizione {
+    margin-top: 2.5em;
+    font-size: 11pt;
+    color: #777;
+}

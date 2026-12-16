@@ -47,6 +47,14 @@ worth
 
 Un dettaglio confermato dalla fonte e riportato fedelmente: **non si perde mai denaro morendo** — il denaro resta con il personaggio, non sul cadavere, proprio per permettere di comprare nuovo equipaggiamento se il cadavere non è recuperabile.
 
+### Da dove viene l'oro
+
+Fino al 16 dicembre 2026 l'oro entrava nel gioco solo dalle missioni dell'Ufficio Taglie: un personaggio nuovo aveva 0 oro e per le prime ore non poteva comprare cibo, armi né una stanza (audit del 15 dicembre 2026, ECO-17). Ora, per decisione di design:
+
+- **Dotazione iniziale**: ogni personaggio nasce con **50 oro** (`ORO_INIZIALE`, `typeclasses/characters.py`). Non è retroattiva: i personaggi già esistenti tengono l'oro che hanno.
+- **Oro dei mostri**: ogni mostro del bestiario ucciso da un personaggio (o da un suo seguace o evocato) lascia fra **1 e 3 oro per livello** del mostro (`ORO_MOSTRO_MIN_PER_LIVELLO`, `ORO_MOSTRO_MAX_PER_LIVELLO`, `world/mostri.py`): un ghoul di livello 8 ne lascia 8-24, uno shoggoth di livello 25 ne lascia 25-75. Con **AUTOGOLD** attivo l'oro finisce subito nella borsa di chi ha ucciso (diviso con il gruppo presente, se è attivo anche **AUTOSPLIT**); senza, resta nel cadavere come monete d'oro da raccogliere con `get oro cadavere` (le monete diventano oro nella borsa appena le si prende). I PNG di ambientazione, i fuggitivi delle missioni e gli evocati non lasciano oro.
+- Restano le entrate di prima: missioni (20-60 oro), `mission buy oro` (50 oro per 8 Fama), taglie, interessi bancari.
+
 ## 2. Banche
 
 ### Deposito e prelievo
@@ -70,6 +78,12 @@ Da notare comunque che la pagina `helps/bank.txt` esiste davvero e conferma l'es
 > "Money that is deposited in a bank will earn 1% interest per game-month that passes." (`helps/bank.txt`)
 
 Il tasso dell'1% mensile applicato in gioco è **confermato ESATTO dalla fonte** (non una scelta di design arbitraria, come inizialmente si era ipotizzato durante lo sviluppo — la scansione esaustiva del sito lo ha confermato testualmente). Poiché il porting non ha un calendario di gioco strutturato in mesi, "un mese" è stato tradotto in un intervallo di tempo reale arbitrario — un giorno reale — **scelta di design esplicita e dichiaratamente facile da ritarare** in futuro. L'interesse viene applicato automaticamente a tutti i personaggi con Oro depositato, tramite uno script persistente lato server.
+
+Con un accredito al giorno, l'1% composto faceva crescere un conto di 36 volte in un anno, e il minimo di 1 oro dava il 100% al giorno a chi aveva 1 oro in banca. Dal 16 dicembre 2026 (audit del 15 dicembre, ECO-18) valgono tre limiti, scelte di design (`world/banca.py`):
+
+- **niente minimo**: l'interesse è l'1% arrotondato per difetto, quindi sotto i 100 oro non matura nulla;
+- **al massimo 10 oro al giorno** (`INTERESSE_MASSIMO_GIORNALIERO`), qualunque sia il saldo;
+- **niente interessi a chi non entra da più di 30 giorni** (`GIORNI_INATTIVITA_SENZA_INTERESSI`; conta l'ultimo accesso dell'account che gioca il personaggio).
 
 ### EXCHANGE (cambio valuta)
 
@@ -131,7 +145,7 @@ La skill Forgiatura e i suoi comandi sono confermati **verbatim** dalla fonte (`
 
 | Comando | Costo (movimento) | Effetto |
 |---|---|---|
-| `forge <tipo> [livello]` / `forgia` | 200 | Crea un'arma o pezzo d'armatura dal materiale grezzo tenuto in mano |
+| `forge <tipo> [livello] [con <materiale>]` / `forgia` | 200 | Crea un'arma o pezzo d'armatura dal materiale grezzo tenuto in mano |
 | `fix <oggetto>` / `ripara` | 80 | Ripara parzialmente un oggetto danneggiato, con rischio di romperlo |
 | `refit <oggetto> <livello>` / `adatta` | 100 | Adatta il livello minimo richiesto dall'oggetto, con rischio di romperlo |
 
@@ -142,6 +156,8 @@ Punti confermati dalla fonte:
 - `FORGE` non può creare un oggetto di livello superiore al proprio; la qualità dipende da livello, qualità del materiale e rating in Forgiatura.
 - `FIX` rischia di rompere l'oggetto anziché ripararlo; il rischio scende salendo di rating in Forgiatura.
 - `REFIT` ha lo stesso tipo di rischio, per ridimensionare l'oggetto a un livello diverso.
+
+Due regole del porting (audit del 15 dicembre 2026, ECO-19): se si hanno addosso materiali diversi, `FORGE` (e `GUNSMITH`) usa il **meno pregiato** e lo dice; per usarne un altro si aggiunge `con <materiale>` (in inglese `with <material>`), per esempio `forge sword 5 con mithril`. `REFIT` non porta un oggetto oltre il **proprio livello più 10** (`MARGINE_LIVELLO_REFIT`): prima accettava qualunque numero, e l'oggetto diventava inutilizzabile.
 
 Non specificato dalla fonte (scelte di design esplicite): le formule numeriche esatte di danno/classe armatura risultanti, le percentuali precise di successo/rottura, i tipi esatti di materiale grezzo disponibili (cristallo, oro, diamante, mithril, con "qualità" crescente) e il loro valore in negozio.
 
@@ -228,13 +244,17 @@ clan members <società>                  — elenco dei membri con rango
 clan research <personaggio>             — a quali società appartiene un personaggio
 clan tell <società> <messaggio>         — messaggio a tutti i membri online della società
 clan invite <personaggio> <società>     — richiede rango consiglio o superiore
-clan promote <personaggio> <società>    — richiede rango leader
+clan join <società>                     — accetta un invito ricevuto
+clan promote <personaggio> <società>    — richiede rango leader (fino a membro del consiglio)
 clan demote <personaggio> <società>     — richiede rango leader
 clan expel <personaggio> <società>      — richiede rango leader
-clan leave <società>
+clan handover <personaggio> <società>   — il leader passa la guida a un altro membro
+clan leave <società>                    — esce dalla società, o rifiuta un invito
 ```
 
 I ranghi, confermati dalla fonte come bitflag, sono: **invitato** (1), **membro** (2), **consiglio** (4), **leader** (8). `demote` su un membro al rango minimo lo espelle direttamente (stesso effetto di `expel`, che nella fonte era prima disponibile solo come effetto collaterale di `demote` ripetuto — nel porting è stato aggiunto come azione diretta).
+
+Regole di governo del clan (audit del 15 dicembre 2026, ECO-8): un **invito** non dà nessun rango finché l'invitato non lo accetta con `clan join` (lo rifiuta con `clan leave`); la promozione arriva al massimo a **membro del consiglio**, e la guida passa solo con `clan handover`, che rende il vecchio leader membro del consiglio: un clan ha un solo leader. Nessuno può degradare o espellere chi ha un rango pari o superiore al proprio, né se stesso (per uscire c'è `clan leave`), e il leader non può lasciare la società finché ci sono altri membri: prima passa la guida. Un comando senza il nome della società non agisce più sulla prima dell'elenco.
 
 Un dettaglio importante **confermato dalla fonte**: un personaggio può appartenere a **più società contemporaneamente** ("SOCIETY INFO will show you a list of the societies you are currently in", al plurale) — nel porting questo è modellato con un dizionario `{società: rango}` per personaggio, non un singolo campo clan/rango.
 
@@ -265,21 +285,23 @@ autoassist               — alterna l'assistenza automatica ai compagni di grup
 
 Solo il **leader** del gruppo (chi ha altri membri sotto di sé) può aggiungere o espellere membri con `group <personaggio>`; un membro può sempre uscire volontariamente smettendo di seguire (`follow me`).
 
+Si segue **solo chi cammina**: il seguace dev'essere nella stessa stanza di partenza, collegato, fuori dal combattimento, sveglio e in piedi, e le due stanze devono essere unite da un'uscita aperta. Morte, richiamo, sogno, teletrasporto e `GOTO` dello staff non trascinano più i seguaci (dal 16 dicembre 2026: prima li portavano ovunque, e rimettevano nel mondo come corpi inerti anche i personaggi scollegati).
+
 ### AUTOASSIST
 
 Confermato letteralmente dalla fonte: se un membro del gruppo viene attaccato, tutti gli altri membri presenti nella stessa stanza con `AUTOASSIST` attivo si uniscono automaticamente al combattimento contro l'aggressore.
 
 ### Condivisione dell'esperienza
 
-Confermato **qualitativamente** dalla fonte ("share the experience from killing"), ma senza una formula precisa: il porting divide l'esperienza guadagnata dall'uccisore in parti uguali tra tutti i membri del gruppo presenti nella stessa stanza (uccisore incluso) — scelta di design esplicita per la formula di divisione, non la sola cosa confermata dalla fonte (che è il principio di condivisione in sé).
+Confermato **qualitativamente** dalla fonte ("share the experience from killing"), ma senza una formula precisa: il porting divide l'esperienza in parti uguali tra tutti i membri del gruppo presenti nella stessa stanza (uccisore incluso) — scelta di design esplicita per la formula di divisione, non la sola cosa confermata dalla fonte (che è il principio di condivisione in sé). La quantità da dividere è quella che ne ricaverebbe il **membro più forte** presente: fino al 15 dicembre 2026 era quella di chi dava il colpo finale, e con un compagno di livello 0 a finire il mostro un personaggio di livello 100 prendeva dieci volte l'esperienza dovuta.
 
 ### Bonus di combattimento di gruppo
 
 La fonte afferma che i personaggi in gruppo "combinano le proprie forze in una forza da combattimento più potente", ma non fornisce alcuna formula. Il porting traduce questo in un piccolo bonus a colpire (+2) per ogni altro membro del gruppo vivo presente nella stessa stanza — scelta di design dichiarata.
 
-### SPLIT/AUTOSPLIT: una semplificazione dichiarata
+### SPLIT/AUTOSPLIT
 
-La fonte descrive `SPLIT`/`AUTOSPLIT` come la divisione "del denaro preso dai mostri morti" — ma questo porting **non ha mai implementato un drop automatico di oro dall'uccisione di un mostro** (l'oro arriva solo da taglie/missioni). Costruire quel sistema sarebbe andato ben oltre lo scope della milestone di `FOLLOW`/`GROUP`. Per questo, nel porting, `SPLIT` divide semplicemente l'oro **attualmente posseduto dal chiamante** tra i membri del gruppo presenti nella stanza; `AUTOSPLIT` resta un interruttore già pronto per quando (e se) un sistema di bottino in oro verrà costruito in futuro.
+La fonte descrive `SPLIT`/`AUTOSPLIT` come la divisione "del denaro preso dai mostri morti". `SPLIT` divide l'oro **attualmente posseduto dal chiamante** tra i membri del gruppo presenti nella stanza. Dal 16 dicembre 2026 i mostri lasciano davvero oro (vedi "Da dove viene l'oro", §1): con `AUTOGOLD` e `AUTOSPLIT` attivi, l'oro di un mostro ucciso si divide da solo, in parti uguali, fra i membri del gruppo presenti (il resto della divisione va a chi ha ucciso).
 
 ## 8. Seguaci e Addomesticamento
 

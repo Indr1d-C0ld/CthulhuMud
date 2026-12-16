@@ -41,7 +41,8 @@ NON specificato dalla fonte (scelte di design esplicite, da ritarare):
 
 import random
 
-from world.colori import pericolo
+from world.colori import PERICOLO, RESET
+from world.lingua import T, TN, unisci
 
 XP_BASE_PER_LIVELLO = 100   # xp_necessaria(n) = XP_BASE_PER_LIVELLO * (n + 1)
 
@@ -59,6 +60,13 @@ BONUS_ALLINEAMENTO_CATTIVO = 1.25  # cattivo uccide buono
 PENALITA_ALLINEAMENTO_CATTIVO = 0.7  # cattivo uccide cattivo
 
 TRAINS_PER_LIVELLO = 2       # fisso: la fonte dice che WIS non influisce sui train
+
+# Moltiplicatore globale dell'esperienza (regolazione del pannello di
+# regia, vedi world/regia/regolazioni.py): 1.0 = normale, 2.0 = doppia.
+# Si applica dove l'esperienza nasce (xp_da_uccisione, il dibattito in
+# typeclasses/characters.py), cosi' i messaggi "Guadagni N punti" mostrano
+# gia' il valore moltiplicato.
+MOLTIPLICATORE_XP = 1.0
 
 # Fase K, diciannovesima tornata: confermato dalla fonte (helps/
 # righteouskill.txt) che ogni uccisione sposta l'allineamento di chi
@@ -146,7 +154,13 @@ def xp_da_uccisione(uccisore, vittima):
     if intelligenza >= SOGLIA_INT_BONUS:
         base += (intelligenza - SOGLIA_INT_BONUS) // BONUS_INT_DIVISORE
 
-    return max(XP_MINIMA, round(base))
+    return max(XP_MINIMA, round(base * MOLTIPLICATORE_XP))
+
+
+def applica_moltiplicatore(quantita):
+    """Una quantita' fissa di esperienza (premi, dibattiti) per il
+    moltiplicatore globale MOLTIPLICATORE_XP."""
+    return max(1, round(quantita * MOLTIPLICATORE_XP)) if quantita > 0 else quantita
 
 
 def guadagna_xp(personaggio, quantita):
@@ -165,6 +179,10 @@ def guadagna_xp(personaggio, quantita):
             break
         personaggio.db.xp -= necessaria
         messaggi.append(sale_di_livello(personaggio))
+        try:  # regia: registro degli eventi (non deve mai rompere il gioco)
+            from world.regia import eventi; eventi.livello(personaggio)
+        except Exception:
+            pass
     return messaggi
 
 
@@ -216,9 +234,33 @@ def sale_di_livello(personaggio):
     salire."""
     professions = personaggio.db.professions or {}
     prof_id = personaggio.db.active_profession
-    nuovo_livello = professions.get(prof_id, 0) + 1
+    livello_prima = professions.get(prof_id, 0)
+    nuovo_livello = livello_prima + 1
     professions[prof_id] = nuovo_livello
     personaggio.db.professions = professions
+
+    # Analisi del 13 dicembre 2026: morire fa perdere un livello
+    # (perdi_xp_morte) ma non i bonus che quel livello aveva dato, e
+    # riguadagnarlo li assegnava una seconda volta. Morire e risalire era
+    # cosi' un modo di accumulare HP, mana, movimento, practice, train e
+    # sanita' senza limite. Ora si tiene, per ogni professione, il livello
+    # piu' alto gia' premiato: risalire fino a li' restituisce il livello
+    # ma non ripete i bonus. Per i personaggi nati prima di questa
+    # correzione il valore manca, e si assume che il livello attuale sia
+    # quello gia' premiato.
+    premiati = personaggio.db.livelli_premiati or {}
+    gia_premiato = premiati.get(prof_id, livello_prima)
+    if nuovo_livello <= gia_premiato:
+        premiati.setdefault(prof_id, gia_premiato)
+        personaggio.db.livelli_premiati = premiati
+        return T(
+            "|gRecuperi il livello {livello}.|n I suoi bonus li avevi gia' "
+            "ricevuti la prima volta che lo avevi raggiunto.",
+            "|gYou regain level {livello}.|n You already received its bonuses "
+            "the first time you reached it.",
+        ).format(livello=nuovo_livello)
+    premiati[prof_id] = nuovo_livello
+    personaggio.db.livelli_premiati = premiati
 
     skills = personaggio.db.skills or {}
     nuove_skill = [s for s in skill_al_livello(prof_id, nuovo_livello) if s not in skills]
@@ -249,15 +291,20 @@ def sale_di_livello(personaggio):
     personaggio.db.sanity_max = (personaggio.db.sanity_max or 0) + bonus_sanity
     personaggio.db.sanity = (personaggio.db.sanity or 0) + bonus_sanity
 
-    messaggio = (
-        f"|gSali di livello! Ora sei al livello {nuovo_livello} "
-        f"(+{bonus_hp} HP, +{bonus_mana} mana, +{bonus_move} movimento, "
-        f"+{bonus_practice} practice, +{bonus_sanity} sanity, +{TRAINS_PER_LIVELLO} train).|n"
-    )
+    messaggio = T(
+        "|gSali di livello! Ora sei al livello {livello} "
+        "(+{hp} HP, +{mana} mana, +{move} movimento, "
+        "+{practice} practice, +{sanity} sanity, +{train} train).|n",
+        "|gYou gain a level! You are now level {livello} "
+        "(+{hp} HP, +{mana} mana, +{move} movement, "
+        "+{practice} practice, +{sanity} sanity, +{train} train).|n",
+    ).format(livello=nuovo_livello, hp=bonus_hp, mana=bonus_mana, move=bonus_move,
+             practice=bonus_practice, sanity=bonus_sanity, train=TRAINS_PER_LIVELLO)
     if nuove_skill:
         from world.skills import nome_skill
-        nomi = ", ".join(nome_skill(s) for s in nuove_skill)
-        messaggio += f"\n|cHai accesso a nuove skill: {nomi}.|n"
+        nomi = unisci(", ", [nome_skill(s) for s in nuove_skill])
+        messaggio += "\n" + T("|cHai accesso a nuove skill: {nomi}.|n",
+                              "|cYou have access to new skills: {nomi}.|n").format(nomi=nomi)
     return messaggio
 
 
@@ -283,11 +330,25 @@ def perdi_xp_morte(personaggio, moltiplicatore=1.0):
     deficit = perdita - xp_attuale
     if deficit <= 0:
         personaggio.db.xp = xp_attuale - perdita
-        return f"Perdi {perdita} punti esperienza."
+        # Audit del 15 dicembre 2026 (LIN-11c): singolare e plurale
+        return TN(perdita, "Perdi {perdita} punto esperienza.", "Perdi {perdita} punti esperienza.",
+                  "You lose {perdita} experience point.", "You lose {perdita} experience points.").format(perdita=perdita)
+
+    # Prima di togliere il livello si annota fin dove i bonus sono gia'
+    # stati dati (vedi sale_di_livello, livelli_premiati): per un
+    # personaggio nato prima di quel registro, il livello che sta per
+    # perdere e' l'unica prova di cio' che ha gia' ricevuto.
+    premiati = personaggio.db.livelli_premiati or {}
+    premiati[prof_id] = max(premiati.get(prof_id, livello), livello)
+    personaggio.db.livelli_premiati = premiati
 
     nuovo_livello = max(0, livello - 1)
     professions = personaggio.db.professions or {}
     professions[prof_id] = nuovo_livello
     personaggio.db.professions = professions
     personaggio.db.xp = max(0, xp_necessaria(nuovo_livello) - deficit)
-    return pericolo(f"La morte ti costa cara: perdi un livello (ora {nuovo_livello}).")
+    # Non world.colori.pericolo(): la sua f-string ridurrebbe il testo
+    # bilingue alla lingua attiva (chi uccide, non chi muore).
+    return PERICOLO + T("La morte ti costa cara: perdi un livello (ora {livello}).",
+                        "Death costs you dearly: you lose a level (now {livello}).").format(
+        livello=nuovo_livello) + RESET

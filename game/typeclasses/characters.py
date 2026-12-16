@@ -15,6 +15,8 @@ import random
 
 from evennia.objects.objects import DefaultCharacter
 
+from world.lingua import N, T, desc_per, lingua_di, rendi, unisci
+
 from .objects import ObjectParent
 from .living import LivingMixin
 
@@ -30,6 +32,10 @@ ATTRIBUTI_ALLENABILI = tuple(a for a in ATTRIBUTI_BASE if a != "luck")
 # esplicite, facili da ritarare in seguito.
 PRACTICES_INIZIALI = 5
 TRAINS_INIZIALI = 5
+# Audit del 15 dicembre 2026 (ECO-17), decisione dell'utente: un
+# personaggio nuovo nasceva con 0 oro, e per le prime ore non poteva
+# comprare cibo, armi ne' una stanza. Ora parte con questa dotazione.
+ORO_INIZIALE = 50
 CAP_PRACTICE = 75     # oltre questo valore, PRACTICE da solo non basta piu'
 CAP_LEARN = 90        # LEARN da un insegnante arriva un po' piu' in alto
 CAP_DEBATE = 50       # DEBATE (gratuito) e' il metodo meno efficace
@@ -53,12 +59,17 @@ SOMMA_MASSIMA_ATTRIBUTI = 85
 # queste opzioni esistono (helps/train.txt), ma non la quantita' esatta
 # per train speso - scelta di design esplicita, facile da ritarare.
 TRAIN_EXTRA = {
-    "hp": ("HP massimi", "hp_max", 5),
-    "mana": ("Mana massimo", "mana_max", 5),
-    "move": ("Movimento massimo", "move_max", 5),
+    "hp": (T("HP massimi", "Max HP"), "hp_max", 5),
+    "mana": (T("Mana massimo", "Max mana"), "mana_max", 5),
+    "move": (T("Movimento massimo", "Max movement"), "move_max", 5),
     "practice": ("Practice", "practices", 1),
-    "sanity": ("Sanity massima", "sanity_max", 5),
+    "sanity": (T("Sanity massima", "Max sanity"), "sanity_max", 5),
 }
+
+
+def unisci_righe(righe):
+    """Le condizioni mancanti, una per riga e rientrate (bilingue)."""
+    return unisci("\n  ", righe)
 
 
 def tira_3d6():
@@ -95,7 +106,7 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         self.db.fame = 0
         self.db.appetito = 0
         self.db.sete = 0
-        self.db.gold = 0
+        self.db.gold = ORO_INIZIALE    # Audit del 15 dicembre 2026 (ECO-17)
         self.db.dollari = 0            # world/valute.py: le altre 4 valute regionali (Oro = db.gold)
         self.db.corone = 0
         self.db.rame = 0
@@ -116,7 +127,8 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         self.db.incarnato = False
         self.db.bamfin = None
         self.db.bamfout = None
-        self.db.cult = None            # world/professions_avanzate.py: condizione CULT per alcune professioni
+        # Audit del 15 dicembre 2026 (ECO-9): niente piu' db.cult; la
+        # condizione CULT delle professioni avanzate guarda db.divinita.
         self.db.imprese = set()        # world/imprese.py: id di "deed" completate (es. "deed_59")
         self.db.deed_dettagli = {}     # world/imprese.py: {deed_id: {"quando":..., "resa_pubblica": bool}}
         self.db.quest_progress = {}    # world/quest.py: {quest_id: numero_tappa} per le quest in corso
@@ -163,7 +175,8 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
 
     def valore_attributo(self, attr):
         """Valore finale di un attributo: base tirato + somma dei modificatori
-        di tutte le professioni mai giocate (non solo quella attiva) + eventuali
+        della professione attiva e di quelle in cui si e' guadagnato almeno
+        un livello + eventuali
         modificatori temporanei da incantesimi (Forza/Indebolisci/Invecchiamento/
         Giovinezza/Fretta - Fase K, sesta tornata, vedi world/magic.py).
 
@@ -176,7 +189,14 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         mod = 0
         from world.professions_newbie import NEWBIE_PROFESSIONS
         from world.professions_avanzate import PROFESSIONI_AVANZATE
-        for prof_id in (self.db.professions or {}):
+        # Audit del 15 dicembre 2026 (ECO-3): contavano i modificatori di
+        # ogni professione mai presa, anche solo per un attimo: tre cambi
+        # a raffica davano +5/+8 a ogni attributo. Contano la professione
+        # attiva e quelle in cui si e' guadagnato almeno un livello.
+        attiva = self.db.active_profession
+        for prof_id, livello in (self.db.professions or {}).items():
+            if prof_id != attiva and not livello:
+                continue
             prof = NEWBIE_PROFESSIONS.get(prof_id)
             if prof:
                 mod += prof["attributi"].get(attr, 0)
@@ -248,18 +268,21 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
 
         nuova = NEWBIE_PROFESSIONS.get(prof_id)
         if not nuova:
-            return False, "Professione sconosciuta."
+            return False, T("Professione sconosciuta.", "Unknown profession.")
         if (self.db.practices or 0) < COSTO_CAMBIO_PROFESSIONE:
-            return False, f"Ti servono almeno {COSTO_CAMBIO_PROFESSIONE} practice."
+            return False, T("Ti servono almeno {n} practice.", "You need at least {n} practice.").format(
+                n=COSTO_CAMBIO_PROFESSIONE)
 
         vecchia_id = self.db.active_profession
         if vecchia_id == prof_id:
-            return False, "Sei gia' in quella professione."
+            return False, T("Sei gia' in quella professione.", "You are already in that profession.")
         if vecchia_id and self.livello_professione(vecchia_id) < LIVELLO_MINIMO_CAMBIO_PROFESSIONE:
-            return False, (
-                f"Devi raggiungere almeno il livello {LIVELLO_MINIMO_CAMBIO_PROFESSIONE} "
-                f"nella tua professione attuale prima di poterla cambiare."
-            )
+            return False, T(
+                "Devi raggiungere almeno il livello {n} "
+                "nella tua professione attuale prima di poterla cambiare.",
+                "You must reach at least level {n} "
+                "in your current profession before you can change it.",
+            ).format(n=LIVELLO_MINIMO_CAMBIO_PROFESSIONE)
 
         skills = self.db.skills or {}
 
@@ -288,7 +311,7 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         self.db.practices -= COSTO_CAMBIO_PROFESSIONE
 
         from world.professions_newbie import nome_professione
-        return True, f"Ora sei {nome_professione(prof_id)}."
+        return True, T("Ora sei {nome}.", "Your profession is now {nome}.").format(nome=nome_professione(prof_id))
 
     def cambia_professione_avanzata(self, prof_id):
         """Come cambia_professione_newbie, ma per le 40 professioni
@@ -299,19 +322,22 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         from world.professions_avanzate import PROFESSIONI_AVANZATE, valuta_condizioni, nome_professione_avanzata
 
         if prof_id not in PROFESSIONI_AVANZATE:
-            return False, "Professione avanzata sconosciuta."
+            return False, T("Professione avanzata sconosciuta.", "Unknown advanced profession.")
         ok, mancanti = valuta_condizioni(self, prof_id)
         if not ok:
-            return False, "Non soddisfi le condizioni:\n  " + "\n  ".join(mancanti)
+            return False, T("Non soddisfi le condizioni:\n  ", "You do not meet the requirements:\n  ") + unisci_righe(mancanti)
         if (self.db.practices or 0) < COSTO_CAMBIO_PROFESSIONE:
-            return False, f"Ti servono almeno {COSTO_CAMBIO_PROFESSIONE} practice."
+            return False, T("Ti servono almeno {n} practice.", "You need at least {n} practice.").format(
+                n=COSTO_CAMBIO_PROFESSIONE)
 
         vecchia_id = self.db.active_profession
         if vecchia_id and self.livello_professione(vecchia_id) < LIVELLO_MINIMO_CAMBIO_PROFESSIONE:
-            return False, (
-                f"Devi raggiungere almeno il livello {LIVELLO_MINIMO_CAMBIO_PROFESSIONE} "
-                f"nella tua professione attuale prima di poterla cambiare."
-            )
+            return False, T(
+                "Devi raggiungere almeno il livello {n} "
+                "nella tua professione attuale prima di poterla cambiare.",
+                "You must reach at least level {n} "
+                "in your current profession before you can change it.",
+            ).format(n=LIVELLO_MINIMO_CAMBIO_PROFESSIONE)
         skills = self.db.skills or {}
         entry = PROFESSIONI_AVANZATE[prof_id]
         for skill_id in entry.get("skill_per_livello", {}).get(0, []):
@@ -319,12 +345,16 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         self.db.skills = skills
 
         professions = self.db.professions or {}
-        professions.setdefault(prof_id, professions.get(vecchia_id, 0) if vecchia_id else 0)
+        # Audit del 15 dicembre 2026 (CMB-6, ECO-3): la nuova professione
+        # nasceva con il livello di quella lasciata, e il livello del
+        # personaggio (la somma) raddoppiava a ogni cambio: da 5 a 20 con
+        # tre PROF CHANGE. Ora parte da 0, come per le professioni newbie.
+        professions.setdefault(prof_id, 0)
         self.db.professions = professions
         self.db.active_profession = prof_id
         self.db.practices -= COSTO_CAMBIO_PROFESSIONE
 
-        return True, f"Ora sei {nome_professione_avanzata(prof_id)}."
+        return True, T("Ora sei {nome}.", "Your profession is now {nome}.").format(nome=nome_professione_avanzata(prof_id))
 
     def livello_professione(self, prof_id):
         return (self.db.professions or {}).get(prof_id, 0)
@@ -333,6 +363,15 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         """Il 'livello' complessivo e' la somma dei livelli accumulati in
         tutte le professioni mai giocate (multi-classing cumulativo)."""
         return sum((self.db.professions or {}).values())
+
+    def at_post_unpuppet(self, account=None, session=None, **kwargs):
+        """Mentre la mente possiede un PNG (MINDTRANSFER, Possessione) il
+        corpo resta nella stanza, immobile, come dice il messaggio al
+        giocatore. Audit del 15 dicembre 2026 (MAG-7): Evennia lo toglieva
+        dal mondo come per un'uscita dal gioco."""
+        if self.db.mente_altrove is not None:
+            return
+        super().at_post_unpuppet(account=account, session=session, **kwargs)
 
     def execute_cmd(self, raw_string, session=None, **kwargs):
         """FREEZE (Fase K, ventesima tornata, commands/cthulhu_staff.py):
@@ -343,7 +382,7 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         comando, cosi' la seconda meta' (continuare a ricevere messaggi)
         resta intatta di suo (msg() non e' toccato)."""
         if self.db.frozen:
-            self.msg("|rSei congelato/a: non puoi inserire comandi.|n")
+            self.msg(T("|rSei congelato/a: non puoi inserire comandi.|n", "|rYou are frozen: you cannot enter commands.|n"))
             return
         return super().execute_cmd(raw_string, session=session, **kwargs)
 
@@ -354,8 +393,25 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
             stati_looker = getattr(looker, "db", None) and looker.db.stati
             if stati_looker and stati_looker.get("vede_attraverso_maschere"):
                 return super().get_display_name(looker, **kwargs)
-            return self.db.maschera
+            # le due lingue: db.maschera_en accanto (desc_per ripiega sull'italiano)
+            return desc_per(self, lingua_di(looker), "maschera") or self.db.maschera
         return super().get_display_name(looker, **kwargs)
+
+    def at_pre_move(self, destination, move_type="move", **kwargs):
+        """Audit del 15 dicembre 2026 (CMB-15): si dormiva camminando. Chi
+        dorme non attraversa le uscite (prima WAKE o STAND); chi riposa si
+        rialza da solo/a per incamminarsi. Gli spostamenti che non sono un
+        passo (morte, richiamo, sogno, teletrasporto) non sono toccati."""
+        if move_type == "traverse":
+            from world.posizione import IN_PIEDI, DORMENDO, MESSAGGIO_SONNO
+            posizione = self.db.posizione or IN_PIEDI
+            if posizione == DORMENDO:
+                self.msg(MESSAGGIO_SONNO)
+                return False
+            if posizione != IN_PIEDI:
+                self.db.posizione = IN_PIEDI
+                self.msg(T("Ti alzi in piedi.", "You get to your feet."))
+        return super().at_pre_move(destination, move_type=move_type, **kwargs)
 
     def at_post_move(self, source_location, move_type="move", **kwargs):
         """Fase K, nona tornata: i seguaci (TAME/RECRUIT - world/seguaci.py)
@@ -370,12 +426,15 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
             sposta_seguaci(self)
         if self.db.seguaci_giocatori:
             from world.gruppo import sposta_seguaci_giocatori
-            sposta_seguaci_giocatori(self)
+            # Audit del 15 dicembre 2026 (CMB-10): con la stanza di partenza,
+            # per seguire solo chi cammina
+            sposta_seguaci_giocatori(self, source_location)
         if self.db.incantesimo_in_corso:
             # Fase K, ventitreesima tornata: helps/spell_casting.txt,
             # "you can stop casting a spell... by leaving the room."
             from world.magic import interrompi_lancio
-            interrompi_lancio(self, "Ti allontani, interrompendo il tuo incantesimo.")
+            interrompi_lancio(self, T("Ti allontani, interrompendo il tuo incantesimo.",
+                                      "You move away, interrupting your spell."))
         from world.dreamlands import in_dreamlands
         if in_dreamlands(self.location):
             # Fase K, ventiseiesima tornata: helps/dreaming.txt (via
@@ -395,6 +454,10 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         """Al login manda subito i dati GMCP: senza questo il client
         resterebbe senza mappa ne' barre fino al primo spostamento."""
         super().at_post_puppet(**kwargs)
+        # Audit del 15 dicembre 2026 (ECO-18): la data dell'ultimo ingresso,
+        # per gli interessi bancari di chi non gioca da tempo (world/banca.py)
+        from django.utils import timezone
+        self.db.ultimo_accesso = timezone.now()
         from world.gmcp import invia_tutto
         invia_tutto(self)
 
@@ -410,12 +473,17 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         costo in train sale ogni volta (vedi costo_train_attributo). La
         Fortuna e' esclusa (vedi ATTRIBUTI_ALLENABILI)."""
         if attr not in ATTRIBUTI_BASE:
-            return False, "Attributo sconosciuto."
+            return False, T("Attributo sconosciuto.", "Unknown attribute.")
         if attr == "luck":
-            return False, "La Fortuna non puo' essere allenata."
+            return False, T("La Fortuna non puo' essere allenata.", "Luck cannot be trained.")
         costo = self.costo_train_attributo(attr)
         if (self.db.trains or 0) < costo:
-            return False, f"Ti servono {costo} train per allenare di nuovo questo attributo."
+            # Audit del 15 dicembre 2026 (ECO-16): «Ti servono 1 train»
+            if costo == 1:
+                return False, T("Ti serve 1 train per allenare di nuovo questo attributo.",
+                                "You need 1 train to train this attribute again.")
+            return False, T("Ti servono {costo} train per allenare di nuovo questo attributo.",
+                            "You need {costo} trains to train this attribute again.").format(costo=costo)
         self.attributes.add(
             f"stat_{attr}",
             self.attributes.get(f"stat_{attr}", default=0, category="cthulhu") + 1,
@@ -430,10 +498,12 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
             # your sanity, while training your Wisdom increases it."
             from world.sanita import sanita_da_train_attributo
             sanita_da_train_attributo(self, attr)
-        return True, (
-            f"Il tuo {attr.upper()} e' aumentato di 1 (costo: {costo} train). "
-            f"La prossima volta costera' {costo + 1} train."
-        )
+        return True, T(
+            "Il tuo {attr} e' aumentato di 1 (costo: {costo} train). "
+            "La prossima volta costera' {prossimo} train.",
+            "Your {attr} has increased by 1 (cost: {costo} train). "
+            "Next time it will cost {prossimo} train.",
+        ).format(attr=attr.upper(), costo=costo, prossimo=costo + 1)
 
     def train_extra(self, tipo):
         """TRAIN HP/MANA/MOVE/PRACTICE/SANITY: opzioni confermate dalla
@@ -442,49 +512,57 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         di queste, solo che esistono)."""
         info = TRAIN_EXTRA.get(tipo)
         if not info:
-            return False, "Opzione di train sconosciuta."
+            return False, T("Opzione di train sconosciuta.", "Unknown train option.")
         etichetta, campo, quantita = info
         if (self.db.trains or 0) < 1:
-            return False, "Non hai trains a sufficienza."
+            return False, T("Non hai trains a sufficienza.", "You don't have enough trains.")
         self.db.trains -= 1
         setattr(self.db, campo, (getattr(self.db, campo) or 0) + quantita)
-        return True, f"{etichetta} aumentato di {quantita} (ora {getattr(self.db, campo)})."
+        return True, T("{etichetta} aumentato di {quantita} (ora {ora}).",
+                       "{etichetta} increased by {quantita} (now {ora}).").format(
+            etichetta=etichetta, quantita=quantita, ora=getattr(self.db, campo))
 
     def pratica_skill(self, skill_id):
         """PRACTICE: da solo, senza insegnante. Richiede di conoscere gia'
         la skill (rating presente, anche a 0) e costa 1 practice."""
         skills = self.db.skills or {}
         if skill_id not in skills:
-            return False, "Non conosci questa skill: non puoi praticarla."
+            return False, T("Non conosci questa skill: non puoi praticarla.",
+                            "You don't know this skill: you cannot practice it.")
         if (self.db.practices or 0) < 1:
-            return False, "Non hai practice a sufficienza."
+            return False, T("Non hai practice a sufficienza.", "You don't have enough practice.")
         if skills[skill_id] >= CAP_PRACTICE:
-            return False, f"Non puoi migliorare oltre {CAP_PRACTICE}% senza un insegnante."
+            return False, T("Non puoi migliorare oltre {cap}% senza un insegnante.",
+                            "You cannot improve beyond {cap}% solo: you need a teacher.").format(cap=CAP_PRACTICE)
         self.db.practices -= 1
         guadagno = random.randint(1, 5)
         skills[skill_id] = min(CAP_PRACTICE, skills[skill_id] + guadagno)
         self.db.skills = skills
         from world.skills import nome_skill
-        return True, f"Hai praticato {nome_skill(skill_id)}: ora al {skills[skill_id]}%."
+        return True, T("Hai praticato {skill}: ora al {valore}%.", "You practiced {skill}: now at {valore}%.").format(
+            skill=nome_skill(skill_id), valore=skills[skill_id])
 
     def impara_da_insegnante(self, insegnante, skill_id):
         """LEARN: da un NPC insegnante che conosca quella skill. Puo'
         introdurre skill non ancora possedute. Costa 1 practice."""
         insegnabili = insegnante.db.skills_insegnabili or []
         if skill_id not in insegnabili:
-            return False, f"{insegnante.key} non conosce questa materia."
+            return False, T("{nome} non conosce questa materia.", "{nome} does not know this subject.").format(
+                nome=N(insegnante))
         if (self.db.practices or 0) < 1:
-            return False, "Non hai practice a sufficienza."
+            return False, T("Non hai practice a sufficienza.", "You don't have enough practice.")
         skills = self.db.skills or {}
         attuale = skills.get(skill_id, 0)
         if attuale >= CAP_LEARN:
-            return False, f"{insegnante.key} non ha piu' nulla da insegnarti su questo."
+            return False, T("{nome} non ha piu' nulla da insegnarti su questo.",
+                            "{nome} has nothing more to teach you about this.").format(nome=N(insegnante))
         self.db.practices -= 1
         guadagno = random.randint(3, 10) if attuale == 0 else random.randint(1, 5)
         skills[skill_id] = min(CAP_LEARN, attuale + guadagno)
         self.db.skills = skills
         from world.skills import nome_skill
-        return True, f"{insegnante.key} ti insegna {nome_skill(skill_id)}: ora al {skills[skill_id]}%."
+        return True, T("{nome} ti insegna {skill}: ora al {valore}%.", "{nome} teaches you {skill}: now at {valore}%.").format(
+            nome=N(insegnante), skill=nome_skill(skill_id), valore=skills[skill_id])
 
     COSTO_MOVIMENTO_DEBATE = 15  # drena movimento a ogni tentativo (fonte: "drain the movement
                                   # points of the participants" - quantita' non specificata)
@@ -497,15 +575,33 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         pratica la skill, il perdente perde un po' di XP."""
         from world.esperienza import guadagna_xp
 
+        # Audit del 15 dicembre 2026 (ECO-6): l'avversario poteva essere se
+        # stessi, la stanza o un oggetto, che valevano Dibattito 0: XP e
+        # skill gratis, da soli, ovunque. Ora serve un altro essere vivente,
+        # nella stessa stanza, che sappia dibattere (helps/debate.txt: "Not
+        # every character or NPC is capable of debating").
+        if avversario is self:
+            return False, T("Non puoi dibattere con te stesso/a.", "You cannot debate with yourself.")
+        if (not hasattr(avversario, "subisci_danno") or avversario.location != self.location
+                or (getattr(avversario.db, "hp", 1) or 0) <= 0):
+            return False, T("Puoi dibattere solo con qualcuno che e' qui con te.",
+                            "You can only debate with someone who is here with you.")
+        if ((avversario.db.skills or {}).get("debating", 0) or 0) <= 0:
+            return False, T("{nome} non sa sostenere un dibattito.",
+                            "{nome} is not capable of debating.").format(nome=N(avversario))
+
         skills = self.db.skills or {}
         if skill_id not in skills:
-            return False, "Non puoi dibattere di qualcosa che non conosci gia'."
+            return False, T("Non puoi dibattere di qualcosa che non conosci gia'.",
+                            "You cannot debate something you don't already know.")
         if skills.get("debating", 0) <= 0:
-            return False, "Non conosci ancora l'arte del Dibattito."
+            return False, T("Non conosci ancora l'arte del Dibattito.", "You don't know the art of Debating yet.")
         if skills[skill_id] >= CAP_DEBATE:
-            return False, f"Il dibattito non ti porta oltre il {CAP_DEBATE}%."
+            return False, T("Il dibattito non ti porta oltre il {cap}%.",
+                            "Debating won't take you beyond {cap}%.").format(cap=CAP_DEBATE)
         if (self.db.move or 0) < self.COSTO_MOVIMENTO_DEBATE:
-            return False, "Sei troppo stanco per dibattere: ti manca il movimento."
+            return False, T("Sei troppo stanco per dibattere: ti manca il movimento.",
+                            "You are too tired to debate: you lack the movement.")
 
         self.db.move -= self.COSTO_MOVIMENTO_DEBATE
 
@@ -517,17 +613,22 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         if not vinco:
             if (self.db.xp or 0) > 0:
                 self.db.xp = max(0, self.db.xp - 5)
-            return False, (
-                f"{avversario.key} controbatte le tue argomentazioni su "
-                f"{nome_skill(skill_id)}: perdi il dibattito (e un po' di esperienza)."
-            )
+            return False, T(
+                "{nome} controbatte le tue argomentazioni su "
+                "{skill}: perdi il dibattito (e un po' di esperienza).",
+                "{nome} rebuts your arguments on "
+                "{skill}: you lose the debate (and a little experience).",
+            ).format(nome=N(avversario), skill=nome_skill(skill_id))
 
         guadagno = 1 if random.randint(1, 100) > rating_mio else random.randint(1, 3)
         skills[skill_id] = min(CAP_DEBATE, skills[skill_id] + guadagno)
         self.db.skills = skills
-        for messaggio in guadagna_xp(self, 10):
+        from world.esperienza import applica_moltiplicatore
+        for messaggio in guadagna_xp(self, applica_moltiplicatore(10)):
             self.msg(messaggio)
-        return True, f"Convinci {avversario.key} su {nome_skill(skill_id)}: ora al {skills[skill_id]}%."
+        return True, T("Convinci {nome} su {skill}: ora al {valore}%.",
+                       "You win {nome} over on {skill}: now at {valore}%.").format(
+            nome=N(avversario), skill=nome_skill(skill_id), valore=skills[skill_id])
 
     def scheda(self):
         """Rappresentazione testuale minimale della scheda personaggio (SCORE)."""
@@ -537,51 +638,67 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
 
         righe = [f"|w{self.key}|n"]
         if self.db.race:
-            righe.append(f"Razza: {nome_razza(self.db.race)}")
+            righe.append(T("Razza: {razza}", "Race: {razza}").format(razza=nome_razza(self.db.race)))
         if self.db.active_profession:
             if self.db.active_profession in PROFESSIONI_AVANZATE:
                 nome_prof = nome_professione_avanzata(self.db.active_profession)
             else:
                 nome_prof = nome_professione(self.db.active_profession)
-            righe.append(
-                f"Professione: {nome_prof} "
-                f"(livello {self.livello_professione(self.db.active_profession)})"
-            )
-        righe.append(f"Livello personaggio: {self.livello_personaggio()}")
+            righe.append(T(
+                "Professione: {prof} "
+                "(livello {livello})",
+                "Profession: {prof} "
+                "(level {livello})",
+            ).format(prof=nome_prof, livello=self.livello_professione(self.db.active_profession)))
+        righe.append(T("Livello personaggio: {livello}", "Character level: {livello}").format(
+            livello=self.livello_personaggio()))
         righe.append(
-            "STR {str} INT {int} WIS {wis} DEX {dex} CON {con} FOR.{luck} CAR.{cha}".format(
+            T("STR {str} INT {int} WIS {wis} DEX {dex} CON {con} FOR.{luck} CAR.{cha}",
+              "STR {str} INT {int} WIS {wis} DEX {dex} CON {con} LUCK {luck} CHA {cha}").format(
                 **{a: self.valore_attributo(a) for a in ATTRIBUTI_BASE}
             )
         )
-        righe.append(f"HP {self.db.hp}/{self.db.hp_max}  Mana {self.db.mana}/{self.db.mana_max}  "
-                      f"Movimento {self.db.move}/{self.db.move_max}")
+        righe.append(T("HP {hp}/{hp_max}  Mana {mana}/{mana_max}  "
+                       "Movimento {move}/{move_max}",
+                       "HP {hp}/{hp_max}  Mana {mana}/{mana_max}  "
+                       "Movement {move}/{move_max}").format(
+            hp=self.db.hp, hp_max=self.db.hp_max, mana=self.db.mana, mana_max=self.db.mana_max,
+            move=self.db.move, move_max=self.db.move_max))
         # Fase K, ventiduesima tornata: HITR/DAMR (helps/hitroll.txt) -
         # i bonus temporanei esistevano gia' (usati davvero dalle formule
         # in typeclasses/living.py) ma non comparivano mai su SCORE.
-        righe.append(f"HITR {self.db.bonus_colpire or 0:+d}  DAMR {self.db.bonus_danno_temp or 0:+d}")
+        righe.append(f"HITR {self.db.bonus_colpire or 0:+d}  DAMR {self.db.bonus_danno_temp or 0:+d}")  # non tradurre (uguale in inglese)
         # Fase K, ventisettesima tornata: helps/money.txt - la scheda
         # mostra solo la valuta di DEFAULT della zona attuale, non
         # sempre l'Oro (MONEY/WORTH mostra il totale di tutte e 5).
         from world.valute import valuta_locale, saldo, NOMI_VALUTE
         valuta_qui = valuta_locale(self.location)
-        righe.append(f"Sanity {self.db.sanity}/{self.db.sanity_max}  Fama {self.db.fame}  "
-                      f"{NOMI_VALUTE[valuta_qui]} {saldo(self, valuta_qui)}")
+        righe.append(T("Sanity {sanity}/{sanity_max}  Fama {fama}  "
+                       "{valuta} {saldo}",
+                       "Sanity {sanity}/{sanity_max}  Fame {fama}  "
+                       "{valuta} {saldo}").format(
+            sanity=self.db.sanity, sanity_max=self.db.sanity_max, fama=self.db.fame,
+            valuta=NOMI_VALUTE[valuta_qui], saldo=saldo(self, valuta_qui)))
         # Fase K, ventiseiesima tornata: campi COUNT/MSTATUS confermati
         # dalla fonte (helps/bounty.txt) - mancavano del tutto dalla
         # scheda, nonostante mission_prossima_disponibile/db.missione
         # esistessero gia'.
         from world.pk import tempo_missione, stato_missione
-        righe.append(f"COUNT {tempo_missione(self)}  MSTATUS {stato_missione(self)}")
+        righe.append(f"COUNT {tempo_missione(self)}  MSTATUS {stato_missione(self)}")  # non tradurre (uguale in inglese)
         # Fase K, ventisettesima tornata: helps/sacrifice.txt - "The deity
         # you are currently worshiping is displayed on your Score Sheet,
         # along with your current piety."
         if self.db.divinita:
             from world.worship import nome_divinita
-            righe.append(f"Divinita': {nome_divinita(self.db.divinita)}  Pieta': {self.db.pieta or 0}")
+            righe.append(T("Divinita': {dio}  Pieta': {pieta}", "God: {dio}  Piety: {pieta}").format(
+                dio=nome_divinita(self.db.divinita), pieta=self.db.pieta or 0))
         from world.sopravvivenza import stato_bisogno
         appetito = stato_bisogno(self.db.appetito or 0)
         sete = stato_bisogno(self.db.sete or 0)
-        if appetito != "nessuno" or sete != "nessuno":
-            righe.append(f"Fame: {appetito}  Sete: {sete}")
-        righe.append(f"Practices {self.db.practices}  Trains {self.db.trains}")
-        return "\n".join(righe)
+        # rendi(..., "it"): il confronto e' con la chiave italiana, anche se
+        # stato_bisogno restituisce un testo bilingue creato in inglese
+        if rendi(appetito, "it") != "nessuno" or rendi(sete, "it") != "nessuno":
+            righe.append(T("Fame: {appetito}  Sete: {sete}", "Hunger: {appetito}  Thirst: {sete}").format(
+                appetito=appetito, sete=sete))
+        righe.append(f"Practices {self.db.practices}  Trains {self.db.trains}")  # non tradurre (uguale in inglese)
+        return unisci("\n", righe)

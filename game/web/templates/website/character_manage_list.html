@@ -1,0 +1,41 @@
+{% extends "website/base.html" %}
+{% comment %}
+Copia bilingue di evennia/web/templates/website/character_manage_list.html.
+La descrizione del personaggio e' quella scritta dal giocatore (non si
+traduce). L'immagine segnaposto di Evennia (placehold.jp, in chiaro) e'
+tolta: in una pagina HTTPS il browser la bloccava comunque.
+{% endcomment %}
+
+{% block titleblock %}
+{% T "Gestisci Personaggi" "Manage Characters" %}
+{% endblock %}
+
+{% block content %}
+
+{% load addclass %}
+<div class="row">
+  <div class="col">
+    <div class="card">
+      <div class="card-body">
+        <h1 class="card-title">{% T "Gestisci Personaggi" "Manage Characters" %}</h1>
+        <hr />
+
+          {% for object in object_list %}
+          <div class="media mb-4">
+            <div class="media-body">
+              <p class="float-right ml-2">{{ object.db_date_created }}
+              <br /><a href="{{ object.web_get_delete_url }}">{% T "Elimina" "Delete" %}</a>
+              <br /><a href="{{ object.web_get_update_url }}">{% T "Modifica" "Edit" %}</a></p>
+              <h5 class="mt-0"><a href="{{ object.web_get_detail_url }}">{{ object }}</a> {% if object.subtitle %}<small class="text-muted" style="white-space:nowrap;">{{ object.subtitle }}</small>{% endif %}</h5>
+              <p>{{ object.db.desc }}</p>
+            </div>
+          </div>
+          {% empty %}
+          <p>{% T "Non hai ancora personaggi." "You have no characters yet." %}</p>
+          {% endfor %}
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

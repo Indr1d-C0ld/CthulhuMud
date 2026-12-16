@@ -40,6 +40,8 @@ server/conf/lockfuncs.py:e_remortato), il beneficio concreto gia' pronto.
 
 import random
 
+from world.lingua import T
+
 LIVELLO_PRIMO_REMORT = 201
 LIVELLO_REMORT_SUCCESSIVO = 300
 LIVELLO_DOPO_REMORT = 3
@@ -54,26 +56,37 @@ def puo_remortare(personaggio):
 
 
 def remort(personaggio):
-    """Esegue il remort. Ritorna (ok: bool, messaggio: str)."""
+    """Esegue il remort. Ritorna (ok: bool, messaggio: str bilingue, T)."""
     if personaggio.db.yithian_originale:
-        return False, (
-            f"{personaggio.key} sta attualmente possedendo un altro corpo (MINDTRANSFER): "
-            "va fatto tornare al proprio corpo prima di poter remortare."
-        )
+        return False, T(
+            "{nome} sta attualmente possedendo un altro corpo (MINDTRANSFER): "
+            "va fatto tornare al proprio corpo prima di poter remortare.",
+            "{nome} is currently possessing another body (MINDTRANSFER): "
+            "they must return to their own body before they can remort.",
+        ).format(nome=personaggio.key)
     if not puo_remortare(personaggio):
         volte = personaggio.db.remort_count or 0
         soglia = LIVELLO_PRIMO_REMORT if volte == 0 else LIVELLO_REMORT_SUCCESSIVO
-        return False, f"{personaggio.key} non ha ancora raggiunto il livello richiesto ({soglia})."
+        return False, T("{nome} non ha ancora raggiunto il livello richiesto ({soglia}).",
+                         "{nome} has not yet reached the required level ({soglia}).").format(
+            nome=personaggio.key, soglia=soglia)
 
     avviso_fame = ""
     if (personaggio.db.appetito or 0) > 0 or (personaggio.db.sete or 0) > 0:
-        avviso_fame = " (nota: il personaggio soffriva fame/sete al momento del remort - la fonte dice che non dovrebbe avere effetti negativi, ma tienilo d'occhio)"
+        avviso_fame = T(
+            " (nota: il personaggio soffriva fame/sete al momento del remort - la fonte dice che non dovrebbe avere effetti negativi, ma tienilo d'occhio)",
+            " (note: the character was hungry/thirsty at the time of the remort - the source says this should have no negative effects, but keep an eye on it)",
+        )
 
     prof_attiva = personaggio.db.active_profession
     professions = personaggio.db.professions or {}
     for prof_id in list(professions):
         professions[prof_id] = LIVELLO_DOPO_REMORT if prof_id == prof_attiva else 0
     personaggio.db.professions = professions
+    # Il remort dimezza le riserve e riparte da capo: i livelli che si
+    # riguadagnano da qui danno di nuovo i loro bonus (vedi
+    # world/esperienza.py:sale_di_livello, livelli_premiati).
+    personaggio.db.livelli_premiati = dict(professions)
     personaggio.db.xp = 0
 
     personaggio.db.hp_max = max(1, (personaggio.db.hp_max or 2) // 2)
@@ -94,11 +107,20 @@ def remort(personaggio):
 
     personaggio.db.remortato = True
     personaggio.db.remort_count = (personaggio.db.remort_count or 0) + 1
+    try:  # regia: registro degli eventi (non deve mai rompere il gioco)
+        from world.regia import eventi; eventi.remort(personaggio)
+    except Exception:
+        pass
 
-    messaggio = (
-        f"{personaggio.key} ha remortato (remort n.{personaggio.db.remort_count}): "
-        f"tornato/a al livello {LIVELLO_DOPO_REMORT}, HP/mana/movimento dimezzati, "
-        f"{len(perse)} skill lievemente intaccate su {len(skills)}. "
-        f"Oro, equipaggiamento e clan restano invariati.{avviso_fame}"
-    )
+    messaggio = T(
+        "{nome} ha remortato (remort n.{volte}): "
+        "tornato/a al livello {livello}, HP/mana/movimento dimezzati, "
+        "{perse} skill lievemente intaccate su {totale}. "
+        "Oro, equipaggiamento e clan restano invariati.{avviso}",
+        "{nome} has remorted (remort no. {volte}): "
+        "back to level {livello}, HP/mana/movement halved, "
+        "{perse} skills slightly worn out of {totale}. "
+        "Gold, equipment and clan are unchanged.{avviso}",
+    ).format(nome=personaggio.key, volte=personaggio.db.remort_count, livello=LIVELLO_DOPO_REMORT,
+             perse=len(perse), totale=len(skills), avviso=avviso_fame)
     return True, messaggio

@@ -22,6 +22,7 @@ COSA fa ogni comando, non sul nome esatto del suo gradino.
 """
 
 from world.esperienza import sale_di_livello, skill_al_livello
+from world.lingua import N, T, unisci
 
 ATTRIBUTI_CURA = ("cieco", "avvelenato", "malato")  # "poison, plague, and blindness" (helps/restore.txt)
 
@@ -86,13 +87,15 @@ def avanza_personaggio(personaggio, nuovo_livello):
 
     Ritorna (ok: bool, messaggio: str)."""
     if not personaggio.db.active_profession:
-        return False, f"{personaggio.key} non ha una professione attiva."
+        return False, T("{nome} non ha una professione attiva.", "{nome} has no active profession.").format(
+            nome=N(personaggio))
     prof_id = personaggio.db.active_profession
     professions = personaggio.db.professions or {}
     livello_attuale = professions.get(prof_id, 0)
 
     if nuovo_livello == livello_attuale:
-        return False, f"{personaggio.key} e' gia' al livello {nuovo_livello}."
+        return False, T("{nome} e' gia' al livello {livello}.", "{nome} is already level {livello}.").format(
+            nome=N(personaggio), livello=nuovo_livello)
 
     if nuovo_livello > livello_attuale:
         messaggi = []
@@ -101,8 +104,10 @@ def avanza_personaggio(personaggio, nuovo_livello):
             professions = personaggio.db.professions or {}
         personaggio.db.xp = 0
         return True, (
-            f"{personaggio.key} avanzato dal livello {livello_attuale} al {nuovo_livello}.\n"
-            + "\n".join(messaggi)
+            T("{nome} avanzato dal livello {prima} al {dopo}.\n",
+              "{nome} advanced from level {prima} to {dopo}.\n").format(
+                nome=N(personaggio), prima=livello_attuale, dopo=nuovo_livello)
+            + unisci("\n", messaggi)
         )
 
     skills = personaggio.db.skills or {}
@@ -114,8 +119,11 @@ def avanza_personaggio(personaggio, nuovo_livello):
     professions[prof_id] = nuovo_livello
     personaggio.db.professions = professions
     personaggio.db.xp = 0
-    return True, (
-        f"{personaggio.key} riportato dal livello {livello_attuale} al {nuovo_livello} "
-        f"(nota: HP/mana/movimento/practice/train massimi NON vengono ridotti automaticamente - "
-        f"nessuna fonte descrive come farlo con precisione; regolali a mano se necessario)."
-    )
+    return True, T(
+        "{nome} riportato dal livello {prima} al {dopo} "
+        "(nota: HP/mana/movimento/practice/train massimi NON vengono ridotti automaticamente - "
+        "nessuna fonte descrive come farlo con precisione; regolali a mano se necessario).",
+        "{nome} brought back from level {prima} to {dopo} "
+        "(note: maximum HP/mana/movement/practice/train are NOT reduced automatically - "
+        "no source describes how to do it precisely; adjust them by hand if needed).",
+    ).format(nome=N(personaggio), prima=livello_attuale, dopo=nuovo_livello)

@@ -11,9 +11,9 @@ Comandi di `commands/cthulhu_admin.py`, tradotti dal set amministrativo standard
 | Comando | Sintassi | Permesso | Cosa fa |
 |---|---|---|---|
 | `boot` | `boot[/switch] <account> [: motivo]` | Admin | Espelle un account dal server disconnettendo tutte le sue sessioni attive. Switch `quiet` (non avvisa l'utente) e `sid` (bersaglio per id di sessione invece che per nome). Registra l'azione nel log di sicurezza. |
-| `ban` | `ban [<nome o ip> [: motivo]]` (alias `bans`) | Developer | Impedisce il login a un account per nome, oppure blocca un indirizzo IP o un'intera sottorete (con wildcard `*`). Senza argomenti mostra l'elenco numerato dei ban attivi. Chiede conferma prima di applicare il ban. |
+| `ban` | `ban [<nome o ip> [: motivo]]` (alias `bans`) | Developer | Impedisce il login a un account per nome, oppure blocca un indirizzo: IPv4 (anche un'intera sottorete con il carattere jolly `*`), una rete in notazione CIDR (`203.0.113.0/24`) o un IPv6. Vale per il telnet, il client web e il sito, e chiude subito le sessioni connesse che ci ricadono. Il superutente e gli indirizzi locali non si bandiscono. Senza argomenti mostra l'elenco numerato dei ban attivi. Chiede conferma prima di applicare il ban. |
 | `unban` | `unban <idban>` | Developer | Rimuove un ban precedentemente impostato, individuato tramite l'id numerico mostrato da `ban`. Chiede conferma. |
-| `userpassword` | `userpassword <account> = <nuova password>` | Admin | Reimposta la password di un account, con la validazione standard della password Django/Evennia. |
+| `userpassword` | `userpassword <account> = <nuova password>` | Admin | Reimposta la password di un account, con la validazione standard della password Django/Evennia. Solo per account di grado inferiore al proprio (il superutente supera tutti); la password nuova non viene ripetuta. Vale anche fuori dal personaggio. |
 | `perm` | `perm[/switch] <oggetto o *account> [= <permesso>[,<permesso>...]]` (alias `setperm`) | Developer | Assegna o rimuove (`/del`) singole stringhe di permesso su un oggetto o, con `*nome`/`/account`, su un account. Senza lato destro, elenca i permessi già presenti. Non permette di assegnare un permesso superiore al proprio. |
 | `wall` | `wall <messaggio>` | Admin | Manda un annuncio a tutte le sessioni connesse al server, incluse quelle non ancora autenticate. |
 
@@ -24,7 +24,7 @@ Comandi ancora in `cthulhu_admin.py`, ma con soglia di permesso più bassa perch
 | Comando | Sintassi | Permesso | Cosa fa |
 |---|---|---|---|
 | `emit` | `emit[/switch] [<obj>, <obj>, ... =] <messaggio>` (alias `pemit`, `remit`) | Builder | Emette un messaggio arbitrario verso una o più stanze/account, o verso i propri dintorni se non viene indicato un bersaglio. Switch `contents` per inviarlo anche al contenuto degli oggetti bersaglio; `remit` e `pemit` sono forme già ristrette rispettivamente a stanze e ad account. |
-| `force` | `force <oggetto>=<stringa di comando>` | Builder | Costringe un oggetto (tipicamente un NPC) a eseguire un comando come se lo avesse digitato lui stesso — utile per far agire un mostro o un NPC a scopo di test o di scena, senza dover scrivere logica dedicata. |
+| `force` | `force <personaggio>=<stringa di comando>` | Builder | Costringe un personaggio o un PNG a eseguire un comando come se lo avesse digitato lui stesso — utile per far agire un mostro o un NPC a scopo di test o di scena, senza dover scrivere logica dedicata. Solo su chi ha un grado inferiore al proprio (o nessun permesso): il comando forzato gira con i permessi del bersaglio. Ogni FORCE finisce nel registro di sicurezza e negli eventi della regia. Stanze, uscite e oggetti non si possono forzare (non hanno comandi). |
 
 ## Costruzione del mondo: stanze e uscite
 
@@ -43,6 +43,28 @@ Nucleo essenziale di `commands/cthulhu_building.py`. La fonte (`evennia/commands
 | `@name` (`@rename`) | `name <obj> = <nuovonome>;alias1;alias2` | Builder | Rinomina un oggetto e/o gli assegna alias. Con `*nomeaccount` rinomina invece un account. |
 | `@open` | `open <uscita>[;alias][:typeclass][,<uscita_ritorno>] = <destinazione>` | Builder | Apre una nuova uscita dalla stanza attuale verso la destinazione indicata, con uscita di ritorno opzionale. |
 
+### Nomi e descrizioni in inglese
+
+Ogni stanza, uscita e oggetto del mondo ha, accanto al nome e alla descrizione italiani, un nome e una descrizione inglesi in attributi gemelli: `nome_en` e `desc_en` (in generale `db.<attributo>_en` per ogni attributo testuale che ha una versione inglese). Chi gioca in inglese vede quelli; se manca l'attributo inglese, vede il testo italiano. Il nome inglese funziona anche da **alias**: chi gioca in inglese scrive `get sword` e trova la "spada".
+
+I costruttori del mondo se ne occupano da soli: `costruiscimondo` dà nome e descrizione inglesi non solo a ciò che crea ma anche a tutto ciò che trova già al suo posto, quindi un mondo in esercizio si allinea rilanciando il comando. Le uscite che sono direzioni (`nord`, `su`, `fuori`...) prendono nome e alias inglesi da sole quando nascono.
+
+Per ciò che si costruisce a mano:
+
+- **il nome inglese fra parentesi quadre**, subito dopo quello italiano, in `create`, `dig` (stanza e uscite), `open` (uscite), `tunnel` (stanza) e `name`:
+
+  ```
+  dig cucina[kitchen];cuc = nord, dispensa[pantry];disp
+  open navata[nave];nav, sagrestia[sacristy] = #123
+  create spada[sword];lama
+  name lanterna = lanterna rotta[broken lantern];rotta
+  ```
+
+- **l'opzione `/en`** per ciò che esiste già: `desc/en [<obj> =] <descrizione inglese>` scrive `desc_en` (senza testo la toglie); `desc/edit/en <obj>` apre l'editor su `desc_en`; `name/en <obj> = <nome inglese>[;alias;alias]` imposta `nome_en` e gli alias inglesi;
+- **`@set`** per ogni altro attributo testuale, che ha il suo gemello `_en`.
+
+Come per i nomi italiani, il nome o l'alias inglese di un'uscita non deve mai coincidere con un comando (`look`, `get`, `north`...): un'uscita vince sempre su un comando (vedi più sotto).
+
 ## Costruzione del mondo: attributi, typeclass e prototipi
 
 Comandi più avanzati, da `commands/cthulhu_building_advanced.py`.
@@ -57,7 +79,7 @@ Comandi più avanzati, da `commands/cthulhu_building_advanced.py`.
 | `@typeclass` (`@type`, `@parent`, `@swap`, `@update`, `@typeclasses`) | `typeclass[/switch] <oggetto> [= percorso.typeclass]` | Builder | Mostra o cambia la typeclass di un oggetto. `/update` riesegue solo la creazione iniziale; `/reset` ripulisce tutti gli attributi rendendolo di fatto nuovo; `/prototype` lo sovrascrive con un prototipo salvato; `/list` elenca le typeclass disponibili. |
 | `@wipe` | `wipe <oggetto>[/<attr>[/<attr>...]]` | Builder | Elimina tutti gli attributi di un oggetto, o solo quelli indicati. |
 | `@lock` (`@locks`) | `lock <oggetto o *account> [= <stringa_di_lock>]` | Builder | Imposta o mostra le stringhe di lock (i permessi di accesso, es. `get: id(25) or perm(Admin)`) di un oggetto o account. Più tipi di accesso si separano con `;`. `/del` rimuove un tipo di accesso. |
-| `@spawn` (`@olc`) | `spawn[/switch] <chiave_prototipo>` oppure `spawn <dizionario_prototipo>` | Builder | Genera oggetti da un prototipo salvato o definito inline. Include un intero sotto-set di switch per cercare (`/search`), elencare (`/list`), ispezionare (`/show`), salvare (`/save`), aggiornare oggetti già generati (`/update`) o aprire un editor a menu (`/edit`, alias `olc`). |
+| `@spawn` (`@olc`) | `spawn[/switch] <chiave_prototipo>` oppure `spawn <dizionario_prototipo>` | Builder | Genera oggetti da un prototipo salvato o definito inline. Include un intero sotto-set di switch per cercare (`/search`), elencare (`/list`), ispezionare (`/show`), salvare (`/save`), aggiornare oggetti già generati (`/update`) o aprire un editor a menu (`/edit`, alias `olc`). Le chiavi `exec`, `permissions` e `locks` (anche ereditate da un prototipo genitore) e il menu OLC sono riservati ai Developer. |
 
 ## Debug e sviluppo
 
@@ -81,8 +103,8 @@ Comandi specifici di CthulhuMUD (non del toolkit generico Evennia), da `commands
 | `holylight` | `holylight` | Builder | Alterna una comodità da staff: mentre attivo, nessuna oscurità né invisibilità nasconde più nulla a chi la usa. |
 | `restore` | `restore` \| `restore room` \| `restore <personaggio>` \| `restore all` | Admin (`all` richiede Developer) | Ripristina HP/mana/movimento al massimo e cura veleno, peste e cecità. Senza argomenti (o con `room`) agisce su tutti i presenti nella stanza; con un bersaglio, solo su di lui; `all` su ogni personaggio attualmente connesso. Nella fonte (`helps/restore.txt`) era riservato ai soli Immortali di 300° livello: qui riservato al permesso più alto per la stessa cautela. |
 | `advance` | `advance <personaggio> <livello>` | Developer | Alza o abbassa il livello di un personaggio, assegnando (o ritirando) i guadagni di train/practice/HP/mana/movimento/skill normalmente ottenuti salendo di livello. |
-| `slay` | `slay <personaggio>` | Admin | Uccide un bersaglio all'istante: nessun tiro, classe armatura o magia difensiva può salvarlo. Non utilizzabile su se stessi. |
-| `freeze` | `freeze <personaggio>` | Admin | Alterna il blocco dei comandi in ingresso di un personaggio: chi è congelato continua a vedere ciò che accade intorno a sé ma non può più agire, finché non viene scongelato richiamando di nuovo il comando. |
+| `slay` | `slay <personaggio>` | Admin | Uccide un bersaglio all'istante: nessun tiro, classe armatura o magia difensiva può salvarlo. Vale solo per personaggi e PNG (non per stanze, uscite e oggetti), non su se stessi. |
+| `freeze` | `freeze <personaggio>` | Admin | Alterna il blocco dei comandi in ingresso di un personaggio: chi è congelato continua a vedere ciò che accade intorno a sé ma non può più agire, finché non viene scongelato richiamando di nuovo il comando. Il blocco vale anche fuori dal personaggio (PAGE, canali, entrare con un altro personaggio) e per il corpo di uno Yithiano che possiede un PNG; resta permesso solo `QUIT`. Vale solo per personaggi e PNG, e non su se stessi (ci si chiuderebbe fuori da soli). |
 | `peace` | `peace` | Builder | Ferma immediatamente tutti i combattimenti in corso nella stanza attuale. |
 | `wizinvis` | `wizinvis` | Builder | Alterna l'invisibilità totale verso i mortali, ovunque nel gioco (disattiva `cloak` se era attivo). |
 | `cloak` | `cloak` | Builder | Alterna l'invisibilità verso chi non condivide la stessa stanza (disattiva `wizinvis` se era attivo). |
@@ -90,8 +112,8 @@ Comandi specifici di CthulhuMUD (non del toolkit generico Evennia), da `commands
 | `newlock` | `newlock` | Admin | Alterna il blocco della creazione di nuovi personaggi. |
 | `switch` | `switch <npc>` | Admin | Prende temporaneamente il controllo diretto di un NPC (mai di un personaggio giocante, per esplicita scelta della fonte). `return` per tornare al proprio personaggio. Il lock di puppet viene ristretto al solo account chiamante, cosí da non lasciare l'NPC "aperto" ad altri per errore — lo stesso schema usato per MINDTRANSFER (`commands/cthulhu_yithian.py`). |
 | `incarnate` | `incarnate` | Admin | Alterna uno stato di roleplay: disattiva `wizinvis`/`cloak` e ne segnala l'ingresso in gioco "da mortale". Semplificazione dichiarata rispetto alla fonte: qui non esiste un'invulnerabilità automatica per lo staff da rimuovere, quindi il comando non toglie protezioni che non esistono. |
-| `goto` | `goto <stanza o personaggio>` | Builder | Teletrasporto istantaneo, con messaggi di arrivo/partenza personalizzabili tramite `bamfin`/`bamfout` se impostati. |
-| `bamfin` / `bamfout` | `bamfin [<testo>]` / `bamfout [<testo>]` | Builder | Impostano il messaggio personalizzato di arrivo/partenza mostrato dagli altri quando si usa `goto`. Senza argomenti ripristinano il messaggio di default. |
+| `goto` | `goto <stanza o personaggio>` | Builder | Teletrasporto istantaneo nella stanza indicata, o in quella dove si trova il personaggio o l'oggetto indicato, con messaggi di arrivo/partenza personalizzabili tramite `bamfin`/`bamfout` se impostati. I messaggi li vede solo chi può vedere lo staff: in `wizinvis` nessun mortale si accorge di nulla. |
+| `bamfin` / `bamfout` | `bamfin [<testo>]` / `bamfout [<testo>]` | Builder | Impostano il messaggio personalizzato di arrivo/partenza mostrato dagli altri quando si usa `goto`. Senza argomenti ripristinano il messaggio di default. Il testo si mostra così com'è (anche con le graffe). |
 | `permapk` | `permapk` | Developer | Attiva/disattiva la modalità permadeath in tutto il gioco: con questa attiva, la morte di un **giocatore** ne cancella per sempre il personaggio dal database. Riservato nella fonte ad autorità di livello Implementor; da maneggiare con estrema cautela. |
 
 ## Gestione PK: taglie, missioni e toggle automatici
@@ -102,7 +124,7 @@ Vale però la pena segnalare allo staff i toggle personali **AUTO\*** — anch'e
 
 | Comando | Sintassi | Cosa fa |
 |---|---|---|
-| `autogold` | `autogold` | Alterna il prelievo automatico dell'oro dalle proprie uccisioni. Semplificazione dichiarata (`helps/autokill.txt`): questo porting non fa mai cadere oro dall'uccisione di un mostro (l'oro arriva solo da taglie/missioni), quindi il toggle è tracciato ma per ora non ha effetto pratico — pronto per quando (e se) un sistema di bottino in oro verrà costruito. |
+| `autogold` | `autogold` | Alterna il prelievo automatico dell'oro dalle proprie uccisioni (`helps/autokill.txt`): attivo, l'oro dei mostri uccisi va subito nella borsa; disattivo, resta nel cadavere come monete da raccogliere (vedi il capitolo 5). |
 | `autoloot` | `autoloot` | Alterna il prelievo automatico dell'equipaggiamento dalle proprie uccisioni. Stessa semplificazione dichiarata: gli NPC non mettono ancora il proprio equipaggiamento nel cadavere alla morte. |
 | `autokill` | `autokill` | Alterna se tentare di uccidere invece di stordire i nemici in combattimento. Semplificazione dichiarata: questo porting non ha mai avuto una risoluzione "stordisci senza uccidere" — 0 HP resta sempre morte reale, a prescindere dal toggle. |
 | `noloot` | `noloot` | Alterna se il proprio cadavere può essere saccheggiato anche dal proprio gruppo (di default è già protetto da chiunque altro, per `helps/death.txt`). |
@@ -180,8 +202,9 @@ l'ordine di quelle chiamate esisterebbe solo nella memoria di chi le ha
 fatte. Il comando `costruiscimondo` mette quell'ordine per iscritto, in
 forma eseguibile:
 
-- `costruiscimondo` esegue tutte le fasi di costruzione e popolamento;
-- `costruiscimondo/elenco` mostra le fasi senza eseguirle.
+- `costruiscimondo` esegue tutte le fasi di costruzione e popolamento (il gioco resta fermo per qualche decina di secondi; una seconda costruzione chiesta nel frattempo, dal gioco o dalla regia, viene rifiutata);
+- `costruiscimondo/elenco` mostra le fasi senza eseguirle;
+- `costruiscimondo/verifica` controlla la coerenza del mondo senza cambiare nulla: stanze senza descrizione o senza inglese, uscite senza destinazione o senza ritorno, PNG senza stanza o con punti ferita e livello non validi, voci di negozio incomplete o con prezzi non validi.
 
 Il comando è **idempotente**: su un mondo già costruito non crea nulla.
 Questo lo rende anche uno strumento di verifica, perché qualunque
@@ -191,7 +214,7 @@ comparire un sergente di polizia che nel Commissariato non c'era mai
 stato.
 
 Il mondo è stato ricostruito per intero a partire da un database vuoto,
-ottenendo **240 stanze e 488 uscite identiche** a quelle del mondo in
+ottenendo **240 stanze e 492 uscite identiche** a quelle del mondo in
 esercizio, senza un solo errore. Le poche differenze residue sono scorie
 di gioco e di collaudo (oggetti di prova, equipaggiamento generato
 durante i test, un mostro che aveva vagato fuori dalla propria stanza),
@@ -293,7 +316,8 @@ sembrare difetti a chi rileggera' il codice:
 ## Lo strato italiano dei comandi, e il rischio che nasconde
 
 I nomi italiani dei comandi stanno in due tabelle:
-`world/comandi_italiano.py` (127 alias per 163 comandi di gioco) e
+`world/comandi_italiano.py` (un nome italiano per ogni comando che non
+ne aveva già uno) e
 `world/socials_italiano.py` (204, uno per social). Gli alias vengono
 applicati a fine `at_cmdset_creation()`, quando tutti i comandi sono già
 stati aggiunti.
@@ -340,9 +364,17 @@ giusto per l'outputfunc.
 
 Le uscite vengono mandate **divise in due campi**, `exits` per quelle
 cardinali e `specials` per quelle con nome proprio, perché nel nostro
-mondo il 54% è del secondo tipo e un client non ha modo di distinguerle
-da solo. Il pacchetto Mudlet in `client/mudlet/` dispone le prime sulla
-griglia e tratta le seconde come collegamenti speciali.
+mondo circa un terzo (174 su 492) è del secondo tipo e un client non ha
+modo di distinguerle da solo. Contano come cardinali anche `dentro` e
+`fuori` (`DIREZIONI_CARDINALI` in `world/gmcp.py`). Il pacchetto Mudlet in
+`client/mudlet/` dispone le prime sulla griglia e tratta le seconde come
+collegamenti speciali.
+
+`Room.Info` porta anche `lingua` (`it` o `en`), la lingua della sessione
+che lo riceve: il pacchetto Mudlet la usa per i propri messaggi. L'area
+(`area`) viene dai tag di zona della stanza, con la priorità data
+dall'ordine di `AREE` in `world/gmcp.py`: una via di Arkham, che ha sia il
+tag delle vie sia quello dei luoghi, va in «Arkham - Vie».
 
 ## Audit totale: eseguire tutto, non solo leggerlo
 
@@ -524,3 +556,28 @@ Il collaudo ha trovato un caso che solo l'esecuzione poteva mostrare:
 Con il danno annullato ma il contrattacco ancora attivo, un Terremoto
 faceva entrare il mercante in combattimento contro il giocatore. Da qui la
 regola che un intoccabile non ingaggia mai nessuno.
+
+## La regia: il pannello di amministrazione
+
+Dal 14 dicembre 2026 CthulhuMud ha un pannello di amministrazione web, la **regia**, all'indirizzo `/cthulhumud-admin/` dello stesso server, riservato all'admin con un login suo (distinto dagli account del gioco). C'è anche un'app Android, *Regia CthulhuMUD*, che parla con lo stesso pannello.
+
+| Sezione | Cosa fa |
+|---|---|
+| Panoramica | stato del gioco; avvio, reload, riavvio e spegnimento con un avviso ai giocatori nelle due lingue e un'attesa a scelta; connessi con la loro lingua; risorse; il battito degli script globali, con «riarma» |
+| Giocatori | sessioni, account e personaggi con la scheda completa; messaggi in due lingue, teletrasporto, ristoro, congelamento, espulsione, ban, permessi, password, lingua |
+| Mappa | tutte le stanze, area per area, con i giocatori dal vivo, mostri e PNG; un tocco su una stanza mostra descrizione e uscite e permette di teletrasportarci un giocatore |
+| Statistiche | account, personaggi per razza, professione, livello e lingua, economia, classifiche, eventi della settimana |
+| Telemetria | connessi, CPU e memoria di server e portal, carico della macchina: due ore, un giorno, una settimana, un mese |
+| Console | log dal vivo; i comandi di staff con la loro risposta (rifiutati quelli che eseguono codice, fermano o ricaricano il gioco, o li fanno eseguire ad altri come `force`: per spegnere e ricaricare ci sono i pulsanti) |
+| Moderazione | canali con la loro storia, silenzia e riabilita, annunci; ban di account e indirizzi |
+| Regolazioni | quaranta costanti del gioco (esperienza, mostri, PK, magia, sanità, economia, remort, chat prima del login) che valgono subito, senza riavviare |
+| Mondo, Eventi | script globali e `costruiscimondo`; il registro degli eventi del gioco (accessi, morti, livelli, uccisioni, PK), delle azioni della regia e dei comandi di staff dati nel gioco (BAN, BOOT, PERM, FORCE, SLAY, FREEZE…), con il filtro per tipo |
+
+Come funziona: il pannello è un servizio a parte, e parla con il gioco attraverso un'API interna che gira dentro il processo Server di Evennia e risponde solo dalla macchina stessa, protetta da un token. Le regolazioni si salvano nel database del gioco e sopravvivono ai riavvii. Il pannello rifiuta i comandi che eseguono codice sul server (`py` e simili) e quelli che aprono menu o editor.
+
+Il gioco acceso dal pannello («Avvia», «Riavvia») gira in un'unità systemd tutta sua, `cthulhumud-gioco`, con le stesse restrizioni del servizio di sistema: non dipende più dal pannello, che si può riavviare o isolare senza toccare il gioco.
+
+Due conseguenze per lo staff:
+
+- uno spegnimento chiesto dal pannello viene rispettato dal controllo automatico, che non riaccende il gioco finché lo stesso pannello non lo riavvia;
+- il registro degli eventi ha mostrato un difetto di Evennia 6.1: cambiando l'intervallo di uno script che gira (la rigenerazione lo fa a ogni giro, con un intervallo casuale), Evennia lo segnava come fermo nel database, e al riavvio successivo non lo riprendeva. Lo rimetteva in moto il controllo del battito (vedi *Salute del server*). Ora lo script corregge da sé quel segno.

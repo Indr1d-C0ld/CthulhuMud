@@ -10,11 +10,11 @@ Per lanciare un qualsiasi incantesimo servono, contemporaneamente (confermato da
 2. un rating maggiore di zero nella skill **specifica** dell'incantesimo (quasi sempre chiamata come l'incantesimo stesso: per lanciare Cura Leggera serve la skill "Cura Leggera"; alcune skill però coprono intere famiglie di incantesimi con nomi diversi dal proprio — vedi il riquadro più sotto);
 3. mana sufficiente per pagarne il costo.
 
-Non tutti gli incantesimi richiedono un bersaglio: quelli che lo richiedono e non lo trovano (nessun bersaglio indicato e nessun bersaglio di default disponibile) falliscono immediatamente senza consumare nulla. Durante un combattimento, se non si specifica un bersaglio per un incantesimo ostile, il gioco seleziona automaticamente il nemico contro cui si sta già combattendo (`combat_target`) — la fonte stessa consiglia comunque di indicare sempre il bersaglio a mano per essere sicuri di colpire chi si intende colpire. Gli incantesimi non ostili senza bersaglio specificato di default colpiscono il lanciatore stesso.
+Non tutti gli incantesimi richiedono un bersaglio: quelli che lo richiedono e non lo trovano (nessun bersaglio indicato e nessun bersaglio di default disponibile) falliscono immediatamente senza consumare nulla. Durante un combattimento, se non si specifica un bersaglio per un incantesimo ostile, il gioco seleziona automaticamente il nemico contro cui si sta già combattendo (`combat_target`) — la fonte stessa consiglia comunque di indicare sempre il bersaglio a mano per essere sicuri di colpire chi si intende colpire. Gli incantesimi non ostili senza bersaglio specificato di default colpiscono il lanciatore stesso. Un incantesimo **ostile** senza bersaglio, **fuori dal combattimento**, non prende più il lanciatore: il gioco chiede di indicare un bersaglio (prima, per esempio, `cast 'Morso di Lupo'` rendeva licantropi da soli). Gli incantesimi ostili colpiscono o spostano un essere vivente: su un oggetto, un cadavere o un'uscita il lancio è rifiutato prima di cominciare e il mana resta dov'è (prima andava perso, senza alcun messaggio).
 
 Alcuni incantesimi (es. Chiaroveggenza, Ventriloquio, Controllo del Tempo, Cambia Taglia, Telecinesi, Creazione Minore/Maggiore) richiedono invece un **testo libero** al posto o in aggiunta al bersaglio (una direzione, un messaggio, un'indicazione MIGLIORI/PEGGIORI, un oggetto da creare): senza di esso il lancio viene rifiutato a monte. **Ventriloquio** è l'unico che vuole entrambi, un bersaglio *e* un messaggio: si scrive `cast ventriloquate <bersaglio> <messaggio>` (la prima parola è il bersaglio, il resto è ciò che sembrerà dire). Prima dell'audit totale questa combinazione non era gestita e l'incantesimo non si poteva lanciare in alcun modo.
 
-Tre incantesimi (Varco Dimensionale, Evocazione, Teletrasporto), più altri aggiunti in tornate successive per la stessa ragione (Evoca Antico, Anima Arma, Agonia, Incognito), cercano il proprio bersaglio in tutto il mondo di gioco e non nella sola stanza del lanciatore, perché la loro stessa natura lo richiede — per tutti gli altri incantesimi con bersaglio, la ricerca resta limitata alla stanza.
+Tre incantesimi (Varco Dimensionale, Evocazione, Teletrasporto), più altri aggiunti in tornate successive per la stessa ragione (Evoca Antico, Anima Arma, Incognito), cercano il proprio bersaglio in tutto il mondo di gioco e non nella sola stanza del lanciatore, perché la loro stessa natura lo richiede — per tutti gli altri incantesimi con bersaglio, la ricerca resta limitata alla stanza.
 
 ### Skill che coprono più incantesimi
 
@@ -22,7 +22,7 @@ La fonte (*helps/spell_casting.txt*) conferma che, se è vero che la maggior par
 
 ### CAST contro RITUAL
 
-Il comando base per lanciare qualsiasi incantesimo è `cast <incantesimo> [bersaglio]`. I personaggi che possiedono la skill **Maestria nei Rituali** (`ritual_mastery`) possono usare al suo posto `ritual <incantesimo> [bersaglio]`: normalmente non c'è alcuna differenza pratica fra i due comandi (confermato da *helps/ritual_mastery.txt* e *helps/cast.txt*), ma se il lanciatore è raggruppato (`GROUP`) con altri possessori della stessa skill presenti nella sua stanza, un lancio con RITUAL risulta più potente — tanto più quanti sono gli alleati col rating giusto. Il porting traduce questo bonus (mai quantificato dalla fonte) in una percentuale di successo aggiuntiva fissa per ogni alleato qualificato presente (`BONUS_RITUALE_PER_MEMBRO`, scelta di design dichiarata in `world/magic.py`), applicata solo alla riuscita del lancio, non al costo in mana né all'entità dell'effetto.
+Il comando base per lanciare qualsiasi incantesimo è `cast <incantesimo> [bersaglio]`. Il nome si può scrivere in italiano, in inglese o con l'id, fra apici semplici, fra virgolette o senza niente: vale il nome **più lungo** che corrisponde a un incantesimo, quindi `cast fulmine a catena ghoul` lancia Fulmine a Catena (e non Fulmine), e `cast 'Lama dell'Anima' ghoul` o `cast Falo' Magico` funzionano anche con l'apostrofo nel nome. Se si apre un apice, il punto in cui lo si chiude resta il confine del nome. I personaggi che possiedono la skill **Maestria nei Rituali** (`ritual_mastery`) possono usare al suo posto `ritual <incantesimo> [bersaglio]`: normalmente non c'è alcuna differenza pratica fra i due comandi (confermato da *helps/ritual_mastery.txt* e *helps/cast.txt*), ma se il lanciatore è raggruppato (`GROUP`) con altri possessori della stessa skill presenti nella sua stanza, un lancio con RITUAL risulta più potente — tanto più quanti sono gli alleati col rating giusto. Il porting traduce questo bonus (mai quantificato dalla fonte) in una percentuale di successo aggiuntiva fissa per ogni alleato qualificato presente (`BONUS_RITUALE_PER_MEMBRO`, scelta di design dichiarata in `world/magic.py`), applicata solo alla riuscita del lancio, non al costo in mana né all'entità dell'effetto.
 
 I comandi `spell <incantesimo>` e `spells` (senza argomenti, equivalente a digitare `cast` da solo) sono entrambi confermati da *helps/spell_casting.txt*: il primo mostra i dettagli di un incantesimo specifico (skill richiesta, rating attuale, costo in mana, se serve un bersaglio, la descrizione), il secondo elenca tutti gli incantesimi conosciuti col relativo costo in mana attuale — costo che, come spiegato sotto, scende man mano che sale il rating nella skill specifica.
 
@@ -38,6 +38,8 @@ Confermato da *helps/spell_casting.txt* ma rimasto per lungo tempo non implement
 - cambiando stanza (uscendo, fuggendo, venendo trascinati altrove);
 - subendo un colpo in combattimento — con una probabilità dichiarata del **40%** (`PROBABILITA_INTERRUZIONE_COMBATTIMENTO`, scelta di design: la fonte conferma che può succedere ma non quantifica quanto spesso).
 
+Anche **uscire dal gioco** durante la canalizzazione interrompe il lancio, come cambiare stanza. E non si comincia nemmeno a lanciare da **addormentati**, da **paralizzati** o dal **corpo astrale** (si torna nel corpo con `return`): sono gli stessi stati che fanno saltare il turno in combattimento.
+
 Un'interruzione, per qualunque causa, ha inoltre una probabilità dichiarata del **50%** (`PROBABILITA_AFFATICAMENTO_SU_INTERRUZIONE`, scelta di design) di lasciare il personaggio **affaticato** per 60 secondi (`DURATA_AFFATICAMENTO_SECONDI`) — uno stato temporaneo con effetti negativi, guaribile anzitempo con l'incantesimo Ristoro (o la sua versione potenziata, Passo Leggero). Da non confondere con l'incantesimo offensivo **Fatica** (`fatigue`, famiglia Danno Divino), che indebolisce un nemico drenandogli Forza e movimento: condividono solo il nome italiano, non il meccanismo.
 
 Il mana speso durante la canalizzazione non viene restituito se il lancio viene interrotto, esattamente come in caso di fallimento a fine canalizzazione.
@@ -48,13 +50,31 @@ Se durante la canalizzazione è il **bersaglio** ad andarsene — fugge, viene t
 
 Fino all'audit totale non era così: l'incantesimo raggiungeva il bersaglio ovunque fosse andato, e si poteva finire con un dardo di fuoco chi era già scappato. La regola è la stessa che la fonte applica al lanciatore (che interrompe il lancio se lascia la stanza), estesa al bersaglio come scelta di design dichiarata.
 
-Fanno eccezione, per loro stessa natura, gli incantesimi pensati per raggiungere qualcuno lontano: **Varco Dimensionale**, **Evocazione**, **Teletrasporto**, **Evoca Antico**, **Anima Arma**, **Agonia** e **Incognito**.
+Fanno eccezione, per loro stessa natura, gli incantesimi pensati per raggiungere qualcuno lontano: **Varco Dimensionale**, **Evocazione**, **Teletrasporto**, **Evoca Antico**, **Anima Arma** e **Incognito**. Agonia era in questo elenco fino al 15 dicembre 2026: «area» per la fonte, ma nel porting cercava il bersaglio nel mondo intero e uccideva a distanza anche chi non era collegato. Ora colpisce nella stanza. **Varco Dimensionale** porta sempre nella stanza del bersaglio: puntato su un oggetto in tasca a qualcuno, prima faceva comparire il mago *dentro* quel personaggio. **Teletrasporto** non sposta un oggetto che qualcuno porta con sé.
+
+Nessun incantesimo ostile raggiunge un personaggio **non collegato**: fuori dal gioco non può difendersi né fuggire.
+
+**Evocati.** Ogni lanciatore tiene al massimo **tre evocati vivi** (famigli, sosia, angeli, spiriti, zombie, Guardiano degli Antichi): evocandone un quarto, il più vecchio svanisce. Uccidere un evocato, proprio o altrui, non dà esperienza. Un evocato segue le regole PK di chi l'ha evocato (non attacca un newbie) e non si rivolta contro di lui; i rivoltosi di **Rivolta** tornano tranquilli dopo due minuti, e le guardie protette non si uniscono.
+
+**Ammaliati.** Con **Ammaliare** si tengono al massimo **tre** creature ammaliate alla volta, lo stesso tetto dei seguaci di RECRUIT; oltre, il lancio è rifiutato prima di pagare. **Statuetta** racchiude davvero il PNG: sparisce dalla stanza e torna solo usando la statuetta.
+
+**Morso di Lupo.** Si dona solo a un altro giocatore che sia nel proprio gruppo (FOLLOW e GROUP valgono come consenso): mai a se stessi, mai a un PNG.
+
+**Silenzio** e la corrosione di **Pioggia Acida** risparmiano, come i danni ad area, chi non si può aggredire (newbie, mercanti e gli altri PNG di servizio).
+
+### Luoghi privati e fuori portata
+
+Alcune stanze sono **private** (tag `privata`, categoria `restrizioni_stanza`): non vi si crea un'**Ancora Psichica** né un'**Ancora Materiale**, il **Varco Dimensionale** non vi porta, e **Teletrasporto** e **Visione** non le scelgono mai. Un'ancora lasciata in una stanza diventata privata in seguito si dissolve al momento del richiamo. COSTRUISCIMONDO marca privato il **Limbo**, la stanza tecnica dove Evennia parcheggia chi resta senza stanza; lo staff può marcarne altre con `tag <stanza> = privata:restrizioni_stanza`.
+
+Altre stanze sono **fuori portata** (tag `fuori_portata`): le **Dreamlands** (Ulthar, Zoog Village, Dylath-Leen con l'Ufficio Taglie, i sentieri del sogno) e la **Biblioteca Yithiana**, dove si arriva solo con una meccanica (il sogno, il rapimento degli Yithiani). **Teletrasporto** e **Visione** non le scelgono mai; ancore e varchi invece vi funzionano.
 
 ### Incantesimi che agiscono solo sugli oggetti
 
-Sette incantesimi lavorano su un oggetto e, secondo la fonte, rischiano di distruggerlo: **Consistenza**, **Permanenza**, **Universalità**, **Lama della Furia**, **Ricarica**, **Anima Arma** e **Personalizza Arma**. Accettano come bersaglio **solo un oggetto inanimato**: su un personaggio, un NPC, una stanza o un'uscita il lancio viene rifiutato prima di cominciare, e il mana non viene speso.
+Sette incantesimi lavorano su un oggetto e, secondo la fonte, rischiano di distruggerlo: **Consistenza**, **Permanenza**, **Universalità**, **Lama della Furia**, **Ricarica**, **Anima Arma** e **Personalizza Arma**. A questi si aggiunge **Simbolo Clericale**, che non rischia nulla. Accettano come bersaglio **solo un oggetto inanimato**: su un personaggio, un NPC, una stanza o un'uscita il lancio viene rifiutato prima di cominciare, e il mana non viene speso.
 
 La regola esiste per una ragione precisa, documentata nel capitolo dello staff: prima dell'audit totale, `CAST CONSISTENCE` senza argomenti mirava al lanciatore stesso, e il rischio di "distruggere l'oggetto" poteva **cancellare dal database il personaggio** — il proprio, o quello di un altro giocatore presente.
+
+Dal 15 dicembre 2026 questi incantesimi hanno anche un effetto vero. **Permanenza** rende l'oggetto indistruttibile: non si consuma più in combattimento, non lo corrodono Entropia, Colpo di Calore e Pioggia Acida, e non si rompe più negli altri incantesimi di Taumaturgia. **Consistenza** agisce su ciò che deperisce, cioè i cadaveri: il conto alla rovescia prima che si dissolvano ricomincia da capo; su un oggetto che non deperisce l'incantesimo si ferma prima del rischio e lo dice. **Simbolo Clericale** consacra un gioiello: chi lo porta con sé infligge con **Esorcismo** un quarto di danno in più (`MOLTIPLICATORE_ESORCISMO_CON_SIMBOLO`). **Crea Pozione** racchiude uno degli incantesimi non ostili che si conoscono, e la pozione lo libera su chi la beve con `drink`.
 
 ### Percentuale di successo e tiro salvezza del bersaglio
 
@@ -96,7 +116,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | ⚔ Richiamo del Fulmine | Richiamo del Fulmine | 20 | no | Richiama un fulmine su ogni personaggio all'aperto nella stessa area del lanciatore - funziona solo all'aperto, con il maltempo. |
 | Calma | Calma | 10 | no | Riduce paura e furia, puo' interrompere un combattimento e riduce temporaneamente la capacita' di colpire e il danno. |
 | Cancellazione | Cancellazione | 20 | si | Rimuove gli effetti magici attivi su un bersaglio (pagina originale priva di dettagli: effetto qui scelto per analogia con Dissolvere la Magia). |
-| ⚔ Ammaliare | Ammaliare | 18 | si | Asservisce una vittima, che seguira' e obbedira' agli ordini del lanciatore se l'incantesimo riesce. |
+| ⚔ Ammaliare | Ammaliare | 18 | si | Asservisce una vittima, che seguira' e obbedira' agli ordini del lanciatore se l'incantesimo riesce. Solo creature non giocanti, al massimo tre ammaliate alla volta. |
 | Luce Continua | Luce Continua | 8 | no | Crea una sfera di luce arcana che non si spegne mai, fornendo illuminazione indefinita. |
 | Creare Cibo | Creare Cibo | 10 | no | Forma un fagotto di frutta e verdura commestibile dal nulla. |
 | Creare Sorgente | Creare Sorgente | 12 | no | Evoca una sorgente magica d'acqua scintillante, non permanente. |
@@ -104,8 +124,8 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Rilevare l'Invisibile | Rilevare l'Invisibile | 8 | no | Permette di vedere oggetti e creature invisibili, di livello pari o inferiore al lanciatore. |
 | Dissolvere la Magia | Dissolvere la Magia | 20 | si | Rimuove gli effetti magici attivi su un bersaglio (pagina originale priva di dettagli: effetto qui scelto per coerenza col nome). |
 | Scudo Elementale | Scudo Elementale | 18 | no | Avvolge il lanciatore in una protezione contro un elemento (pagina originale priva di dettagli: scelta di design in analogia con le altre magie difensive elementali). |
-| Incantare Armatura | Incantare Armatura | 20 | si | Potenzia un'armatura con magia protettiva: ogni lancio riuscito ne alza il livello di 1 e ne migliora la classe armatura di 1-2 punti, ma un tentativo fallito rischia di danneggiarla o distruggerla (il rischio sale a ogni lancio riuscito successivo). |
-| Incantare Arma | Incantare Arma | 20 | si | Potenzia un'arma con magia: ogni lancio riuscito ne migliora colpire e danno e ne alza il livello di 1; piu' lanci sono possibili sulla stessa arma, ma il rischio di danneggiarla sale a ogni successo. |
+| Incantare Armatura | Incantare Armatura | 20 | no | Potenzia un'armatura con magia protettiva: ogni lancio riuscito ne alza il livello di 1 e ne migliora la classe armatura di 1-2 punti, ma un tentativo fallito rischia di danneggiarla o distruggerla (il rischio sale a ogni lancio riuscito successivo). |
+| Incantare Arma | Incantare Arma | 20 | no | Potenzia un'arma con magia: ogni lancio riuscito ne migliora colpire e danno e ne alza il livello di 1; piu' lanci sono possibili sulla stessa arma, ma il rischio di danneggiarla sale a ogni successo. |
 | ⚔ Fuoco Fatato | Fuoco Fatato | 10 | si | Incantesimo d'attacco che alza la classe armatura della vittima (la rende piu' facile da colpire) di 2 punti per livello del lanciatore. |
 | Nebbia Fatata | Nebbia Fatata | 10 | no | Rivela personaggi e oggetti invisibili o nascosti nella stanza. |
 | ⚔ Soffio di Fuoco | Soffio di Fuoco | 22 | si | Un potente soffio infuocato contro un bersaglio (parte della famiglia 'Magie del Soffio': Acido/Fuoco/Gelo/Gas, ognuna piu' o meno efficace contro immunita' naturali diverse). |
@@ -133,7 +153,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Ventriloquio | Ventriloquio | 10 | si | Getta la voce del lanciatore, facendo sembrare che sia stato un altro personaggio a dire il messaggio specificato. |
 | Respirare in Acqua | Respirare in Acqua | 10 | si | Permette a chi non e' nativo di ambienti acquatici di respirare sott'acqua senza subire danni per mancanza d'ossigeno. |
 | Parola di Richiamo | Parola di Richiamo | 15 | no | Funziona insieme a Ancora Psichica o Ancora Materiale: una volta ancorata una stanza, questo incantesimo trasporta il lanciatore li'. |
-| ⚔ Teletrasporto | Teletrasporto | 20 | si | Trasporta il bersaglio in un luogo casuale del mondo: un modo interessante, e potenzialmente letale, di esplorare. |
+| ⚔ Teletrasporto | Teletrasporto | 20 | si | Trasporta il bersaglio in un luogo casuale del mondo: un modo interessante, e potenzialmente letale, di esplorare. Mai nei luoghi privati, nelle Dreamlands o nella Biblioteca Yithiana. |
 
 #### Incantesimi delle professioni avanzate
 
@@ -174,7 +194,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Percepisci Allineamento | Percepisci Allineamento | 8 | si | Rivela l'allineamento attuale del bersaglio. |
 | Protezione Minore | Protezione Minore | 10 | no | Una difesa magica di base, precedente e piu' economica di Globo di Protezione/Santuario (pagina originale assente dal corpus scansionato: effetto scelto per analogia con la serie Pelle Indurita, altri incantesimi difensivi 'a gradini' gia' documentati). |
 | ⚔ Fulmine | Fulmine | 18 | si | Scaglia un fulmine crepitante contro il bersaglio. |
-| Localizza Oggetto | Localizza Oggetto | 12 | si | Rivela la posizione di tutti gli oggetti che corrispondono al nome specificato, ovunque nel mondo (non specifica se sono trasportati da qualcuno, e alcuni oggetti sono invisibili a questo incantesimo). |
+| Localizza Oggetto | Localizza Oggetto | 12 | no | Rivela la posizione di tutti gli oggetti che corrispondono al nome specificato, ovunque nel mondo (non specifica se sono trasportati da qualcuno, e alcuni oggetti sono invisibili a questo incantesimo). |
 | ⚔ Fuoco Arcano | Fuoco Arcano | 25 | si | Scaglia una o piu' scariche di energia arcana, ciascuna capace di rimuovere le protezioni magiche attive sul bersaglio. |
 | Guarigione di Massa | Guarigione di Massa | 30 | no | Invia energia curativa che guarisce tutti gli alleati e amici del lanciatore in una vasta area. |
 | ⚔ Peste | Peste | 20 | si | Infetta la vittima con una malattia altamente contagiosa: riduce le sue capacita' di combattimento e rischia di diffondersi ad altri. |
@@ -188,7 +208,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Visione | Visione | 12 | no | Concede al lanciatore un breve scorcio, sfocato ma reale, di un luogo lontano (pagina originale assente dal corpus scansionato: effetto scelto per analogia con Chiaroveggenza/Scrutare, altri incantesimi di percezione a distanza gia' documentati). |
 | ⚔ Indebolisci | Indebolisci | 14 | si | Riduce temporaneamente la Forza del bersaglio, indebolendone le capacita' offensive in combattimento. |
 | Frenesia | Frenesia | 20 | si | Manda il bersaglio in una furia insana durante il combattimento: effetti simili a Furia Berserk, con un grande incremento delle capacita' di combattimento e resistenza alla magia, ma anche incapacita' di ritirarsi anche quando in fin di vita. |
-| Crea Pozione | Crea Pozione | 20 | no | Mescola erbe e ingredienti nella speranza di ottenere qualcosa di utile: crea una pozione magica casuale con effetti casuali, senza possibilita' di scegliere quali. |
+| Crea Pozione | Crea Pozione | 20 | no | Mescola erbe e ingredienti nella speranza di ottenere qualcosa di utile: crea una pozione magica casuale con effetti casuali, senza possibilita' di scegliere quali. La pozione libera su chi la beve (DRINK) uno degli incantesimi non ostili del lanciatore. |
 | Vocalizzo | Vocalizzo | 10 | si | Permette al bersaglio di lanciare incantesimi senza componente verbale: anche se reso muto, potra' continuare a lanciarli finche' possiede anche questo effetto. |
 
 #### Controllo del Corpo
@@ -253,9 +273,9 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Nome | Skill richiesta | Costo mana | Bersaglio | Effetto |
 |---|---|---|---|---|
 | Crea Seme | Via della Natura | 10 | no | Crea il seme di un albero. |
-| Drena Vitalita' | Via della Natura | 15 | si | Drena mana da un albero, trasferendolo al lanciatore. |
+| Drena Vitalita' | Via della Natura | 15 | si | Drena mana da un albero vero, trasferendolo al lanciatore; l'albero poi riposa dieci minuti. |
 | ⚔ Maledizione degli Insetti | Via della Natura | 18 | no | Evoca numerosi sciami di insetti di basso livello a infestare l'area attuale, tormentando chiunque vi si trovi. |
-| ⚔ Morso di Lupo | Via della Natura | 30 | si | Trasforma il bersaglio in un licantropo. |
+| ⚔ Morso di Lupo | Via della Natura | 30 | si | Trasforma il bersaglio in un licantropo. Solo un altro giocatore del proprio gruppo: mai se stessi, mai un PNG. |
 
 #### Via del Duellante
 
@@ -274,8 +294,8 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Nome | Skill richiesta | Costo mana | Bersaglio | Effetto |
 |---|---|---|---|---|
 | Anima Arma | Taumaturgia | 20 | si | Richiama un'arma al suo proprietario, particolarmente utile se l'arma e' stata persa o il proprietario e' morto di recente. |
-| Consistenza | Taumaturgia | 15 | si | Stabilizza un oggetto in decomposizione, impedendogli di deperire ulteriormente. |
-| Permanenza | Taumaturgia | 25 | si | Rende un oggetto magico resistente a ogni forma di danno, quasi indistruttibile. |
+| Consistenza | Taumaturgia | 15 | si | Stabilizza un oggetto in decomposizione, impedendogli di deperire ulteriormente: un cadavere ricomincia da capo il suo tempo prima di dissolversi. |
+| Permanenza | Taumaturgia | 25 | si | Rende un oggetto magico resistente a ogni forma di danno, quasi indistruttibile: non si consuma in combattimento e non lo corrodono gli incantesimi. |
 | Ricarica | Taumaturgia | 18 | si | Riempie di nuove cariche un oggetto magico a cariche finite (come alcune bacchette o alcuni bastoni), rendendolo di nuovo utilizzabile. |
 | Universalita' | Taumaturgia | 15 | si | Permette a un oggetto di esistere in ogni zona e area. |
 | Personalizza Arma | Incantare Arma | 15 | si | Imbue un'arma con parte della forza vitale del lanciatore, impedendo a chiunque altro di poterla usare. |
@@ -291,7 +311,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 
 | Nome | Skill richiesta | Costo mana | Bersaglio | Effetto |
 |---|---|---|---|---|
-| Simbolo Clericale | Magia Clericale | 12 | si | Trasforma un comune gioiello in un simbolo sacro. |
+| Simbolo Clericale | Magia Clericale | 12 | si | Trasforma un comune gioiello in un simbolo sacro. Chi lo porta infligge con Esorcismo un quarto di danno in piu'. |
 | ⚔ Vendetta di Cthugha | Combattimento Elementale | 20 | si | Rende il bersaglio piu' vulnerabile al danno di fuoco. |
 | ⚔ Vendetta di Ithaqua | Combattimento Elementale | 20 | si | Rende il bersaglio piu' vulnerabile al danno da freddo. |
 | ⚔ Vendetta di Tsathoggua | Combattimento Elementale | 20 | si | Rende il bersaglio piu' vulnerabile al danno da armi. |
@@ -329,10 +349,10 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Scudo di Fuoco | Scudo Elementale | 20 | no | Crea una barriera elementale che infligge danno a chiunque colpisca il lanciatore in combattimento. |
 | Scudo di Gelo | Scudo Elementale | 20 | no | Come Scudo di Fuoco, ma di ghiaccio. |
 | Scudo di Fulmine | Scudo Elementale | 20 | no | Come Scudo di Fuoco, ma di fulmini. |
-| Benedizione di Cthugha | Scudo Elementale | 28 | no | Concede immunita' al danno di fuoco. |
-| Benedizione di Ithaqua | Scudo Elementale | 28 | no | Concede immunita' al danno da freddo. |
-| Benedizione di Yog | Scudo Elementale | 28 | no | Concede immunita' al danno da fulmine. |
-| Benedizione di Tsathoggua | Scudo Elementale | 28 | no | Concede immunita' al danno da armi. |
+| Benedizione di Cthugha | Scudo Elementale | 28 | no | Dimezza il danno di fuoco (nel porting: ogni danno magico). Una Benedizione elementale alla volta. |
+| Benedizione di Ithaqua | Scudo Elementale | 28 | no | Dimezza il danno da freddo (nel porting: ogni danno magico). Una Benedizione elementale alla volta. |
+| Benedizione di Yog | Scudo Elementale | 28 | no | Dimezza il danno da fulmine (nel porting: ogni danno magico). Una Benedizione elementale alla volta. |
+| Benedizione di Tsathoggua | Scudo Elementale | 28 | no | Dimezza il danno da armi (ogni danno fisico). Una Benedizione elementale alla volta. |
 | Parola di Cthugha | Scudo Elementale | 18 | no | Concede resistenza (non immunita' completa) al danno di fuoco. |
 | Parola di Ithaqua | Scudo Elementale | 18 | no | Concede resistenza al danno da freddo. |
 | Parola di Yog | Scudo Elementale | 18 | no | Concede resistenza al danno da fulmine. |
@@ -370,7 +390,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Nome | Skill richiesta | Costo mana | Bersaglio | Effetto |
 |---|---|---|---|---|
 | ⚔ Pioggia Acida | Getto Acido | 30 | no | Crea un acquazzone acido sull'intera area, danneggiando sia i personaggi sia il loro equipaggiamento. |
-| ⚔ Agonia | Manipolazione | 25 | si | Un potente incantesimo d'attacco capace di infliggere danno significativo a qualunque personaggio si trovi nella stessa area del lanciatore, senza bisogno di trovarsi nella stessa stanza. |
+| ⚔ Agonia | Manipolazione | 25 | si | Un potente incantesimo d'attacco capace di infliggere danno significativo a un personaggio nella stessa stanza del lanciatore. |
 | ⚔ Paura | Manipolazione | 20 | si | Puo' essere lanciato solo su chi e' impegnato in combattimento: se riesce, la vittima smette di combattere e fugge in preda al terrore (o, se non puo' fuggire, resta comunque incapace di attaccare). |
 | ⚔ Paralisi | Manipolazione | 28 | si | Riduce drasticamente la mobilita' del bersaglio, che potra' solo difendersi, mai attaccare. |
 | Confondi Cacciatori | Invisibilita' | 12 | no | Nasconde le proprie tracce, impedendo a chiunque di seguirle con successo. |
@@ -399,11 +419,11 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Luce del Mago | Luce Continua | 5 | no | Raccoglie la luce attorno al lanciatore in una piccola sfera, una fonte di luce che dura a lungo (ma non indefinitamente, a differenza di Luce Continua). |
 | ⚔ Zap | Missile Magico | 6 | si | Il piu' debole della famiglia Zap/Missile Magico/Zappatore Magico: scaglia un singolo proiettile di energia viola contro il bersaglio. |
 | ⚔ Zappatore Magico | Missile Magico | 20 | si | Il piu' potente della famiglia Zap/Missile Magico/Zappatore Magico: scaglia tanti proiettili quanto Missile Magico, ma il doppio piu' potenti ciascuno. |
-| Falo' Magico | Lancio degli Incantesimi | 15 | no | Crea un falo' arcano che accelera il recupero di chi vi si riposa accanto, a differenza del comando CAMP funziona anche nelle stanze interne. |
+| Falo' Magico | Lancio degli Incantesimi | 15 | no | Crea un falo' arcano che accelera il recupero di chi vi si riposa accanto, a differenza del comando CAMP funziona anche nelle stanze interne. Ristora punti vita e movimento, non il mana. |
 | Scudo di Mana | Scudo Magico | 12 | no | Avvolge il lanciatore in una sfera di energia arcana che migliora la classe armatura e riduce il danno subito: una versione piu' debole ed economica di Scudo Magico. |
 | Riserva di Mana | Preparare Pozioni | 0 | no | Consuma tutto il mana del lanciatore per crearne una piccola pillola (circa un quinto del totale), da mangiare in seguito per recuperarlo. |
 | Trasferisci Mana | Lancio degli Incantesimi | 10 | si | Trasferisce parte del mana del lanciatore a un altro personaggio. |
-| Ancora Materiale | Ancora Psichica | 25 | no | Come Ancora Psichica, ma crea un fulcro magico che sopravvive a morte, disconnessione e persino all'uso di Parola di Richiamo - utilizzabile piu' volte. |
+| Ancora Materiale | Ancora Psichica | 25 | no | Come Ancora Psichica, ma crea un fulcro magico che sopravvive a morte, disconnessione e persino all'uso di Parola di Richiamo - utilizzabile piu' volte. Come l'Ancora Psichica, non si crea nei luoghi privati. |
 | Parola di Potere | Lancio degli Incantesimi | 8 | no | Un incantesimo generico il cui effetto dipende dalla parola pronunciata e dal contesto esatto (di solito parte di una quest): da solo non fa nulla. |
 | ⚔ Urlo Primordiale | Voce | 22 | si | Usa energia arcana per amplificare la voce del lanciatore in un urlo che infligge danno al bersaglio. |
 | Ristoro (incantesimo) | Ristoro | 8 | si | Ripristina una piccola quantita' di movimento. |

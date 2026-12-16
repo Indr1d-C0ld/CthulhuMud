@@ -10,10 +10,32 @@ from django.urls import path
 
 from evennia.web.website.urls import urlpatterns as evennia_website_urlpatterns
 
+from web.lingua_web import cambia_lingua
+from web.website.views.bilingue import (
+    AiutoDettaglioView,
+    AiutoIndiceView,
+    CanaleDettaglioView,
+    RegistrazioneView,
+)
+
 # add patterns here
+#
+# Le due lingue (web/lingua_web.py): il selettore Italiano/English, e due
+# viste di Evennia sostituite da sottoclassi bilingui sugli STESSI
+# indirizzi e con gli STESSI nomi (vince la prima rotta che corrisponde,
+# cioe' questa; reverse() da' lo stesso indirizzo in tutti e due i casi).
 urlpatterns = [
-    # path("url-pattern", imported_python_view),
-    # path("url-pattern", imported_python_view),
+    path("lingua/<str:codice>/", cambia_lingua, name="cambia-lingua"),
+    path("auth/register", RegistrazioneView.as_view(), name="register"),
+    # Audit del 15 dicembre 2026 (DOC-17): l'indice con le categorie unite
+    path("help/", AiutoIndiceView.as_view(), name="help"),
+    path(
+        "help/<str:category>/<str:topic>/",
+        AiutoDettaglioView.as_view(),
+        name="help-entry-detail",
+    ),
+    # Audit del 15 dicembre 2026 (DOC-21): un canale non accessibile dava 500
+    path("channels/<str:slug>/", CanaleDettaglioView.as_view(), name="channel-detail"),
 ]
 
 # read by Django

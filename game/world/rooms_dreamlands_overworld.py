@@ -20,48 +20,68 @@ di rimando esplicito usato altrove per le lacune non ancora colmate.
 
 from evennia.utils import create, search
 
+from world.altri_mondi_lingua import allinea, it
+from world.lingua import T  # noqa: F401 (i dati qui sotto)
+
 TAG_CATEGORY = "dreamlands_overworld"
 
 ROOMS = {
     "crocevia": (
-        "Il Crocevia delle Dreamlands",
-        "Un incrocio di sentieri sterrati nel cuore della regione "
-        "onirica. Segnavia consumati indicano direzioni che sembrano "
-        "cambiare leggermente ogni volta che non li si guarda "
-        "direttamente.",
+        T("Il Crocevia delle Dreamlands", "The Dreamlands Crossroads"),
+        T("Un incrocio di sentieri sterrati nel cuore della regione "
+          "onirica. Segnavia consumati indicano direzioni che sembrano "
+          "cambiare leggermente ogni volta che non li si guarda "
+          "direttamente.",
+          "A meeting of dirt tracks in the heart of the dream region. Worn "
+          "signposts point in directions that seem to shift slightly whenever "
+          "you are not looking straight at them."),
     ),
     "verso_ulthar": (
-        "Il Sentiero di Ulthar",
-        "Il sentiero sale dolcemente verso le mura di Ulthar, "
-        "visibili in lontananza. Gatti selvatici osservano i "
-        "viandanti dai cespugli ai lati della strada.",
+        T("Il Sentiero di Ulthar", "The Ulthar Road"),
+        T("Il sentiero sale dolcemente verso le mura di Ulthar, "
+          "visibili in lontananza. Gatti selvatici osservano i "
+          "viandanti dai cespugli ai lati della strada.",
+          "The path climbs gently toward the walls of Ulthar, visible in the "
+          "distance. Wild cats watch travelers from the bushes along the road."),
     ),
     "presso_nir": (
-        "Nei Pressi di Nir",
-        "Il sentiero costeggia i campi che circondano la piccola "
-        "città di Nir, appena visibile oltre un dolce declivio. Non "
-        "e' ancora possibile entrarvi - i suoi vicoli restano, per "
-        "ora, non mappati.",
+        T("Nei Pressi di Nir", "Near Nir"),
+        T("Il sentiero costeggia i campi che circondano la piccola "
+          "città di Nir, appena visibile oltre un dolce declivio. Non "
+          "e' ancora possibile entrarvi - i suoi vicoli restano, per "
+          "ora, non mappati.",
+          "The path skirts the fields around the small town of Nir, just "
+          "visible beyond a gentle slope. It cannot be entered yet - its "
+          "alleys remain, for now, unmapped."),
     ),
     "verso_bosco": (
-        "Il Margine del Bosco Incantato",
-        "Gli alberi si infittiscono qui, e la luce del sole (per "
-        "quanto le Dreamlands ne abbiano uno) si fa più tenue e "
-        "verdastra. Da qualche parte tra i tronchi si sente il "
-        "chiacchiericcio distante degli Zoog.",
+        T("Il Margine del Bosco Incantato", "The Edge of the Enchanted Wood"),
+        T("Gli alberi si infittiscono qui, e la luce del sole (per "
+          "quanto le Dreamlands ne abbiano uno) si fa più tenue e "
+          "verdastra. Da qualche parte tra i tronchi si sente il "
+          "chiacchiericcio distante degli Zoog.",
+          "The trees grow thicker here, and the sunlight (insofar as the "
+          "Dreamlands have a sun) turns fainter and greenish. Somewhere among "
+          "the trunks you can hear the distant chatter of the Zoogs."),
     ),
     "presso_hatheg": (
-        "Nei Pressi di Hatheg",
-        "In lontananza, oltre un ponte di pietra, si scorgono i tetti "
-        "di Hatheg, la citta' gemella di Ulthar ai piedi del Monte "
-        "Hatheg-Kla. Anche questa citta' resta, per ora, non "
-        "esplorabile oltre questo punto.",
+        T("Nei Pressi di Hatheg", "Near Hatheg"),
+        T("In lontananza, oltre un ponte di pietra, si scorgono i tetti "
+          "di Hatheg, la citta' gemella di Ulthar ai piedi del Monte "
+          "Hatheg-Kla. Anche questa citta' resta, per ora, non "
+          "esplorabile oltre questo punto.",
+          "In the distance, beyond a stone bridge, you can make out the roofs "
+          "of Hatheg, Ulthar's twin town at the foot of Mount Hatheg-Kla. This "
+          "town too remains, for now, unexplorable beyond this point."),
     ),
     "lungofiume_skai": (
-        "Lungo il Fiume Skai",
-        "Il sentiero segue l'argine del fiume Skai verso sud, le sue "
-        "acque scure dirette verso il mare e, oltre esso, verso "
-        "Dylath-Leen dalle torri di basalto nero.",
+        T("Lungo il Fiume Skai", "Along the River Skai"),
+        T("Il sentiero segue l'argine del fiume Skai verso sud, le sue "
+          "acque scure dirette verso il mare e, oltre esso, verso "
+          "Dylath-Leen dalle torri di basalto nero.",
+          "The path follows the bank of the River Skai southward, its dark "
+          "waters bound for the sea and, beyond it, for Dylath-Leen of the "
+          "black basalt towers."),
     ),
 }
 
@@ -81,13 +101,13 @@ DYLATH_RECALL_TAG = "dylath_reformatory_recall"
 def _get_or_create_room(chiave):
     tag_key = f"dlo_{chiave}"
     existing = search.search_tag(tag_key, category=TAG_CATEGORY)
-    if existing:
-        return existing[0]
     nome, descrizione = ROOMS[chiave]
-    room = create.create_object("typeclasses.rooms.Room", key=nome)
-    room.db.desc = descrizione
+    if existing:
+        return allinea(existing[0], nome=nome, desc=descrizione)
+    room = create.create_object("typeclasses.rooms.Room", key=it(nome))
+    room.db.desc = it(descrizione)
     room.tags.add(tag_key, category=TAG_CATEGORY)
-    return room
+    return allinea(room, nome=nome, desc=descrizione)
 
 
 def _get_or_create_exit(origine, destinazione, chiave, alias):
@@ -158,6 +178,6 @@ def crea_dreamlands_overworld():
         if len(set(chiavi)) != len(chiavi):
             problemi.append((room.key, chiavi))
     if problemi:
-        raise RuntimeError(f"Conflitti di direzione nel connettivo Dreamlands: {problemi}")
+        raise RuntimeError(f"Conflitti di direzione nel connettivo Dreamlands: {problemi}")  # non tradurre
 
     return stanze

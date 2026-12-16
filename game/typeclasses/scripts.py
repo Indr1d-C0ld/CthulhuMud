@@ -14,6 +14,41 @@ just overloads its hooks to have it perform its function.
 
 from evennia.scripts.scripts import DefaultScript
 
+from world.lingua import T, attributo_T
+
+# Le due lingue: i messaggi che gli altri moduli salvano sugli script
+# (messaggio_scadenza, messaggio_tick, messaggio_fine) si rileggono con
+# attributo_T, che affianca il gemello inglese (<attributo>_en) se chi
+# ha creato lo script l'ha scritto con world.lingua.imposta_bilingue.
+
+
+def personaggi_in_gioco():
+    """I personaggi giocanti collegati in questo momento, piu' il corpo di
+    chi sta possedendo un PNG (MINDTRANSFER: il corpo resta nella stanza).
+
+    Audit del 15 dicembre 2026 (CMB-35): i tick di rigenerazione (ogni
+    15-45 secondi) e di sopravvivenza scorrevano tutti i Character del
+    database, collegati o no, leggendo attributi per ciascuno: un costo che
+    cresceva con gli account registrati. Si parte ora dalle sessioni. Chi
+    non e' collegato aveva comunque location None e veniva saltato."""
+    import evennia
+
+    visti, personaggi = set(), []
+    for sessione in evennia.SESSION_HANDLER.get_sessions():
+        puppet = getattr(sessione, "puppet", None)
+        if puppet is None:
+            continue
+        if not puppet.is_typeclass("typeclasses.characters.Character", exact=False):
+            # un PNG posseduto: conta il corpo originale dello Yithiano
+            puppet = getattr(puppet.db, "yithian_originale", None)
+            if puppet is None or not puppet.pk:
+                continue
+        if puppet.id in visti:
+            continue
+        visti.add(puppet.id)
+        personaggi.append(puppet)
+    return personaggi
+
 
 class Script(DefaultScript):
     """
@@ -130,7 +165,13 @@ class CombatRoundScript(Script):
 
 
 class BlessExpireScript(Script):
-    """Fa scadere il bonus temporaneo di Benedizione dopo 60 secondi."""
+    """Fa scadere il bonus temporaneo di Benedizione dopo 60 secondi.
+
+    NON PIU' USATO dal 13 dicembre 2026: la Benedizione passa ora da
+    world/sottorazze.py:applica_buff_temporaneo (vedi la nota in
+    world/magic.py:_effetto_bless). La classe resta solo perche' i
+    database esistenti possono contenerne ancora delle righe, che devono
+    poter essere caricate e ripulite (server/conf/at_server_startstop.py)."""
 
     def at_script_creation(self):
         self.key = "bless_expire"
@@ -142,7 +183,7 @@ class BlessExpireScript(Script):
     def at_repeat(self):
         if self.obj and self.obj.pk:
             self.obj.db.bonus_colpire = 0
-            self.obj.msg("L'effetto della Benedizione svanisce.")
+            self.obj.msg(T("L'effetto della Benedizione svanisce.", "The effect of the Blessing fades."))
 
 
 class InteresseBancarioScript(Script):
@@ -185,12 +226,8 @@ class SopravvivenzaScript(Script):
     def at_repeat(self):
         from world.sopravvivenza import applica_tick_sopravvivenza
         from world.combat import gestisci_morte
-        from evennia.objects.models import ObjectDB
 
-        personaggi = ObjectDB.objects.filter(
-            db_typeclass_path="typeclasses.characters.Character"
-        )
-        for personaggio in personaggi:
+        for personaggio in personaggi_in_gioco():
             if not personaggio.location or (personaggio.db.hp or 0) <= 0:
                 continue
             morto = applica_tick_sopravvivenza(personaggio)
@@ -228,11 +265,21 @@ class RigenerazioneScript(Script):
 
         if self.pk:
             self.start(interval=random.randint(15, 45), force_restart=True)
+            # Difetto di Evennia 6.1 (scripts.py, _start_task): cambiando
+            # l'intervallo di un task che gira, _stop_task() scrive
+            # db_is_active=False e il nuovo task parte senza rimetterlo a
+            # True. Lo script batte, ma nel database risulta fermo: al
+            # reload Evennia non lo riprende e il battito di
+            # at_server_start doveva riarmarlo ogni volta (trovato dal
+            # registro degli eventi della regia, 14 dicembre 2026).
+            # Segnalato a monte il 17 dicembre 2026: evennia/evennia#4030.
+            if not self.db_is_active:
+                self.db_is_active = True
+                self.save(update_fields=["db_is_active"])
 
     def at_repeat(self):
         from evennia.utils import delay
         from world.posizione import applica_tick_rigenerazione
-        from evennia.objects.models import ObjectDB
 
         # BUG REALE trovato nell'audit globale pre-beta: qui c'era una
         # chiamata diretta a self.start(..., force_restart=True). Ri-armare
@@ -249,10 +296,7 @@ class RigenerazioneScript(Script):
         # dell'intervallo confermata dalla fonte (helps/tick.txt).
         delay(0, self._riarma_con_intervallo_casuale)
 
-        personaggi = ObjectDB.objects.filter(
-            db_typeclass_path="typeclasses.characters.Character"
-        )
-        for personaggio in personaggi:
+        for personaggio in personaggi_in_gioco():
             if not personaggio.location or (personaggio.db.hp or 0) <= 0:
                 continue
             applica_tick_rigenerazione(personaggio)
@@ -274,14 +318,20 @@ class SottorazzaBuffExpireScript(Script):
         self.repeats = 1
 
     def at_repeat(self):
+        from evennia.utils import delay
+
         obj = self.obj
-        if not obj or not obj.pk:
-            return
-        campo = self.db.campo
-        if campo:
-            setattr(obj.db, campo, self.db.valore_precedente)
-        if self.db.messaggio_scadenza:
-            obj.msg(self.db.messaggio_scadenza)
+        if obj and obj.pk:
+            campo = self.db.campo
+            if campo:
+                setattr(obj.db, campo, self.db.valore_precedente)
+            if self.db.messaggio_scadenza:
+                obj.msg(attributo_T(self, "messaggio_scadenza"))
+        # Audit del 15 dicembre 2026 (CMB-25): con `repeats = 1` Evennia
+        # ferma lo script ma non cancella la riga, e ne restava una per ogni
+        # potenziamento mai scaduto. Come StatoScadenzaScript: si elimina,
+        # fuori dal callback in corso.
+        delay(0, self.delete)
 
 
 class CorpseDecayScript(Script):
@@ -321,7 +371,8 @@ class CorpseDecayScript(Script):
             if stanza:
                 for contenuto in list(obj.contents):
                     contenuto.move_to(stanza, quiet=True, move_type="drop")
-                stanza.msg_contents(f"{obj.key} si dissolve in polvere.")
+                stanza.msg_contents(T("{cadavere} si dissolve in polvere.", "{cadavere} crumbles to dust."),
+                                    mapping={"cadavere": obj})
             obj.delete()
         except Exception:
             from evennia.utils import logger
@@ -405,7 +456,7 @@ class StatoScadenzaScript(Script):
                 # per Invisibilita'/Invisibilita' di Massa - Fase K, sesta tornata)
                 setattr(obj.db, campo_bool, False)
             if self.db.messaggio_scadenza:
-                obj.msg(self.db.messaggio_scadenza)
+                obj.msg(attributo_T(self, "messaggio_scadenza"))
         # Esaurito il suo compito, lo script si elimina: con `repeats = 1`
         # Evennia lo ferma soltanto, e in Evennia 6.1 fermare NON cancella
         # la riga (vedi la nota in world/effetti.py), che resterebbe quindi
@@ -438,6 +489,12 @@ class EffettoPeriodicoScript(Script):
             from evennia.utils import delay
             delay(0, self.delete)
             return
+        if obj.location is None and obj.is_typeclass("typeclasses.characters.Character", exact=False):
+            # Audit del 15 dicembre 2026 (CMB-11): veleno e peste
+            # continuavano a colpire chi si era scollegato, fino a ucciderlo
+            # fuori dal gioco. Mentre il personaggio e' fuori, l'effetto
+            # resta sospeso: il colpo non conta e riprende al rientro.
+            return
         import random
         quantita = self.db.danno_min
         if self.db.danno_max and self.db.danno_max > self.db.danno_min:
@@ -453,11 +510,11 @@ class EffettoPeriodicoScript(Script):
                 obj.db.hp = min(obj.db.hp_max, prima + quantita)
             quantita = (obj.db.hp or 0) - prima
             if self.db.messaggio_tick and quantita:
-                obj.msg(self.db.messaggio_tick.format(danno=quantita))
+                obj.msg(attributo_T(self, "messaggio_tick").format(danno=quantita))
             morto = False
         else:
             if self.db.messaggio_tick:
-                obj.msg(self.db.messaggio_tick.format(danno=quantita))
+                obj.msg(attributo_T(self, "messaggio_tick").format(danno=quantita))
             morto = obj.subisci_danno(quantita, fisico=False)
 
         self.db.tick_fatti = (self.db.tick_fatti or 0) + 1
@@ -472,7 +529,7 @@ class EffettoPeriodicoScript(Script):
                 stati.pop(self.db.stato, None)
                 obj.db.stati = stati
             if self.db.messaggio_fine:
-                obj.msg(self.db.messaggio_fine)
+                obj.msg(attributo_T(self, "messaggio_fine"))
             # come in StatoScadenzaScript: eliminare, non solo fermare, e
             # farlo fuori dal callback in corso
             from evennia.utils import delay

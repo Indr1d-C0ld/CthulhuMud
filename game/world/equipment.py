@@ -27,19 +27,20 @@ formule di combattimento in typeclasses/living.py):
 
 import random
 
+from world.lingua import T
 from world.skills import SKILLS
 
 # Slot disponibili. "arma" e' l'unico slot di WIELD; il resto e' WEAR.
 SLOT_ARMA = "arma"
 SLOTS = {
-    "arma": "impugnato in mano",
-    "scudo": "portato come scudo",
-    "testa": "indossato in testa",
-    "corpo": "indossato sul corpo",
-    "mani": "indossato sulle mani",
-    "gambe": "indossato sulle gambe",
-    "piedi": "indossato ai piedi",
-    "amuleto": "indossato come amuleto",
+    "arma": T("impugnato in mano", "wielded"),
+    "scudo": T("portato come scudo", "worn as shield"),
+    "testa": T("indossato in testa", "worn on head"),
+    "corpo": T("indossato sul corpo", "worn on body"),
+    "mani": T("indossato sulle mani", "worn on hands"),
+    "gambe": T("indossato sulle gambe", "worn on legs"),
+    "piedi": T("indossato ai piedi", "worn on feet"),
+    "amuleto": T("indossato come amuleto", "worn as amulet"),
 }
 
 CONDIZIONE_INIZIALE = 100
@@ -95,11 +96,11 @@ def condizione_di(oggetto):
 def descrizione_condizione(oggetto):
     c = condizione_di(oggetto)
     if c <= 0:
-        return " |r(rotto)|n"
+        return T(" |r(rotto)|n", " |r(broken)|n")
     if c < 30:
-        return " |r(molto danneggiato)|n"
+        return T(" |r(molto danneggiato)|n", " |r(badly damaged)|n")
     if c < 70:
-        return " |y(danneggiato)|n"
+        return T(" |y(danneggiato)|n", " |y(damaged)|n")
     return ""
 
 
@@ -109,11 +110,16 @@ def degrada(oggetto, quantita=None):
     alcun bonus, finche' non viene riparato."""
     if not e_equipaggiabile(oggetto):
         return
+    if oggetto.db.indistruttibile:
+        # Audit del 15 dicembre 2026 (MAG-19): reso permanente con
+        # l'incantesimo Permanenza (world/magic.py:_effetto_permanence)
+        return
     quantita = quantita if quantita is not None else random.randint(0, 2)
     attuale = condizione_di(oggetto)
     nuova = max(0, attuale - quantita)
     if attuale > 0 and nuova == 0 and oggetto.location:
-        oggetto.location.msg_contents(f"{oggetto.key} si rompe!")
+        oggetto.location.msg_contents(T("{oggetto} si rompe!", "{oggetto} breaks!"),
+                                      mapping={"oggetto": oggetto})
     oggetto.db.condizione = nuova
 
 

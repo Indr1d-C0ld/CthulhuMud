@@ -21,7 +21,8 @@ affacciano sulla stessa via (es. Via Derby Ovest ne ospita 4).
 
 from evennia.utils import create, search
 
-from world.rooms_arkham import _get_or_create_street
+from world.lingua import T, imposta_bilingue, imposta_inglese
+from world.rooms_arkham import _allinea_direzione, _get_or_create_street
 from world.arkham_catalog import ARKHAM_BUILDINGS
 
 TAG_CATEGORY = "arkham_building"
@@ -42,683 +43,893 @@ TAG_CATEGORY = "arkham_building"
 # lo stesso risultato corretto per puro caso.
 _ORARI_PER_NOME = {nome_it: orari for (_, nome_it, _, _, _, orari) in ARKHAM_BUILDINGS}
 _ORARI_PER_NOME.update({
-    "Bottega di Hans Yodin, Mastro Calzolaio": _ORARI_PER_NOME["Hans Yodin, Mastro Calzolaio"],
-    "Cappelleria di V. Carrington": _ORARI_PER_NOME["V. Carrington, Cappellaia Esperta"],
-    "Bottega di Charles Browning, Mastro Armaiolo": _ORARI_PER_NOME["Charles Browning - Mastro Armaiolo"],
-    "Bottega di Harold Wingham, Mastro Carpentiere Navale": _ORARI_PER_NOME["Harold Wingham - Mastro Carpentiere Navale"],
+    "Bottega di Hans Yodin, Mastro Calzolaio": _ORARI_PER_NOME["Hans Yodin, Mastro Calzolaio"],  # non tradurre
+    "Cappelleria di V. Carrington": _ORARI_PER_NOME["V. Carrington, Cappellaia Esperta"],  # non tradurre
+    "Bottega di Charles Browning, Mastro Armaiolo": _ORARI_PER_NOME["Charles Browning - Mastro Armaiolo"],  # non tradurre
+    "Bottega di Harold Wingham, Mastro Carpentiere Navale": _ORARI_PER_NOME["Harold Wingham - Mastro Carpentiere Navale"],  # non tradurre
 })
 
 # chiave_edificio -> (nome, via_di_riferimento, chiave_uscita_dalla_via,
 #                      alias_uscita, descrizione)
+# Nome, uscita e descrizione sono T(italiano, inglese): i nomi inglesi
+# degli edifici sono quelli originali (world/arkham_catalog.py); gli
+# alias inglesi delle uscite sono in ALIAS_USCITE_EN, piu' sotto.
 BUILDINGS = {
     "city_courthouse": (
-        "Tribunale Municipale",
+        T("Tribunale Municipale", "City Courthouse"),
         "college_ovest",
+        T("tribunale", "courthouse"),
         "tribunale",
-        "tribunale",
-        "Colonne di granito grigio incorniciano l'ingresso. All'interno, "
-        "corridoi di marmo freddo conducono alle aule dove si "
-        "decidono i destini di Arkham - e talvolta, si dice, qualcosa "
-        "di piu' oscuro delle solite dispute civili.",
+        T("Colonne di granito grigio incorniciano l'ingresso. All'interno, "
+          "corridoi di marmo freddo conducono alle aule dove si "
+          "decidono i destini di Arkham - e talvolta, si dice, qualcosa "
+          "di piu' oscuro delle solite dispute civili.",
+          "Columns of gray granite frame the entrance. Inside, corridors "
+          "of cold marble lead to the courtrooms where the fates of "
+          "Arkham are decided - and sometimes, they say, something darker "
+          "than the usual civil disputes."),
     ),
     "city_hall": (
-        "Municipio",
+        T("Municipio", "City Hall"),
         "west_sud",
+        T("municipio", "city hall"),
         "municipio",
-        "municipio",
-        "L'edificio piu' imponente della città vecchia, con una cupola "
-        "di rame ormai verdastra. Impiegati indaffarati vanno e "
-        "vengono tra sportelli di legno scuro.",
+        T("L'edificio piu' imponente della città vecchia, con una cupola "
+          "di rame ormai verdastra. Impiegati indaffarati vanno e "
+          "vengono tra sportelli di legno scuro.",
+          "The most imposing building in the old town, crowned by a "
+          "copper dome long since gone green. Busy clerks come and go "
+          "between counters of dark wood."),
     ),
     "fire_department": (
-        "Caserma dei Vigili del Fuoco",
+        T("Caserma dei Vigili del Fuoco", "Fire Department"),
         "garrison_sud",
+        T("caserma", "fire station"),
         "caserma",
-        "caserma",
-        "Le autopompe rosse luccicano, perfettamente lucidate, in "
-        "attesa del prossimo allarme. Un palo di ottone scende dal "
-        "piano superiore dei dormitori.",
+        T("Le autopompe rosse luccicano, perfettamente lucidate, in "
+          "attesa del prossimo allarme. Un palo di ottone scende dal "
+          "piano superiore dei dormitori.",
+          "The red fire engines gleam, polished to perfection, awaiting "
+          "the next alarm. A brass pole drops down from the dormitories "
+          "on the upper floor."),
     ),
     "medical_center": (
-        "Centro Medico Regionale Miskatonic",
+        T("Centro Medico Regionale Miskatonic", "Miskatonic Regional Medical Center"),
         "west_sud",
-        "centro medico",
+        T("centro medico", "medical center"),
         "ospedale",
-        "L'odore di disinfettante permea ogni corridoio. Infermiere in "
-        "uniforme bianca si muovono rapide tra le corsie, mentre "
-        "qualche paziente lancia sguardi vitrei al soffitto.",
+        T("L'odore di disinfettante permea ogni corridoio. Infermiere in "
+          "uniforme bianca si muovono rapide tra le corsie, mentre "
+          "qualche paziente lancia sguardi vitrei al soffitto.",
+          "The smell of disinfectant permeates every corridor. Nurses in "
+          "white uniforms move briskly between the wards, while a few "
+          "patients stare glassily at the ceiling."),
     ),
     "miskatonic_university": (
-        "Ingresso della Miskatonic University",
+        T("Ingresso della Miskatonic University", "Miskatonic University Entrance"),
         "church_ovest",
+        T("universita", "university"),
         "universita",
-        "universita",
-        "Un imponente cancello in ferro battuto segna l'ingresso "
-        "principale del campus. Oltre le sue sbarre si intravedono "
-        "edifici in stile georgiano e studenti che si affrettano tra "
-        "una lezione e l'altra, ignari - per ora - di certi scaffali "
-        "della biblioteca universitaria.",
+        T("Un imponente cancello in ferro battuto segna l'ingresso "
+          "principale del campus. Oltre le sue sbarre si intravedono "
+          "edifici in stile georgiano e studenti che si affrettano tra "
+          "una lezione e l'altra, ignari - per ora - di certi scaffali "
+          "della biblioteca universitaria.",
+          "An imposing wrought-iron gate marks the main entrance to the "
+          "campus. Beyond its bars you glimpse Georgian buildings and "
+          "students hurrying from one lecture to the next, unaware - for "
+          "now - of certain shelves in the university library."),
     ),
     "police_station": (
-        "Commissariato di Polizia",
+        T("Commissariato di Polizia", "Police Station"),
         "peabody_sud",
+        T("commissariato", "police station"),
         "commissariato",
-        "commissariato",
-        "Un edificio severo in mattoni rossi. Il tenente di turno alza "
-        "appena lo sguardo dalla scrivania quando qualcuno entra, "
-        "come se avesse gia' visto tutto cio' che Arkham puo' offrire "
-        "- e sapesse di sbagliarsi.",
+        T("Un edificio severo in mattoni rossi. Il tenente di turno alza "
+          "appena lo sguardo dalla scrivania quando qualcuno entra, "
+          "come se avesse gia' visto tutto cio' che Arkham puo' offrire "
+          "- e sapesse di sbagliarsi.",
+          "A stern building of red brick. The lieutenant on duty barely "
+          "looks up from his desk when someone walks in, as if he had "
+          "already seen everything Arkham has to offer - and knew he was "
+          "wrong."),
     ),
     "post_office": (
-        "Ufficio Postale",
+        T("Ufficio Postale", "U.S. Post Office"),
         "church_ovest",
-        "ufficio postale",
+        T("ufficio postale", "post office"),
         "posta",
-        "File ordinate di caselle postali di ottone rivestono una "
-        "parete intera. Il ticchettio dei timbri scandisce il tempo "
-        "quasi quanto l'orologio a pendolo appeso sopra gli sportelli.",
+        T("File ordinate di caselle postali di ottone rivestono una "
+          "parete intera. Il ticchettio dei timbri scandisce il tempo "
+          "quasi quanto l'orologio a pendolo appeso sopra gli sportelli.",
+          "Neat rows of brass post office boxes cover an entire wall. The "
+          "clatter of rubber stamps marks the time almost as surely as "
+          "the pendulum clock hanging above the counters."),
     ),
 
     # --- Abbigliamento (6/6) ---
     "bridal_boutique": (
-        "Boutique da Sposa di Arkham",
+        T("Boutique da Sposa di Arkham", "Arkham Bridal Boutique"),
         "river_ovest",
+        T("boutique", "bridal boutique"),
         "boutique",
-        "boutique",
-        "Abiti color avorio pendono da manichini senza volto, disposti "
-        "in vetrina come in una processione silenziosa. La sarta "
-        "sorride sempre un po' troppo a lungo alle spose.",
+        T("Abiti color avorio pendono da manichini senza volto, disposti "
+          "in vetrina come in una processione silenziosa. La sarta "
+          "sorride sempre un po' troppo a lungo alle spose.",
+          "Ivory gowns hang from faceless mannequins, arranged in the "
+          "window like a silent procession. The seamstress always smiles "
+          "at the brides a little too long."),
     ),
     "giovanni_clothing": (
-        "Abbigliamento da Uomo di Giovanni",
+        T("Abbigliamento da Uomo di Giovanni", "Giovanni's Clothing for Men"),
         "west_nord",
-        "sartoria giovanni",
+        T("sartoria giovanni", "clothier"),
         "giovanni",
-        "Completi di lana pettinata e cappelli a bombetta riempiono gli "
-        "scaffali. Giovanni stesso misura ogni cliente con un metro da "
-        "sarto e un'attenzione quasi eccessiva.",
+        T("Completi di lana pettinata e cappelli a bombetta riempiono gli "
+          "scaffali. Giovanni stesso misura ogni cliente con un metro da "
+          "sarto e un'attenzione quasi eccessiva.",
+          "Worsted wool suits and bowler hats fill the shelves. Giovanni "
+          "himself measures every customer with a tailor's tape and an "
+          "attention that borders on the excessive."),
     ),
     "hans_yodin": (
-        "Bottega di Hans Yodin, Mastro Calzolaio",
+        T("Bottega di Hans Yodin, Mastro Calzolaio", "Hans Yodin, Master Cobbler"),
         "fishe_nord",
+        T("calzoleria", "cobbler"),
         "calzoleria",
-        "calzoleria",
-        "L'odore di cuoio e cera impregna ogni angolo. Hans lavora "
-        "curvo sul suo banco, e giura di riconoscere il carattere di "
-        "un uomo dalla suola consumata delle sue scarpe.",
+        T("L'odore di cuoio e cera impregna ogni angolo. Hans lavora "
+          "curvo sul suo banco, e giura di riconoscere il carattere di "
+          "un uomo dalla suola consumata delle sue scarpe.",
+          "The smell of leather and wax soaks every corner. Hans works "
+          "hunched over his bench, and swears he can tell a man's "
+          "character from the worn soles of his shoes."),
     ),
     "miss_ann": (
-        "Moda da Donna di Miss Ann",
+        T("Moda da Donna di Miss Ann", "Miss Ann's Fashions for Ladies"),
         "church_ovest",
+        T("sartoria", "fashions"),
         "sartoria",
-        "sartoria",
-        "Rotoli di seta e merletto sono impilati fino al soffitto. Le "
-        "commesse sussurrano tra loro ogni volta che una cliente "
-        "distoglie lo sguardo.",
+        T("Rotoli di seta e merletto sono impilati fino al soffitto. Le "
+          "commesse sussurrano tra loro ogni volta che una cliente "
+          "distoglie lo sguardo.",
+          "Bolts of silk and lace are piled up to the ceiling. The "
+          "shopgirls whisper among themselves every time a customer looks "
+          "away."),
     ),
     "carrington_milliner": (
-        "Cappelleria di V. Carrington",
+        T("Cappelleria di V. Carrington", "V. Carrington, Expert Milliner"),
         "main_ovest",
+        T("cappelleria", "milliner"),
         "cappelleria",
-        "cappelleria",
-        "Cappelli di ogni foggia occupano teste di legno allineate su "
-        "mensole polverose, come un pubblico silenzioso e un po' "
-        "inquietante.",
+        T("Cappelli di ogni foggia occupano teste di legno allineate su "
+          "mensole polverose, come un pubblico silenzioso e un po' "
+          "inquietante.",
+          "Hats of every shape sit on wooden heads lined up along dusty "
+          "shelves, like a silent and somewhat unsettling audience."),
     ),
     "watkins_formal": (
-        "Abiti Eleganti Watkins",
+        T("Abiti Eleganti Watkins", "Watkins' Formal Wear"),
         "river_ovest",
-        "abiti eleganti",
+        T("abiti eleganti", "formal wear"),
         "watkins",
-        "Smoking neri e papillon bianchi sono esposti con cura "
-        "maniacale. Qui si vestono gli invitati ai ricevimenti piu' "
-        "in vista di Arkham - e talvolta ai loro funerali.",
+        T("Smoking neri e papillon bianchi sono esposti con cura "
+          "maniacale. Qui si vestono gli invitati ai ricevimenti piu' "
+          "in vista di Arkham - e talvolta ai loro funerali.",
+          "Black tuxedos and white bow ties are displayed with obsessive "
+          "care. This is where the guests of Arkham's most prominent "
+          "receptions are dressed - and sometimes the guests of their "
+          "funerals."),
     ),
 
     # --- Cibo e locali (6/6) ---
     "fish_market": (
-        "Mercato del Pesce di Arkham",
+        T("Mercato del Pesce di Arkham", "Arkham Fish Market"),
         "derby_ovest",
-        "mercato del pesce",
+        T("mercato del pesce", "fish market"),
         "mercato",
-        "Banchi di ghiaccio esibiscono il pescato del giorno. Alcuni "
-        "esemplari, pescati piu' a largo del solito, hanno squame di "
-        "una lucentezza che i pescivendoli preferiscono non commentare.",
+        T("Banchi di ghiaccio esibiscono il pescato del giorno. Alcuni "
+          "esemplari, pescati piu' a largo del solito, hanno squame di "
+          "una lucentezza che i pescivendoli preferiscono non commentare.",
+          "Beds of ice display the day's catch. A few specimens, caught "
+          "farther out than usual, have scales of a sheen the fishmongers "
+          "would rather not discuss."),
     ),
     "barlows_butcher": (
-        "Macelleria Barlow",
+        T("Macelleria Barlow", "Barlow's Butcher Shop"),
         "church_ovest",
+        T("macelleria", "butcher"),
         "macelleria",
-        "macelleria",
-        "Carcasse appese ad ganci di ferro ondeggiano appena a ogni "
-        "apertura di porta. Il macellaio affila i coltelli con un "
-        "ritmo che mette involontariamente a disagio.",
+        T("Carcasse appese ad ganci di ferro ondeggiano appena a ogni "
+          "apertura di porta. Il macellaio affila i coltelli con un "
+          "ritmo che mette involontariamente a disagio.",
+          "Carcasses hanging from iron hooks sway slightly every time the "
+          "door opens. The butcher sharpens his knives with a rhythm that "
+          "cannot help but make you uneasy."),
     ),
     "black_dahlia": (
-        "Jazz Club Black Dahlia",
+        T("Jazz Club Black Dahlia", "Black Dahlia Jazz Club"),
         "jenkin_nord",
-        "jazz club",
+        T("jazz club", "jazz club"),
         "dalia",
-        "Fumo di sigaretta e note di tromba riempiono la sala a "
-        "qualunque ora. Si dice che qui si possa comprare molto piu' "
-        "del solo contrabbando, per chi sa chi chiedere.",
+        T("Fumo di sigaretta e note di tromba riempiono la sala a "
+          "qualunque ora. Si dice che qui si possa comprare molto piu' "
+          "del solo contrabbando, per chi sa chi chiedere.",
+          "Cigarette smoke and trumpet notes fill the room at any hour. "
+          "They say you can buy a great deal more than bootleg liquor "
+          "here, if you know whom to ask."),
     ),
     "blue_ballroom": (
-        "La Sala da Ballo Blu",
+        T("La Sala da Ballo Blu", "The Blue Ballroom"),
         "washington_ovest",
-        "sala da ballo",
+        T("sala da ballo", "ballroom"),
         "ballroom",
-        "Un lampadario di cristallo proietta riflessi azzurrastri "
-        "sulla pista da ballo lucidata. L'orchestra suona fino "
-        "all'alba per chi ha di che pagare l'ingresso.",
+        T("Un lampadario di cristallo proietta riflessi azzurrastri "
+          "sulla pista da ballo lucidata. L'orchestra suona fino "
+          "all'alba per chi ha di che pagare l'ingresso.",
+          "A crystal chandelier casts bluish reflections on the polished "
+          "dance floor. The orchestra plays until dawn for anyone who can "
+          "pay the cover."),
     ),
     "cat_and_fiddle": (
-        "Il Pub Il Gatto e il Violino",
+        T("Il Pub Il Gatto e il Violino", "The Cat and Fiddle Pub"),
         "derby_est",
+        T("pub", "pub"),
         "pub",
-        "pub",
-        "Birra scura e chiacchiere sommesse riempiono questo locale dal "
-        "soffitto basso. I marinai di passaggio raccontano storie che "
-        "gli avventori abituali fingono di non credere.",
+        T("Birra scura e chiacchiere sommesse riempiono questo locale dal "
+          "soffitto basso. I marinai di passaggio raccontano storie che "
+          "gli avventori abituali fingono di non credere.",
+          "Dark beer and quiet talk fill this low-ceilinged pub. Sailors "
+          "passing through tell stories the regulars pretend not to "
+          "believe."),
     ),
     "dovers_groceries": (
-        "Drogheria Dover",
+        T("Drogheria Dover", "Dover's Groceries"),
         "church_ovest",
+        T("drogheria", "grocery"),
         "drogheria",
-        "drogheria",
-        "Barattoli di conserve e sacchi di farina sono impilati con "
-        "ordine quasi militare. Il proprietario conosce per nome ogni "
-        "famiglia della via, e i loro segreti insieme ai loro debiti.",
+        T("Barattoli di conserve e sacchi di farina sono impilati con "
+          "ordine quasi militare. Il proprietario conosce per nome ogni "
+          "famiglia della via, e i loro segreti insieme ai loro debiti.",
+          "Jars of preserves and sacks of flour are stacked with almost "
+          "military order. The owner knows every family on the street by "
+          "name, and their secrets along with their debts."),
     ),
 
     # --- Altri negozi (23/23) ---
     "leatherworks": (
-        "Lavorazione del Cuoio di Arkham",
+        T("Lavorazione del Cuoio di Arkham", "Arkham Leatherworks"),
         "college_ovest",
+        T("pelletteria", "leatherworks"),
         "pelletteria",
-        "pelletteria",
-        "Valigie, cinture e finimenti da cavallo pendono da ogni "
-        "parete. L'odore di cuoio conciato e' cosi' intenso da far "
-        "lacrimare gli occhi ai clienti meno abituati.",
+        T("Valigie, cinture e finimenti da cavallo pendono da ogni "
+          "parete. L'odore di cuoio conciato e' cosi' intenso da far "
+          "lacrimare gli occhi ai clienti meno abituati.",
+          "Suitcases, belts and horse harness hang from every wall. The "
+          "smell of tanned leather is so strong it makes the eyes of less "
+          "hardened customers water."),
     ),
     "medical_supplies": (
-        "Forniture Mediche di Arkham",
+        T("Forniture Mediche di Arkham", "Arkham Medical Supplies"),
         "derby_est",
-        "forniture mediche",
+        T("forniture mediche", "medical supplies"),
         "forniture",
-        "Scaffali di vetro espongono strumenti chirurgici lucidati e "
-        "boccette etichettate a mano. Alcuni strumenti in fondo alla "
-        "vetrina non sembrano avere un uso medico convenzionale.",
+        T("Scaffali di vetro espongono strumenti chirurgici lucidati e "
+          "boccette etichettate a mano. Alcuni strumenti in fondo alla "
+          "vetrina non sembrano avere un uso medico convenzionale.",
+          "Glass shelves display polished surgical instruments and hand-labeled vials. Some of the instruments at the back of the case do not seem to have any conventional medical use."),
     ),
     "burns_agricultural": (
-        "Prodotti Agricoli Burns",
+        T("Prodotti Agricoli Burns", "Burns Agricultural Goods"),
         "main_ovest",
-        "prodotti agricoli",
+        T("prodotti agricoli", "agricultural goods"),
         "burns",
-        "Sacchi di sementi e attrezzi agricoli riempiono il negozio "
-        "fino al soffitto. Il proprietario parla volentieri del "
-        "raccolto, meno volentieri di certi campi ai margini della "
-        "città che nessuno vuole più coltivare.",
+        T("Sacchi di sementi e attrezzi agricoli riempiono il negozio "
+          "fino al soffitto. Il proprietario parla volentieri del "
+          "raccolto, meno volentieri di certi campi ai margini della "
+          "città che nessuno vuole più coltivare.",
+          "Sacks of seed and farm tools fill the shop to the ceiling. The "
+          "owner is happy to talk about the harvest, less happy to talk "
+          "about certain fields at the edge of town that nobody wants to "
+          "farm anymore."),
     ),
     "carlas_collectibles": (
-        "Da Collezione di Carla",
+        T("Da Collezione di Carla", "Carla's Collectibles"),
         "west_sud",
-        "collezionismo",
+        T("collezionismo", "collectibles"),
         "carla",
-        "Francobolli, monete e cartoline d'epoca riempiono vetrinette "
-        "polverose. Carla giura che ogni pezzo ha una storia, e su "
-        "alcuni preferisce non dilungarsi.",
+        T("Francobolli, monete e cartoline d'epoca riempiono vetrinette "
+          "polverose. Carla giura che ogni pezzo ha una storia, e su "
+          "alcuni preferisce non dilungarsi.",
+          "Stamps, coins and old postcards fill dusty display cases. "
+          "Carla swears every piece has a story, and about some of them "
+          "she would rather not dwell."),
     ),
     "browning_gunsmith": (
-        "Bottega di Charles Browning, Mastro Armaiolo",
+        T("Bottega di Charles Browning, Mastro Armaiolo", "Charles Browning - Master Gun Smith"),
         "garrison_sud",
+        T("armeria", "gun shop"),
         "armeria",
-        "armeria",
-        "Fucili da caccia e rivoltelle sono esposti con la cura di "
-        "opere d'arte. Ultimamente, dice Browning, le vendite di "
-        "munizioni d'argento sono aumentate in modo curioso.",
+        T("Fucili da caccia e rivoltelle sono esposti con la cura di "
+          "opere d'arte. Ultimamente, dice Browning, le vendite di "
+          "munizioni d'argento sono aumentate in modo curioso.",
+          "Hunting rifles and revolvers are displayed with the care due "
+          "to works of art. Lately, Browning says, sales of silver "
+          "ammunition have risen in a curious way."),
     ),
     "clarke_furniture": (
-        "Mobili di Qualita' Clarke e Figli",
+        T("Mobili di Qualita' Clarke e Figli", "Clarke and Sons Quality Furniture"),
         "hyde_ovest",
-        "mobilificio",
+        T("mobilificio", "furniture"),
         "mobili",
-        "Credenze intagliate e sedie imbottite riempiono la sala "
-        "espositiva. L'odore di vernice fresca copre solo in parte "
-        "quello del legno vecchio riciclato da altre case.",
+        T("Credenze intagliate e sedie imbottite riempiono la sala "
+          "espositiva. L'odore di vernice fresca copre solo in parte "
+          "quello del legno vecchio riciclato da altre case.",
+          "Carved sideboards and upholstered chairs fill the showroom. "
+          "The smell of fresh varnish only partly covers that of old wood "
+          "salvaged from other houses."),
     ),
     "eddies_bikes": (
-        "L'Emporio delle Biciclette di Eddie",
+        T("L'Emporio delle Biciclette di Eddie", "Eddie's Bike Emporium"),
         "peabody_sud",
-        "biciclette",
+        T("biciclette", "bicycles"),
         "eddie",
-        "Biciclette lucide sono appese al soffitto e allineate contro "
-        "le pareti. Eddie ripara qualunque cosa abbia due ruote, "
-        "fischiettando sempre la stessa strana melodia.",
+        T("Biciclette lucide sono appese al soffitto e allineate contro "
+          "le pareti. Eddie ripara qualunque cosa abbia due ruote, "
+          "fischiettando sempre la stessa strana melodia.",
+          "Shiny bicycles hang from the ceiling and stand in rows along "
+          "the walls. Eddie repairs anything with two wheels, always "
+          "whistling the same strange tune."),
     ),
     "garricks_knickknacks": (
-        "Ninnoli di Garrick",
+        T("Ninnoli di Garrick", "Garrick's Knick-knacks"),
         "crane_ovest",
-        "ninnoli",
+        T("ninnoli", "knick-knacks"),
         "garrick",
-        "Un caotico assortimento di soprammobili, bottoni e chincaglie "
-        "riempie ogni ripiano. Trovare qualcosa di preciso qui è quasi "
-        "impossibile - trovare qualcosa di inaspettato, garantito.",
+        T("Un caotico assortimento di soprammobili, bottoni e chincaglie "
+          "riempie ogni ripiano. Trovare qualcosa di preciso qui è quasi "
+          "impossibile - trovare qualcosa di inaspettato, garantito.",
+          "A chaotic assortment of ornaments, buttons and trinkets fills "
+          "every shelf. Finding something specific here is nearly "
+          "impossible - finding something unexpected is guaranteed."),
     ),
     "jamisons_hunting": (
-        "Forniture da Caccia Jamison",
+        T("Forniture da Caccia Jamison", "Jamison's Hunting Supplies"),
         "boundary_sud",
-        "forniture da caccia",
+        T("forniture da caccia", "hunting supplies"),
         "caccia",
-        "Trappole, richiami e cartucce riempiono gli scaffali. Alcune "
-        "trappole esposte in vetrina sembrano pensate per qualcosa di "
-        "ben più grande della normale selvaggina locale.",
+        T("Trappole, richiami e cartucce riempiono gli scaffali. Alcune "
+          "trappole esposte in vetrina sembrano pensate per qualcosa di "
+          "ben più grande della normale selvaggina locale.",
+          "Traps, lures and cartridges fill the shelves. Some of the "
+          "traps displayed in the window seem meant for something much "
+          "larger than the usual local game."),
     ),
     "janson_hardware": (
-        "Ferramenta e Forniture Famiglia Janson",
+        T("Ferramenta e Forniture Famiglia Janson", "Janson Family Hardware and Supplies"),
         "derby_ovest",
+        T("ferramenta", "hardware"),
         "ferramenta",
-        "ferramenta",
-        "Chiodi, corde e attrezzi di ogni tipo sono ordinati in "
-        "cassetti etichettati a mano. Il proprietario sa sempre "
-        "esattamente cosa serve, spesso prima ancora che tu lo chieda.",
+        T("Chiodi, corde e attrezzi di ogni tipo sono ordinati in "
+          "cassetti etichettati a mano. Il proprietario sa sempre "
+          "esattamente cosa serve, spesso prima ancora che tu lo chieda.",
+          "Nails, rope and tools of every kind are sorted into hand-labeled drawers. The owner always knows exactly what you need, often before you even ask."),
     ),
     "wingham_shipwright": (
-        "Bottega di Harold Wingham, Mastro Carpentiere Navale",
+        T("Bottega di Harold Wingham, Mastro Carpentiere Navale", "Harold Wingham - Master Shipwright"),
         "french_hill_sud",
-        "cantiere navale",
+        T("cantiere navale", "shipwright"),
         "cantiere",
-        "Modellini di navi e attrezzi da carpentiere riempiono la "
-        "bottega, con l'odore di catrame e legno di quercia stagionato "
-        "che si respira fin dall'ingresso.",
+        T("Modellini di navi e attrezzi da carpentiere riempiono la "
+          "bottega, con l'odore di catrame e legno di quercia stagionato "
+          "che si respira fin dall'ingresso.",
+          "Model ships and carpenter's tools fill the workshop, and the "
+          "smell of tar and seasoned oak greets you right at the door."),
     ),
     "heaples_toys": (
-        "Giocattoli e Giochi di Heaple",
+        T("Giocattoli e Giochi di Heaple", "Heaple's Toys and Games"),
         "washington_ovest",
+        T("giocattoli", "toys"),
         "giocattoli",
-        "giocattoli",
-        "Trenini a molla e bambole di porcellana riempiono le vetrine. "
-        "Alcune bambole, esposte in un angolo poco illuminato, hanno "
-        "occhi che sembrano seguire i visitatori.",
+        T("Trenini a molla e bambole di porcellana riempiono le vetrine. "
+          "Alcune bambole, esposte in un angolo poco illuminato, hanno "
+          "occhi che sembrano seguire i visitatori.",
+          "Wind-up trains and porcelain dolls fill the windows. A few "
+          "dolls, set out in a poorly lit corner, have eyes that seem to "
+          "follow the visitors."),
     ),
     "margarets_curio": (
-        "Il Negozio di Curiosita' di Margaret",
+        T("Il Negozio di Curiosita' di Margaret", "Margaret's Curio Shop"),
         "curwen_ovest",
-        "curiosita",
+        T("curiosita", "curio shop"),
         "margaret",
-        "Maschere tribali, pietre levigate e libri rilegati in modo "
-        "insolito riempiono ogni angolo. Margaret non vende mai nulla "
-        "a chi fa troppe domande sulla provenienza.",
+        T("Maschere tribali, pietre levigate e libri rilegati in modo "
+          "insolito riempiono ogni angolo. Margaret non vende mai nulla "
+          "a chi fa troppe domande sulla provenienza.",
+          "Tribal masks, polished stones and strangely bound books fill "
+          "every corner. Margaret never sells anything to those who ask "
+          "too many questions about where it came from."),
     ),
     "marvins_tattoo": (
-        "Lo Studio di Tatuaggi di Marvin",
+        T("Lo Studio di Tatuaggi di Marvin", "Marvin's Tattoo Parlor"),
         "fishe_nord",
+        T("tatuaggi", "tattoo parlor"),
         "tatuaggi",
-        "tatuaggi",
-        "Disegni di ancore, sirene e simboli meno convenzionali "
-        "tappezzano le pareti. Marvin lavora in silenzio, e i suoi "
-        "clienti abituali portano tutti lo stesso strano segno.",
+        T("Disegni di ancore, sirene e simboli meno convenzionali "
+          "tappezzano le pareti. Marvin lavora in silenzio, e i suoi "
+          "clienti abituali portano tutti lo stesso strano segno.",
+          "Designs of anchors, mermaids and less conventional symbols "
+          "paper the walls. Marvin works in silence, and his regular "
+          "customers all bear the same strange mark."),
     ),
     "mchughs_antiques": (
-        "Antiquariato McHugh",
+        T("Antiquariato McHugh", "McHugh's Antiques"),
         "church_ovest",
-        "antiquario mchugh",
+        T("antiquario mchugh", "mchugh's antiques"),
         "mchugh",
-        "Mobili d'epoca e specchi anneriti dal tempo riempiono la sala. "
-        "Alcuni pezzi, dice il proprietario, sono tornati indietro piu' "
-        "volte da clienti che non sapevano spiegarne il motivo.",
+        T("Mobili d'epoca e specchi anneriti dal tempo riempiono la sala. "
+          "Alcuni pezzi, dice il proprietario, sono tornati indietro piu' "
+          "volte da clienti che non sapevano spiegarne il motivo.",
+          "Period furniture and mirrors blackened by time fill the room. "
+          "Some pieces, the owner says, have come back more than once "
+          "from customers who could not explain why."),
     ),
     "mcnally_motors": (
-        "Veicoli a Motore McNally",
+        T("Veicoli a Motore McNally", "McNally Motor Vehicles"),
         "peabody_sud",
-        "concessionaria",
+        T("concessionaria", "motor vehicles"),
         "mcnally",
-        "Automobili lucide occupano la sala espositiva, il metallo "
-        "cromato che riflette la luce del lampione fuori dalla "
-        "vetrina.",
+        T("Automobili lucide occupano la sala espositiva, il metallo "
+          "cromato che riflette la luce del lampione fuori dalla "
+          "vetrina.",
+          "Gleaming automobiles fill the showroom, their chrome "
+          "reflecting the light of the streetlamp outside the window."),
     ),
     "peabody_pets": (
-        "Animali Peabody",
+        T("Animali Peabody", "Peabody Pets"),
         "peabody_sud",
-        "animali",
+        T("animali", "pet shop"),
         "peabody",
-        "Gabbie di uccelli canori e acquari di pesci tropicali riempiono "
-        "il negozio di cinguettii. In fondo alla sala, una gabbia "
-        "vuota reca ancora un'etichetta con un nome che nessuno vuole "
-        "leggere ad alta voce.",
+        T("Gabbie di uccelli canori e acquari di pesci tropicali riempiono "
+          "il negozio di cinguettii. In fondo alla sala, una gabbia "
+          "vuota reca ancora un'etichetta con un nome che nessuno vuole "
+          "leggere ad alta voce.",
+          "Cages of songbirds and tanks of tropical fish fill the shop "
+          "with chirping. At the back of the room, an empty cage still "
+          "bears a label with a name nobody wants to read aloud."),
     ),
     "prentices_books": (
-        "Libri e Tomi di Prentice",
+        T("Libri e Tomi di Prentice", "Prentice's Books and Tomes"),
         "derby_ovest",
+        T("libreria", "bookshop"),
         "libreria",
-        "libreria",
-        "Scaffali alti fino al soffitto custodiscono romanzi, manuali "
-        "e qualche volume più antico tenuto sotto chiave dietro il "
-        "bancone, disponibile solo a clienti di fiducia.",
+        T("Scaffali alti fino al soffitto custodiscono romanzi, manuali "
+          "e qualche volume più antico tenuto sotto chiave dietro il "
+          "bancone, disponibile solo a clienti di fiducia.",
+          "Shelves reaching to the ceiling hold novels, manuals and a few "
+          "older volumes kept under lock and key behind the counter, "
+          "available only to trusted customers."),
     ),
     "prescotts_gems": (
-        "La Gioielleria di Prescott",
+        T("La Gioielleria di Prescott", "Prescott's Gem Shop"),
         "washington_est",
-        "gioielleria prescott",
+        T("gioielleria prescott", "prescott's gems"),
         "prescott",
-        "Pietre preziose scintillano sotto teche di vetro illuminate. "
-        "Prescott valuta ogni pietra con una lente e uno sguardo che "
-        "sembra vedere oltre la semplice purezza del taglio.",
+        T("Pietre preziose scintillano sotto teche di vetro illuminate. "
+          "Prescott valuta ogni pietra con una lente e uno sguardo che "
+          "sembra vedere oltre la semplice purezza del taglio.",
+          "Precious stones sparkle under lighted glass cases. Prescott "
+          "appraises every stone with a loupe and a gaze that seems to "
+          "see beyond the mere purity of the cut."),
     ),
     "princes_jewelry": (
-        "La Galleria di Gioielli di Prince",
+        T("La Galleria di Gioielli di Prince", "Prince's Jewelry Galleria"),
         "river_ovest",
-        "gioielleria prince",
+        T("gioielleria prince", "prince's jewelry"),
         "prince",
-        "Anelli e collane sono disposti su velluto scuro, illuminati "
-        "da lampade che ne esaltano ogni sfaccettatura.",
+        T("Anelli e collane sono disposti su velluto scuro, illuminati "
+          "da lampade che ne esaltano ogni sfaccettatura.",
+          "Rings and necklaces are laid out on dark velvet, lit by lamps "
+          "that bring out every facet."),
     ),
     "salters_antiques": (
-        "Antiquariato Salter",
+        T("Antiquariato Salter", "Salter's Antiques"),
         "derby_ovest",
-        "antiquario salter",
+        T("antiquario salter", "salter's antiques"),
         "salter",
-        "Orologi da parete fermi a orari diversi tappezzano una parete "
-        "intera. Nessuno dei due proprietari, padre e figlio, ha mai "
-        "spiegato perche' nessuno venga mai rimesso in moto.",
+        T("Orologi da parete fermi a orari diversi tappezzano una parete "
+          "intera. Nessuno dei due proprietari, padre e figlio, ha mai "
+          "spiegato perche' nessuno venga mai rimesso in moto.",
+          "Wall clocks stopped at different hours cover an entire wall. "
+          "Neither of the two owners, father and son, has ever explained "
+          "why none of them is ever wound again."),
     ),
     "strausbergs_tobacco": (
-        "La Tabaccheria Pregiata di Strausberg",
+        T("La Tabaccheria Pregiata di Strausberg", "Strausberg's Fine Tobacco Shop"),
         "armitage_ovest",
-        "tabaccheria",
+        T("tabaccheria", "tobacconist"),
         "tabacco",
-        "L'aroma dolciastro del tabacco da pipa impregna l'aria. "
-        "Strausberg vanta miscele importate da porti che pochi dei suoi "
-        "clienti saprebbero indicare su una mappa.",
+        T("L'aroma dolciastro del tabacco da pipa impregna l'aria. "
+          "Strausberg vanta miscele importate da porti che pochi dei suoi "
+          "clienti saprebbero indicare su una mappa.",
+          "The sweetish aroma of pipe tobacco soaks the air. Strausberg "
+          "boasts of blends imported from ports few of his customers "
+          "could find on a map."),
     ),
     "zimmerman_luggage": (
-        "La Valigeria Zimmerman",
+        T("La Valigeria Zimmerman", "Zimmerman Luggage Shop"),
         "armitage_ovest",
-        "valigeria",
+        T("valigeria", "luggage"),
         "valigie",
-        "Bauli da viaggio e valigie di cuoio sono impilati fino al "
-        "soffitto, pronti per chiunque debba lasciare Arkham - o per "
-        "chi debba nasconderci qualcosa dentro.",
+        T("Bauli da viaggio e valigie di cuoio sono impilati fino al "
+          "soffitto, pronti per chiunque debba lasciare Arkham - o per "
+          "chi debba nasconderci qualcosa dentro.",
+          "Steamer trunks and leather suitcases are stacked to the "
+          "ceiling, ready for anyone who must leave Arkham - or who must "
+          "hide something inside them."),
     ),
 
     # --- Luoghi di culto (7/7) ---
     "asbury_methodist": (
-        "Chiesa Metodista-Episcopale Asbury",
+        T("Chiesa Metodista-Episcopale Asbury", "Asbury Methodist-Episcopal Church"),
         "boundary_sud",
-        "chiesa metodista",
+        T("chiesa metodista", "methodist church"),
         "asbury",
-        "Panche di legno scuro si allineano ordinate sotto vetrate "
-        "semplici. Il pastore predica con voce ferma, come se sapesse "
-        "esattamente contro cosa sta mettendo in guardia la sua "
-        "congregazione.",
+        T("Panche di legno scuro si allineano ordinate sotto vetrate "
+          "semplici. Il pastore predica con voce ferma, come se sapesse "
+          "esattamente contro cosa sta mettendo in guardia la sua "
+          "congregazione.",
+          "Pews of dark wood stand in neat rows beneath plain windows. "
+          "The pastor preaches in a firm voice, as if he knew exactly "
+          "what he is warning his congregation against."),
     ),
     "convent_st_teresa": (
-        "Il Convento di Santa Teresa",
+        T("Il Convento di Santa Teresa", "The Convent of St. Teresa"),
         "west_sud",
+        T("convento", "convent"),
         "convento",
-        "convento",
-        "Un silenzio quasi assoluto regna dietro le sue mura di pietra. "
-        "Le suore camminano a passo lento nei corridoi, pregando per "
-        "l'anima di una città che forse non merita più preghiere.",
+        T("Un silenzio quasi assoluto regna dietro le sue mura di pietra. "
+          "Le suore camminano a passo lento nei corridoi, pregando per "
+          "l'anima di una città che forse non merita più preghiere.",
+          "An almost absolute silence reigns behind its stone walls. The "
+          "nuns walk slowly through the corridors, praying for the soul "
+          "of a town that perhaps no longer deserves prayers."),
     ),
     "first_baptist": (
-        "Prima Chiesa Battista di Arkham",
+        T("Prima Chiesa Battista di Arkham", "First Baptist Church of Arkham"),
         "church_est",
-        "chiesa battista",
+        T("chiesa battista", "baptist church"),
         "battista",
-        "Un semplice campanile bianco svetta sopra il tetto a "
-        "capanna. All'interno, il coro prova gli inni della domenica "
-        "con un fervore che rasenta la disperazione.",
+        T("Un semplice campanile bianco svetta sopra il tetto a "
+          "capanna. All'interno, il coro prova gli inni della domenica "
+          "con un fervore che rasenta la disperazione.",
+          "A plain white steeple rises above the gabled roof. Inside, the "
+          "choir rehearses Sunday's hymns with a fervor that verges on "
+          "desperation."),
     ),
     "miskatonic_synagogue": (
-        "Sinagoga Miskatonic",
+        T("Sinagoga Miskatonic", "Miskatonic Synagogue"),
         "church_ovest",
+        T("sinagoga", "synagogue"),
         "sinagoga",
-        "sinagoga",
-        "La Stella di David decora il portale d'ingresso in legno "
-        "scolpito. All'interno, antichi testi sono custoditi con una "
-        "cura che va oltre il semplice rispetto religioso.",
+        T("La Stella di David decora il portale d'ingresso in legno "
+          "scolpito. All'interno, antichi testi sono custoditi con una "
+          "cura che va oltre il semplice rispetto religioso.",
+          "The Star of David adorns the carved wooden doorway. Inside, "
+          "ancient texts are kept with a care that goes beyond mere "
+          "religious respect."),
     ),
     "st_genisius": (
-        "Basilica di San Genesio",
+        T("Basilica di San Genesio", "St. Genisius' Basilica"),
         "parsonage_sud",
+        T("basilica", "basilica"),
         "basilica",
-        "basilica",
-        "Guglie di pietra si innalzano sopra vetrate policrome. "
-        "L'odore di incenso e cera d'api accoglie i fedeli fin dalla "
-        "soglia della grande navata.",
+        T("Guglie di pietra si innalzano sopra vetrate policrome. "
+          "L'odore di incenso e cera d'api accoglie i fedeli fin dalla "
+          "soglia della grande navata.",
+          "Stone spires rise above stained-glass windows. The smell of "
+          "incense and beeswax greets the faithful from the very "
+          "threshold of the great nave."),
     ),
     "st_stanislaus": (
-        "Chiesa di San Stanislao",
+        T("Chiesa di San Stanislao", "St. Stanislaus' Church"),
         "derby_est",
-        "chiesa di san stanislao",
+        T("chiesa di san stanislao", "st. stanislaus' church"),
         "stanislao",
-        "Una piccola chiesa di mattoni rossi, frequentata soprattutto "
-        "dalla comunità polacca della città. Le candele votive non si "
-        "spengono mai del tutto, nemmeno di notte.",
+        T("Una piccola chiesa di mattoni rossi, frequentata soprattutto "
+          "dalla comunità polacca della città. Le candele votive non si "
+          "spengono mai del tutto, nemmeno di notte.",
+          "A small church of red brick, attended mostly by the town's "
+          "Polish community. The votive candles never quite go out, not "
+          "even at night."),
     ),
     "st_toads_mission": (
-        "Missione di San Rospo",
+        T("Missione di San Rospo", "St. Toad's Mission"),
         "federal_nord",
+        T("missione", "st. toad's mission"),
         "missione",
-        "missione",
-        "Un edificio modesto che offre pasti caldi e un letto ai "
-        "senzatetto della città. Il nome, dicono i più anziani, "
-        "risale a una storia che è meglio non chiedere di raccontare "
-        "due volte.",
+        T("Un edificio modesto che offre pasti caldi e un letto ai "
+          "senzatetto della città. Il nome, dicono i più anziani, "
+          "risale a una storia che è meglio non chiedere di raccontare "
+          "due volte.",
+          "A modest building offering hot meals and a bed to the town's "
+          "homeless. The name, the old-timers say, goes back to a story "
+          "better not asked about twice."),
     ),
 
     # --- Banche (2/2) ---
     "first_bank": (
-        "Prima Banca di Arkham",
+        T("Prima Banca di Arkham", "First Bank of Arkham"),
         "college_est",
-        "prima banca",
+        T("prima banca", "first bank"),
         "banca",
-        "Un caveau blindato domina il piano interrato, mentre al piano "
-        "terra impiegati in gilet scuro contano banconote dietro "
-        "sportelli di ottone lucidato.",
+        T("Un caveau blindato domina il piano interrato, mentre al piano "
+          "terra impiegati in gilet scuro contano banconote dietro "
+          "sportelli di ottone lucidato.",
+          "An armored vault dominates the basement, while on the ground "
+          "floor clerks in dark vests count banknotes behind counters of "
+          "polished brass."),
     ),
     "second_bank": (
-        "Seconda Banca di Arkham",
+        T("Seconda Banca di Arkham", "Second Bank of Arkham"),
         "church_ovest",
-        "seconda banca",
+        T("seconda banca", "second bank"),
         "seconda",
-        "Una succursale piu' piccola, incastonata dentro i confini "
-        "stessi del campus della Miskatonic University, usata "
-        "soprattutto da docenti e studenti facoltosi.",
+        T("Una succursale piu' piccola, incastonata dentro i confini "
+          "stessi del campus della Miskatonic University, usata "
+          "soprattutto da docenti e studenti facoltosi.",
+          "A smaller branch, tucked within the very grounds of the Miskatonic University campus, used mostly by faculty and well-to-do students."),
     ),
 
     # --- Alberghi (3/3) ---
     "dombrowski_boarding": (
-        "La Pensione di Dombrowski",
+        T("La Pensione di Dombrowski", "Dombrowski's Boarding House"),
         "pickman_est",
+        T("pensione", "boarding house"),
         "pensione",
-        "pensione",
-        "Camere modeste ma pulite, affittate soprattutto a operai e "
-        "marinai di passaggio. La padrona di casa non fa mai troppe "
-        "domande, purché l'affitto sia pagato in anticipo.",
+        T("Camere modeste ma pulite, affittate soprattutto a operai e "
+          "marinai di passaggio. La padrona di casa non fa mai troppe "
+          "domande, purché l'affitto sia pagato in anticipo.",
+          "Modest but clean rooms, let mostly to laborers and sailors "
+          "passing through. The landlady never asks too many questions, "
+          "as long as the rent is paid in advance."),
     ),
     "grand_hotel": (
-        "Il Grand Hotel di Arkham",
+        T("Il Grand Hotel di Arkham", "The Grand Hotel of Arkham"),
         "jenkin_nord",
-        "grand hotel",
+        T("grand hotel", "grand hotel"),
         "grandhotel",
-        "Un atrio sfarzoso con lampadari di cristallo accoglie gli "
-        "ospiti piu' facoltosi di passaggio ad Arkham. Il personale "
-        "in livrea si muove con discrezione quasi innaturale.",
+        T("Un atrio sfarzoso con lampadari di cristallo accoglie gli "
+          "ospiti piu' facoltosi di passaggio ad Arkham. Il personale "
+          "in livrea si muove con discrezione quasi innaturale.",
+          "A sumptuous lobby with crystal chandeliers welcomes the "
+          "wealthiest guests passing through Arkham. The liveried staff "
+          "moves with an almost unnatural discretion."),
     ),
     "miskatonic_hotel": (
-        "Hotel Miskatonic",
+        T("Hotel Miskatonic", "Miskatonic Hotel"),
         "pickman_ovest",
-        "hotel miskatonic",
+        T("hotel miskatonic", "miskatonic hotel"),
         "hotel",
-        "Un albergo di categoria media, popolare tra i visitatori "
-        "dell'università. La hall profuma sempre vagamente di muffa, "
-        "per quanto il personale si sforzi di mascherarlo.",
+        T("Un albergo di categoria media, popolare tra i visitatori "
+          "dell'università. La hall profuma sempre vagamente di muffa, "
+          "per quanto il personale si sforzi di mascherarlo.",
+          "A middling hotel, popular with visitors to the university. The "
+          "lobby always smells faintly of mildew, however hard the staff "
+          "tries to hide it."),
     ),
 
     # --- Luoghi all'aperto (3/3) ---
     "municipal_park": (
-        "Parco Municipale di Arkham",
+        T("Parco Municipale di Arkham", "Arkham Municipal Park"),
         "garrison_sud",
+        T("parco", "park"),
         "parco",
-        "parco",
-        "Vialetti ghiaiosi serpeggiano tra aiuole curate e vecchie "
-        "querce. Di notte, pochi cittadini si avventurano oltre la "
-        "prima fila di lampioni.",
+        T("Vialetti ghiaiosi serpeggiano tra aiuole curate e vecchie "
+          "querce. Di notte, pochi cittadini si avventurano oltre la "
+          "prima fila di lampioni.",
+          "Gravel paths wind between neat flowerbeds and old oaks. At "
+          "night, few townsfolk venture past the first row of "
+          "streetlamps."),
     ),
     "assyrian_gardens": (
-        "I Giardini Assiri",
+        T("I Giardini Assiri", "Assyrian Gardens"),
         "powder_mill_sud",
+        T("giardini", "gardens"),
         "giardini",
-        "giardini",
-        "Un giardino pubblico in stile esotico, con statue e fontane "
-        "ispirate a un'antichità che ha ben poco a che fare con la "
-        "Nuova Inghilterra.",
+        T("Un giardino pubblico in stile esotico, con statue e fontane "
+          "ispirate a un'antichità che ha ben poco a che fare con la "
+          "Nuova Inghilterra.",
+          "A public garden in an exotic style, with statues and fountains "
+          "inspired by an antiquity that has very little to do with New "
+          "England."),
     ),
     "olde_towne_cemetery": (
-        "Il Cimitero della Citta' Vecchia",
+        T("Il Cimitero della Citta' Vecchia", "Olde Towne Cemetery"),
         "lich_est",
+        T("cimitero", "cemetery"),
         "cimitero",
-        "cimitero",
-        "Lapidi consumate dal tempo si inclinano tra alberi secolari. "
-        "Alcune tombe, le piu' antiche, portano nomi che compaiono "
-        "ancora, di tanto in tanto, nei registri civici della città.",
+        T("Lapidi consumate dal tempo si inclinano tra alberi secolari. "
+          "Alcune tombe, le piu' antiche, portano nomi che compaiono "
+          "ancora, di tanto in tanto, nei registri civici della città.",
+          "Time-worn headstones lean among centuries-old trees. Some of "
+          "the graves, the oldest ones, bear names that still turn up, "
+          "now and then, in the town's civic registers."),
     ),
 
     # --- Altri luoghi (14/16 - Mortis & Carver e la stazione radio
     # gestiti a parte piu' sotto, la prima perche' riusa una stanza
     # gia' esistente da rooms_newbie.py) ---
     "community_theatre": (
-        "Teatro Comunale di Arkham",
+        T("Teatro Comunale di Arkham", "Arkham Community Theatre"),
         "garrison_nord",
+        T("teatro", "theatre"),
         "teatro",
-        "teatro",
-        "Un modesto teatro che ospita rappresentazioni itineranti e "
-        "recite scolastiche. Le poltrone in velluto rosso hanno visto "
-        "tempi migliori.",
+        T("Un modesto teatro che ospita rappresentazioni itineranti e "
+          "recite scolastiche. Le poltrone in velluto rosso hanno visto "
+          "tempi migliori.",
+          "A modest theater that hosts touring companies and school "
+          "plays. The red velvet seats have seen better days."),
     ),
     "historical_society": (
-        "La Societa' Storica di Arkham",
+        T("La Societa' Storica di Arkham", "The Arkham Historical Society"),
         "church_ovest",
-        "societa storica",
+        T("societa storica", "historical society"),
         "storia",
-        "Vetrine espongono documenti coloniali e ritratti di antenati "
-        "arkhamiti dallo sguardo severo. Alcuni faldoni d'archivio "
-        "restano permanentemente chiusi al pubblico.",
+        T("Vetrine espongono documenti coloniali e ritratti di antenati "
+          "arkhamiti dallo sguardo severo. Alcuni faldoni d'archivio "
+          "restano permanentemente chiusi al pubblico.",
+          "Display cases show colonial documents and portraits of stern-faced Arkham forebears. Some archive folders remain permanently closed to the public."),
     ),
     "home_elderly": (
-        "Casa di Riposo di Arkham",
+        T("Casa di Riposo di Arkham", "Arkham Home for the Elderly"),
         "derby_est",
-        "casa di riposo",
+        T("casa di riposo", "old folks' home"),
         "riposo",
-        "Un edificio tranquillo dove gli anziani della città "
-        "trascorrono gli ultimi anni. Alcuni ospiti, dicono le "
-        "infermiere, parlano nel sonno di cose che nessun manuale di "
-        "medicina saprebbe spiegare.",
+        T("Un edificio tranquillo dove gli anziani della città "
+          "trascorrono gli ultimi anni. Alcuni ospiti, dicono le "
+          "infermiere, parlano nel sonno di cose che nessun manuale di "
+          "medicina saprebbe spiegare.",
+          "A quiet building where the town's elderly spend their last "
+          "years. Some residents, the nurses say, talk in their sleep "
+          "about things no medical textbook could explain."),
     ),
     "institute_of_art": (
-        "Istituto d'Arte di Arkham",
+        T("Istituto d'Arte di Arkham", "Arkham Institute of Art"),
         "washington_ovest",
-        "istituto arte",
+        T("istituto arte", "institute of art"),
         "arte",
-        "Corridoi luminosi espongono dipinti di paesaggi locali e "
-        "ritratti. Una piccola sala sul retro, poco pubblicizzata, "
-        "ospita opere che i curatori preferiscono non commentare.",
+        T("Corridoi luminosi espongono dipinti di paesaggi locali e "
+          "ritratti. Una piccola sala sul retro, poco pubblicizzata, "
+          "ospita opere che i curatori preferiscono non commentare.",
+          "Bright corridors display paintings of local landscapes and "
+          "portraits. A small back room, little advertised, holds works "
+          "the curators would rather not discuss."),
     ),
     "museum_history": (
-        "Museo di Storia di Arkham",
+        T("Museo di Storia di Arkham", "Arkham Museum of History"),
         "college_ovest",
+        T("museo", "museum"),
         "museo",
-        "museo",
-        "Teche di vetro custodiscono reperti coloniali e strumenti "
-        "marittimi d'epoca. Un'ala del museo, chiusa da anni per "
-        "restauro, non ha mai riaperto.",
+        T("Teche di vetro custodiscono reperti coloniali e strumenti "
+          "marittimi d'epoca. Un'ala del museo, chiusa da anni per "
+          "restauro, non ha mai riaperto.",
+          "Glass cases hold colonial relics and antique maritime "
+          "instruments. One wing of the museum, closed for restoration "
+          "years ago, has never reopened."),
     ),
     "observatory": (
-        "Osservatorio di Arkham",
+        T("Osservatorio di Arkham", "Arkham Observatory"),
         "miskatonic_ovest",
+        T("osservatorio", "observatory"),
         "osservatorio",
-        "osservatorio",
-        "Una grande cupola di rame ospita il telescopio principale "
-        "dell'università. Gli astronomi qui di stanza lavorano spesso "
-        "fino alle ore piccole, annotando posizioni celesti con "
-        "un'attenzione quasi ossessiva.",
+        T("Una grande cupola di rame ospita il telescopio principale "
+          "dell'università. Gli astronomi qui di stanza lavorano spesso "
+          "fino alle ore piccole, annotando posizioni celesti con "
+          "un'attenzione quasi ossessiva.",
+          "A great copper dome houses the university's main telescope. "
+          "The astronomers stationed here often work into the small "
+          "hours, noting celestial positions with an almost obsessive "
+          "attention."),
     ),
     "arkham_observer": (
-        "L'Osservatore di Arkham",
+        T("L'Osservatore di Arkham", "The Arkham Observer"),
         "college_est",
+        T("giornale", "newspaper"),
         "giornale",
-        "giornale",
-        "Il rumore delle rotative scuote leggermente il pavimento. I "
-        "giornalisti qui dentro hanno imparato a non indagare troppo a "
-        "fondo su certe sparizioni, per il bene della loro carriera.",
+        T("Il rumore delle rotative scuote leggermente il pavimento. I "
+          "giornalisti qui dentro hanno imparato a non indagare troppo a "
+          "fondo su certe sparizioni, per il bene della loro carriera.",
+          "The rumble of the printing presses makes the floor tremble "
+          "slightly. The reporters in here have learned not to dig too "
+          "deeply into certain disappearances, for the good of their "
+          "careers."),
     ),
     "passenger_docks": (
-        "Moli Passeggeri di Arkham",
+        T("Moli Passeggeri di Arkham", "Arkham Passenger Docks"),
         "french_hill_sud",
+        T("moli", "docks"),
         "moli",
-        "moli",
-        "Piroscafi e pescherecci ormeggiano lungo banchine di legno "
-        "consumato. L'odore di sale e catrame si mescola a quello, "
-        "piu' sottile, di pesce lasciato marcire troppo a lungo.",
+        T("Piroscafi e pescherecci ormeggiano lungo banchine di legno "
+          "consumato. L'odore di sale e catrame si mescola a quello, "
+          "piu' sottile, di pesce lasciato marcire troppo a lungo.",
+          "Steamers and fishing boats are moored along wharves of worn "
+          "timber. The smell of salt and tar mingles with a subtler one, "
+          "of fish left to rot far too long."),
     ),
     "pugilists_club": (
-        "Il Club dei Pugili di Arkham",
+        T("Il Club dei Pugili di Arkham", "Arkham Pugilists' Club"),
         "west_nord",
-        "club pugilistico",
+        T("club pugilistico", "boxing club"),
         "pugili",
-        "Un ring consumato occupa il centro della sala, circondato da "
-        "gradinate di legno. L'odore di sudore e liniment non se ne va "
-        "mai del tutto.",
+        T("Un ring consumato occupa il centro della sala, circondato da "
+          "gradinate di legno. L'odore di sudore e liniment non se ne va "
+          "mai del tutto.",
+          "A worn ring fills the middle of the hall, surrounded by wooden "
+          "bleachers. The smell of sweat and liniment never quite goes "
+          "away."),
     ),
     "skeptical_minds": (
-        "Societa' delle Menti Scettiche di Arkham",
+        T("Societa' delle Menti Scettiche di Arkham", "Arkham Society of Skeptical Minds"),
         "college_ovest",
-        "societa scettici",
+        T("societa scettici", "skeptics' society"),
         "scettici",
-        "Un piccolo circolo di razionalisti si riunisce qui per "
-        "smascherare medium e ciarlatani. Ultimamente, dicono i soci "
-        "più anziani, e' sempre piu' difficile trovare qualcosa da "
-        "smascherare con certezza.",
+        T("Un piccolo circolo di razionalisti si riunisce qui per "
+          "smascherare medium e ciarlatani. Ultimamente, dicono i soci "
+          "più anziani, e' sempre piu' difficile trovare qualcosa da "
+          "smascherare con certezza.",
+          "A small circle of rationalists meets here to unmask mediums "
+          "and charlatans. Lately, the older members say, it is harder "
+          "and harder to find something to unmask with certainty."),
     ),
     "town_auction_hall": (
-        "Sala Aste Comunale di Arkham",
+        T("Sala Aste Comunale di Arkham", "Arkham Town Auction Hall"),
         "bad_water_sud",
-        "sala aste",
+        T("sala aste", "auction hall"),
         "aste",
-        "File di sedie pieghevoli fronteggiano un podio consumato. "
-        "Certi lotti, quelli provenienti da proprietà rimaste a lungo "
-        "disabitate, attirano sempre offerenti particolarmente "
-        "insistenti.",
+        T("File di sedie pieghevoli fronteggiano un podio consumato. "
+          "Certi lotti, quelli provenienti da proprietà rimaste a lungo "
+          "disabitate, attirano sempre offerenti particolarmente "
+          "insistenti.",
+          "Rows of folding chairs face a worn podium. Certain lots, those "
+          "coming from properties long left uninhabited, always draw "
+          "especially insistent bidders."),
     ),
     "train_station": (
-        "Stazione Ferroviaria di Arkham",
+        T("Stazione Ferroviaria di Arkham", "Arkham Train Station"),
         "armitage_ovest",
+        T("stazione", "train station"),
         "stazione",
-        "stazione",
-        "Una tettoia di ferro battuto copre i binari, dove il fischio "
-        "dei treni in arrivo da Boston e Providence riecheggia a ogni "
-        "ora del giorno.",
+        T("Una tettoia di ferro battuto copre i binari, dove il fischio "
+          "dei treni in arrivo da Boston e Providence riecheggia a ogni "
+          "ora del giorno.",
+          "A wrought-iron canopy shelters the tracks, where the whistle "
+          "of trains arriving from Boston and Providence echoes at every "
+          "hour of the day."),
     ),
     "old_guild_hall": (
-        "La Vecchia Sala delle Gilde",
+        T("La Vecchia Sala delle Gilde", "Old Guild Hall"),
         "main_ovest",
-        "sala delle gilde",
+        T("sala delle gilde", "guild hall"),
         "gilde",
-        "Un edificio austero dove un tempo si riunivano le "
-        "corporazioni artigiane della città. Oggi ospita perlopiu' "
-        "riunioni civiche e, di tanto in tanto, incontri più "
-        "riservati.",
+        T("Un edificio austero dove un tempo si riunivano le "
+          "corporazioni artigiane della città. Oggi ospita perlopiu' "
+          "riunioni civiche e, di tanto in tanto, incontri più "
+          "riservati.",
+          "An austere building where the town's craft guilds once met. "
+          "Today it hosts mostly civic meetings and, now and then, more "
+          "private gatherings."),
     ),
     "christmas_grotto": (
-        "La Grotta di Natale di Pearson e Figli",
+        T("La Grotta di Natale di Pearson e Figli", "Pearson and Sons' Christmas Grotto"),
         "garrison_nord",
-        "grotta di natale",
+        T("grotta di natale", "christmas grotto"),
         "grotta",
-        "Decorazioni natalizie scintillano tutto l'anno in questa "
-        "bottega stagionale, gestita da una famiglia che sembra non "
-        "invecchiare mai quanto dovrebbe.",
+        T("Decorazioni natalizie scintillano tutto l'anno in questa "
+          "bottega stagionale, gestita da una famiglia che sembra non "
+          "invecchiare mai quanto dovrebbe.",
+          "Christmas decorations sparkle all year round in this seasonal "
+          "shop, run by a family that never seems to age quite as much as "
+          "it should."),
     ),
 }
 
@@ -726,45 +937,147 @@ BUILDINGS = {
 # world/rooms_newbie.py (stesso edificio, stesso nome italiano gia'
 # coniato li'): non va duplicata, va solo agganciata alla sua via.
 MORTIS_CARVER_STREET = "lich_est"
-MORTIS_CARVER_EXIT = ("impresa funebre", "mortis")
+MORTIS_CARVER_EXIT = ("impresa funebre", "mortis")  # non tradurre
+MORTIS_CARVER_EXIT_EN = ("undertakers", ("funeral home",))  # non tradurre: alias inglese
 MORTIS_CARVER_MORGUE_TAG = "arkham_miskatonic_morgue"
 
 # WHPL Arkham Radio
 RADIO_KEY = "whpl_radio"
 RADIO_DATA = (
-    "Radio WHPL Arkham",
+    T("Radio WHPL Arkham", "WHPL Arkham Radio"),
     "peabody_nord",
+    T("radio", "radio"),
     "radio",
-    "radio",
-    "Un piccolo studio gremito di apparecchiature elettriche "
-    "ronzanti. Lo speaker legge le notizie della sera con voce "
-    "impostata, tacendo accuratamente certi fatti di cronaca che "
-    "tutta Arkham conosce comunque.",
+    T("Un piccolo studio gremito di apparecchiature elettriche "
+      "ronzanti. Lo speaker legge le notizie della sera con voce "
+      "impostata, tacendo accuratamente certi fatti di cronaca che "
+      "tutta Arkham conosce comunque.",
+      "A small studio crowded with humming electrical equipment. The "
+      "announcer reads the evening news in a practiced voice, "
+      "carefully leaving out certain news stories that all of Arkham "
+      "knows anyway."),
 )
 BUILDINGS["whpl_radio"] = RADIO_DATA
 
 
+# Alias inglesi delle uscite dalla via verso ciascun edificio, oltre al
+# nome inglese dell'uscita (in BUILDINGS). Controllati contro i nomi e
+# gli alias dei comandi: un alias d'uscita vince su un comando con lo
+# stesso nome (vedi world/comandi_italiano.py), quindi niente "home",
+# "mission", "gunsmith", "bounty"...
+ALIAS_USCITE_EN = {
+    "city_courthouse": ("court",),
+    "city_hall": ("cityhall",),
+    "fire_department": ("firehouse",),
+    "medical_center": ("hospital",),
+    "miskatonic_university": ("miskatonic",),
+    "police_station": ("police",),
+    "post_office": ("post",),
+    "bridal_boutique": ("bridal",),
+    "giovanni_clothing": ("menswear",),
+    "hans_yodin": ("shoemaker",),
+    "miss_ann": ("dressmaker",),
+    "carrington_milliner": ("hats",),
+    "watkins_formal": (),
+    "fish_market": ("market",),
+    "barlows_butcher": (),
+    "black_dahlia": ("dahlia",),
+    "blue_ballroom": (),
+    "cat_and_fiddle": ("cat and fiddle",),  # non tradurre: alias inglese
+    "dovers_groceries": ("groceries",),
+    "leatherworks": ("leather",),
+    "medical_supplies": ("supplies",),
+    "burns_agricultural": ("farm supplies",),  # non tradurre: alias inglese
+    "carlas_collectibles": (),
+    "browning_gunsmith": ("guns",),
+    "clarke_furniture": (),
+    "eddies_bikes": ("bikes",),
+    "garricks_knickknacks": ("knickknacks",),
+    "jamisons_hunting": ("hunting",),
+    "janson_hardware": (),
+    "wingham_shipwright": ("shipyard",),
+    "heaples_toys": ("toy shop",),  # non tradurre: alias inglese
+    "margarets_curio": ("curios",),
+    "marvins_tattoo": ("tattoos",),
+    "mchughs_antiques": ("antiques",),
+    "mcnally_motors": ("cars",),
+    "peabody_pets": ("pets",),
+    "prentices_books": ("books",),
+    "prescotts_gems": ("gems",),
+    "princes_jewelry": ("jewelry",),
+    "salters_antiques": ("antiques",),
+    "strausbergs_tobacco": ("tobacco",),
+    "zimmerman_luggage": (),
+    "asbury_methodist": ("methodist",),
+    "convent_st_teresa": (),
+    "first_baptist": ("baptist",),
+    "miskatonic_synagogue": (),
+    "st_genisius": (),
+    "st_stanislaus": ("stanislaus",),
+    "st_toads_mission": ("toad",),
+    "first_bank": ("bank of arkham",),  # non tradurre: alias inglese
+    "second_bank": (),
+    "dombrowski_boarding": ("boardinghouse",),
+    "grand_hotel": (),
+    "miskatonic_hotel": (),
+    "municipal_park": (),
+    "assyrian_gardens": (),
+    "olde_towne_cemetery": ("graveyard",),
+    "community_theatre": ("theater",),
+    "historical_society": ("history",),
+    "home_elderly": ("rest home",),  # non tradurre: alias inglese
+    "institute_of_art": ("art",),
+    "museum_history": (),
+    "observatory": (),
+    "arkham_observer": ("observer",),
+    "passenger_docks": (),
+    "pugilists_club": ("boxing",),
+    "skeptical_minds": ("skeptics",),
+    "town_auction_hall": ("auctions",),
+    "train_station": ("railroad",),
+    "old_guild_hall": ("guilds",),
+    "christmas_grotto": ("grotto",),
+    "whpl_radio": (),
+}
+
+
+def _allinea_edificio(room, chiave):
+    """Nome e descrizione inglesi della stanza-edificio, e nome e alias
+    inglesi della sua uscita dalla via (idempotente)."""
+    nome, via_chiave, uscita_dalla_via, _alias, descrizione = BUILDINGS[chiave]
+    imposta_bilingue(room, "desc", descrizione)
+    imposta_inglese(room, nome=nome.per("en"))
+    for uscita in room.exits:
+        _allinea_direzione(uscita)  # "fuori" -> out
+    via_room = _get_or_create_street(via_chiave)
+    for uscita in via_room.exits:
+        if uscita.destination and uscita.destination.id == room.id:
+            imposta_inglese(uscita, nome=uscita_dalla_via.per("en"),
+                            alias=ALIAS_USCITE_EN.get(chiave, ()))
+
+
 def _get_or_create_building(chiave):
-    """Trova la stanza-edificio <chiave>, o la crea e la collega alla sua via."""
+    """Trova la stanza-edificio <chiave>, o la crea e la collega alla sua
+    via. In tutti e due i casi le da' nome e descrizione inglesi."""
     tag_key = f"building_{chiave}"
-    nome = BUILDINGS[chiave][0]
+    nome = BUILDINGS[chiave][0].per("it")
     existing = search.search_tag(tag_key, category=TAG_CATEGORY)
     if existing:
         room = existing[0]
         room.db.orari = _ORARI_PER_NOME.get(nome)
+        _allinea_edificio(room, chiave)
         return room
 
-    nome, via_chiave, uscita_dalla_via, alias, descrizione = BUILDINGS[chiave]
+    _nome, via_chiave, uscita_dalla_via, alias, descrizione = BUILDINGS[chiave]
     via_room = _get_or_create_street(via_chiave)
 
     room = create.create_object("typeclasses.rooms.Room", key=nome)
-    room.db.desc = descrizione
     room.db.orari = _ORARI_PER_NOME.get(nome)  # world/tempo.py - None se non e' un negozio o manca dalla fonte
     room.tags.add(tag_key, category=TAG_CATEGORY)
 
     create.create_object(
         "typeclasses.exits.Exit",
-        key=uscita_dalla_via,
+        key=uscita_dalla_via.per("it"),
         aliases=[alias] if alias else [],
         location=via_room,
         destination=room,
@@ -776,6 +1089,7 @@ def _get_or_create_building(chiave):
         location=room,
         destination=via_room,
     )
+    _allinea_edificio(room, chiave)
     return room
 
 
@@ -816,6 +1130,14 @@ def _collega_mortis_carver():
             location=morgue_room,
             destination=via,
         )
+    # nomi inglesi delle due uscite (anche se c'erano gia')
+    nome_en, alias_en = MORTIS_CARVER_EXIT_EN
+    for e in via.exits:
+        if e.destination and e.destination.id == morgue_room.id:
+            imposta_inglese(e, nome=nome_en, alias=alias_en)
+    for e in morgue_room.exits:
+        if e.destination and e.destination.id == via.id:
+            _allinea_direzione(e)
     return morgue_room
 
 

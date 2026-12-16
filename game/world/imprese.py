@@ -26,27 +26,29 @@ proprie) sono un'altra questione: vedi world/quest.py.
 
 import time
 
+from world.lingua import T
+
 # {deed_id: (titolo_verbatim_dalla_fonte, visibilita', allineamento)}
 # visibilita': "pubblico" | "privato" | "segreto"
 REGISTRO_IMPRESE = {
-    "deed_56": ("Laureato alla Miskatonic University", "pubblico", None),
-    "deed_57": ("Sacerdote di Marduk", "pubblico", "cattivo"),
-    "deed_59": ("Qualcosa si e' risvegliato dentro di te!", "pubblico", None),
-    "deed_60": ("Ha completato un capolavoro", "pubblico", None),
-    "deed_81": ("Supporto da Ammiraglio per la Scuola Ufficiali", "pubblico", None),
-    "deed_82": ("Ha risolto il suo primo caso", "pubblico", None),
-    "deed_83": ("Andato oltre le frontiere della natura umana", "privato", "cattivo"),
-    "deed_84": ("Apprendista Druido", "pubblico", None),
-    "deed_85": ("Avatar del Sole", "pubblico", "buono"),
-    "deed_86": ("Avatar di Dagon", "pubblico", "cattivo"),
-    "deed_1309": ("Sacerdote di Yog-Sothoth", "pubblico", "cattivo"),
-    "deed_1319": ("Sacerdote di Dagon", "pubblico", "cattivo"),
-    "deed_1329": ("Sacerdote di Shub-Niggurath", "pubblico", "cattivo"),
-    "deed_3796": ("Ha compiuto un sacrificio degno a Thanatos", "privato", "cattivo"),
-    "deed_4316": ("Ha completato un Sentiero degli Eletti", "pubblico", None),
-    "deed_9004": ("Seguace di Bast", "pubblico", None),
-    "deed_9061": ("Si e' dimostrato/a valoroso/a in combattimento", "pubblico", "buono"),
-    "deed_9071": ("Cavaliere di Ulthar!", "pubblico", "buono"),
+    "deed_56": (T("Laureato alla Miskatonic University", "Graduated from Miskatonic University"), "pubblico", None),
+    "deed_57": (T("Sacerdote di Marduk", "Priest of Marduk"), "pubblico", "cattivo"),
+    "deed_59": (T("Qualcosa si e' risvegliato dentro di te!", "Something has awakened within!"), "pubblico", None),
+    "deed_60": (T("Ha completato un capolavoro", "Completed a Master's Piece"), "pubblico", None),
+    "deed_81": (T("Supporto da Ammiraglio per la Scuola Ufficiali", "Admiral support for Officer School"), "pubblico", None),
+    "deed_82": (T("Ha risolto il suo primo caso", "Solved your first case"), "pubblico", None),
+    "deed_83": (T("Andato oltre le frontiere della natura umana", "Gone beyond the frontiers of human nature"), "privato", "cattivo"),
+    "deed_84": (T("Apprendista Druido", "Druid Apprentice"), "pubblico", None),
+    "deed_85": (T("Avatar del Sole", "Avatar of the Sun"), "pubblico", "buono"),
+    "deed_86": (T("Avatar di Dagon", "Avatar of Dagon"), "pubblico", "cattivo"),
+    "deed_1309": (T("Sacerdote di Yog-Sothoth", "Priest of Yog-Sothoth"), "pubblico", "cattivo"),
+    "deed_1319": (T("Sacerdote di Dagon", "Priest of Dagon"), "pubblico", "cattivo"),
+    "deed_1329": (T("Sacerdote di Shub-Niggurath", "Priest of Shub-Niggurath"), "pubblico", "cattivo"),
+    "deed_3796": (T("Ha compiuto un sacrificio degno a Thanatos", "Made a worthy sacrifice to Thanatos"), "privato", "cattivo"),
+    "deed_4316": (T("Ha completato un Sentiero degli Eletti", "Completed a Path of the Chosen"), "pubblico", None),
+    "deed_9004": (T("Seguace di Bast", "Follower of Bast"), "pubblico", None),
+    "deed_9061": (T("Si e' dimostrato/a valoroso/a in combattimento", "Has proven worthy in combat"), "pubblico", "buono"),
+    "deed_9071": (T("Cavaliere di Ulthar!", "Knight of Ulthar!"), "pubblico", "buono"),
 }
 
 
@@ -95,14 +97,14 @@ def rendi_pubblica(personaggio, deed_id):
     (ok, messaggio)."""
     imprese = personaggio.db.imprese or set()
     if deed_id not in imprese:
-        return False, "Non hai compiuto questa impresa."
+        return False, T("Non hai compiuto questa impresa.", "You have not accomplished this deed.")
     voce = REGISTRO_IMPRESE.get(deed_id)
     if not voce:
-        return False, "Impresa sconosciuta."
+        return False, T("Impresa sconosciuta.", "Unknown deed.")
     titolo, visibilita, _ = voce
     if visibilita == "segreto":
-        return False, "Questa impresa non puo' essere resa pubblica."
+        return False, T("Questa impresa non puo' essere resa pubblica.", "This deed cannot be made public.")
     dettagli = personaggio.db.deed_dettagli or {}
     dettagli.setdefault(deed_id, {})["resa_pubblica"] = True
     personaggio.db.deed_dettagli = dettagli
-    return True, f"La tua impresa \"{titolo}\" e' ora pubblica."
+    return True, T("La tua impresa \"{titolo}\" e' ora pubblica.", "Your deed \"{titolo}\" is now public.").format(titolo=titolo)

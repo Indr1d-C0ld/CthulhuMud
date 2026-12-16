@@ -1,0 +1,76 @@
+{% extends "webclient/base.html" %}
+{% load static %}
+{% comment %}
+Il client web di Evennia (evennia/web/templates/webclient/webclient.html),
+nella lingua del sito: le due lingue sono in web/lingua_web.py e nel plugin
+web/static/webclient/js/plugins/cthulhu_lingua.js, che
+
+- se il sito e' in inglese e il visitatore non ha fatto l'accesso al sito,
+  manda da solo LANGUAGE ENGLISH alla schermata d'ingresso del gioco
+  (dopo il login vale la preferenza dell'account);
+- se il sito e' in italiano, traduce i testi dell'interfaccia del client
+  (opzioni, pulsanti, avvisi), che Evennia scrive in inglese.
+
+Django-template blocks available for overloading:
+    - connecting     - custom connect messages
+    - jquery_import  - for changing to a local jquery version
+    - guilib_import  - for using your own gui lib
+{% endcomment %}
+
+{% block connecting %}
+{% if not en %}
+{% comment %}
+Senza JavaScript il client non funziona e base.html di Evennia lo dice in
+inglese (#noscript, che JavaScript toglie quando c'e'). In italiano lo si
+nasconde e lo si dice qui: <noscript> si vede solo senza JavaScript.
+{% endcomment %}
+<noscript>
+  <style>#noscript { display: none; }</style>
+  <div class="err">
+    <h3>Errore: il client MUD di Evennia ha bisogno di JavaScript.</h3>
+    <p>Disattiva eventuali blocchi degli script, oppure usa un browser che supporti JavaScript.</p>
+    <p>L'errore può dipendere anche dalla libreria jQuery online, se non è raggiungibile.</p>
+  </div>
+</noscript>
+{% endif %}
+{% endblock %}
+
+{% block guilib_import %}
+{{ block.super }}
+<script type="text/javascript">
+    // Per cthulhu_lingua.js: la lingua del sito e se il visitatore ha gia'
+    // fatto l'accesso al sito (allora il client entra in gioco da solo).
+    var cthulhuLingua = "{{ lingua|default:'it' }}";
+    var cthulhuAutenticato = {% if user.is_authenticated %}true{% else %}false{% endif %};
+</script>
+<script src="{% static "webclient/js/plugins/cthulhu_lingua.js" %}" type="text/javascript" charset="utf-8"></script>
+{% endblock %}
+
+{% block client %}
+
+<!-- Basic toolbar -->
+<div id="toolbar"></div>
+
+<!-- "Main" Content -->
+<div id="main"  class="split split-vertical" data-role-default>
+  <div id="main-sub" class="split-sub">
+    <div id="messagewindow"></div>
+  </div>
+</div>
+<!-- "Input" Pane -->
+<div id="input" class="split split-vertical" data-role-input data-update-append>
+  <div id="inputform" class="wrapper">
+    <div id="prompt" class="prompt">
+    </div>
+    <div id="inputcontrol" class="input-group">
+      <textarea id="inputfield" type="text" class="form-control"></textarea>
+      <span class="input-group-btn">
+        <button class="btn btn-large btn-outline-primary" id="inputsend" type="button" value="" title="{% T "Invia" "Send" %}">&gt;</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+{% endblock %}

@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+.kotlin/
+*.jks
+*.keystore
+keystore.env
+# in dist/ resta solo l'APK firmato da distribuire (FileGator); niente file intermedi
+dist/allineato.apk
+*.idsig

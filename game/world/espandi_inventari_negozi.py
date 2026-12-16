@@ -16,6 +16,7 @@ ampliate nei rispettivi moduli.
 
 from evennia.utils import search
 
+from world.economia import inventario_per_db
 from world.popola_negozi import NEGOZI_DA_POPOLARE
 from world.popola_negozi_abbigliamento import NEGOZI as NEGOZI_ABBIGLIAMENTO
 from world.popola_negozi_cibo import NEGOZI as NEGOZI_CIBO
@@ -63,6 +64,8 @@ def espandi_inventari_negozi():
             non_trovati.append(tag_chiave)
             continue
         mercante = mercanti[0]
-        mercante.db.negozio = inventario
+        # due lingue: le voci scritte con T() diventano campo italiano +
+        # gemello <campo>_en (world/economia.py, voce_per_db)
+        mercante.db.negozio = inventario_per_db(inventario)
         aggiornati.append((mercante.key, len(inventario)))
     return aggiornati, non_trovati

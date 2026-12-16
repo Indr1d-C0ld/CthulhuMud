@@ -64,7 +64,63 @@ import random
 
 from world.spells import SPELLS, nome_incantesimo
 from world.skills import nome_skill
-from world.colori import magia, onirico, orrore, pericolo
+from world.colori import ORRORE_MAGIA, DREAMLANDS, PERICOLO, RESET
+from world.lingua import T, N, Testo, unisci, attributo_T, imposta_bilingue, imposta_inglese, nome_per
+
+
+# Le due lingue (TRADUZIONE.md): gli effetti degli incantesimi si
+# risolvono dentro un delay, fuori dal comando, dove la lingua attiva e'
+# l'italiano. I messaggi devono quindi arrivare ai destinatari come T
+# bilingui, e i colori si aggiungono con + (che lascia il T bilingue)
+# invece che con la f-string di world.colori.colora (che lo appiattisce).
+def magia(testo):
+    return ORRORE_MAGIA + testo + RESET
+
+
+orrore = magia
+
+
+def onirico(testo):
+    return DREAMLANDS + testo + RESET
+
+
+def pericolo(testo):
+    return PERICOLO + testo + RESET
+
+
+def _annuncia(caster, testo, exclude=None, **nomi):
+    """Un messaggio (T) a tutta la stanza del lanciatore, colorato come
+    la magia. I segnaposto in `nomi` sono oggetti (ognuno vede il nome
+    nella sua lingua, come in msg_contents con mapping) o valori."""
+    caster.location.msg_contents(magia(testo), exclude=exclude, mapping=nomi)
+
+
+# I marchi elementali di Marchiatura (Brand): la chiave italiana e' cio'
+# che si salva in db.marchio, il T e' cio' che si mostra.
+MARCHI = {
+    "Fiamma": T("Fiamma", "Flame"),
+    "Gelo": T("Gelo", "Frost"),
+    "Acido": T("Acido", "Acid"),
+    "Fulmine": T("Fulmine", "Lightning"),
+}
+
+
+def nome_marchio(marchio):
+    """Il marchio di un'arma (db.marchio) come T bilingue, per mostrarlo."""
+    return MARCHI.get(marchio, marchio)
+
+
+def _crea(typeclass, nome, location=None, **kwargs):
+    """create_object per gli oggetti, le creature e i varchi che nascono
+    da un incantesimo: `nome` e' un T bilingue (o una str). La chiave resta
+    l'italiano, il nome inglese va in db.nome_en e negli alias
+    (TRADUZIONE.md 3.4)."""
+    from evennia.utils import create
+    chiave = nome.per("it") if isinstance(nome, Testo) else nome
+    oggetto = create.create_object(typeclass, key=chiave, location=location, **kwargs)
+    if isinstance(nome, Testo):
+        imposta_inglese(oggetto, nome=nome.per("en"))
+    return oggetto
 
 TEMPO_LANCIO_SECONDI = 2
 PROBABILITA_INTERRUZIONE_COMBATTIMENTO = 40
@@ -134,9 +190,15 @@ def tiro_salvezza(bersaglio, caster, spell_id):
     tiro_lanciatore = random.uniform(0, 100) + rating_lanciatore
     saggezza = (bersaglio.valore_attributo("wis")
                 if hasattr(bersaglio, "valore_attributo") else 10)
+    # Audit del 15 dicembre 2026 (MAG-1): un oggetto, un cadavere o
+    # un'uscita non hanno skill_rating, e il tiro andava in errore dentro il
+    # delay (mana perso, nessun messaggio). lancia_incantesimo ora li
+    # rifiuta prima; questo e' l'ultimo argine.
+    skill_rating = getattr(bersaglio, "skill_rating", None)
+    autodisciplina = skill_rating("self_discipline") if callable(skill_rating) else 0
     tiro_bersaglio = (
         random.uniform(0, 100)
-        + bersaglio.skill_rating("self_discipline")
+        + autodisciplina
         + saggezza / 2
     )
     return tiro_bersaglio > tiro_lanciatore
@@ -148,33 +210,35 @@ def lancia_incantesimo(caster, spell_id, bersaglio=None, testo=None, rituale=Fal
     (ok: bool, messaggio_per_il_caster: str|None)."""
     spell = SPELLS.get(spell_id)
     if not spell:
-        return False, "Incantesimo sconosciuto."
+        return False, T("Incantesimo sconosciuto.", "Unknown spell.")
 
     if caster.db.incantesimo_in_corso:
-        return False, "Stai gia' lanciando un incantesimo."
+        return False, T("Stai gia' lanciando un incantesimo.", "You are already casting a spell.")
 
     if caster.skill_rating("spell_casting") <= 0:
-        return False, "Non conosci l'arte del Lancio degli Incantesimi."
+        return False, T("Non conosci l'arte del Lancio degli Incantesimi.", "You do not know the art of Spell Casting.")
 
     skill_id = spell["skill_richiesta"]
     rating_specifico = caster.skill_rating(skill_id)
     if rating_specifico <= 0:
-        return False, f"Non conosci ancora {nome_skill(skill_id)}."
+        return False, T("Non conosci ancora {skill}.", "You do not know {skill} yet.").format(skill=nome_skill(skill_id))
 
     if rituale and caster.skill_rating("ritual_mastery") <= 0:
-        return False, "Non conosci la Maestria nei Rituali."
+        return False, T("Non conosci la Maestria nei Rituali.", "You do not know Ritual Mastery.")
 
     if spell.get("bersaglio_richiesto") and not bersaglio:
-        return False, "Questo incantesimo richiede un bersaglio."
+        return False, T("Questo incantesimo richiede un bersaglio.", "This spell requires a target.")
     if spell.get("richiede_testo") and not testo:
-        return False, "Questo incantesimo richiede un'indicazione (es. una direzione)."
+        return False, T("Questo incantesimo richiede un'indicazione (es. una direzione).",
+                        "This spell requires something more (e.g. a direction).")
     # Gli incantesimi che lavorano su un oggetto (e che possono
     # distruggerlo) non devono mai colpire un essere vivente: vedi il
     # difetto documentato in _rischio_distrugge_oggetto. Il controllo sta
     # qui, prima di scalare il mana, cosi' chi sbaglia bersaglio non paga
     # un lancio andato a vuoto.
     if spell.get("solo_oggetti") and not e_oggetto_inanimato(bersaglio):
-        return False, "Questo incantesimo agisce solo sugli oggetti: indica quale."
+        return False, T("Questo incantesimo agisce solo sugli oggetti: indica quale.",
+                        "This spell works only on objects: name one.")
     # Gli NPC di servizio (NPC.intoccabile) non possono essere bersaglio di incantesimi
     # altrui, qualunque sia l'effetto. Non basta escludere gli ostili: anche
     # Ammaliare (li trasforma in seguaci e li porta via dalla bottega),
@@ -183,10 +247,40 @@ def lancia_incantesimo(caster, spell_id, bersaglio=None, testo=None, rituale=Fal
     from world.pk import e_intoccabile, messaggio_intoccabile
     if bersaglio is not None and bersaglio is not caster and e_intoccabile(bersaglio):
         return False, messaggio_intoccabile(bersaglio)
+    # Analisi del 13 dicembre 2026: gli incantesimi ostili non
+    # consultavano le regole sulle uccisioni fra giocatori (world/pk.py),
+    # che valevano solo per KILL e MURDER.
+    # Audit del 15 dicembre 2026 (MAG-1): un incantesimo ostile su un
+    # oggetto, un cadavere o un'uscita andava in errore nel tiro salvezza,
+    # dopo aver scalato il mana. Gli incantesimi ostili colpiscono o
+    # spostano un essere: si rifiutano qui, prima di pagare.
+    if spell.get("ostile") and bersaglio is not None and not getattr(bersaglio, "vivo", False):
+        return False, T("{nome} non e' un essere vivente: questo incantesimo non ha presa.",
+                        "{nome} is not a living being: this spell finds no hold.").format(nome=N(bersaglio))
+    if spell.get("ostile"):
+        from world.pk import puo_aggredire
+        ok, messaggio = puo_aggredire(caster, bersaglio)
+        if not ok:
+            return False, messaggio
+    # Ammaliare rende il bersaglio un seguace comandabile con ORDER, che
+    # esegue qualunque comando: su un altro giocatore significava fargli
+    # consegnare l'inventario o portarlo dove si voleva. Come gia' per
+    # VAMPIRE MESMERIZE, vale solo sulle creature non giocanti.
+    if spell_id == "charm_person" and bersaglio is not None and \
+            bersaglio.is_typeclass("typeclasses.characters.Character", exact=False):
+        return False, T("Ammaliare funziona solo sulle creature non giocanti, mai su un altro giocatore.",
+                        "Charm Person works only on non-player creatures, never on another player.")
+    if spell_id == "charm_person" and bersaglio is not None and bersaglio not in _ammaliati_di(caster) \
+            and len(_ammaliati_di(caster)) >= MASSIMO_AMMALIATI:
+        return False, _messaggio_troppi_ammaliati()
+    if spell_id == "wolfbite":
+        rifiuto = _rifiuto_morso_di_lupo(caster, bersaglio)
+        if rifiuto:
+            return False, rifiuto
 
     costo = _costo_effettivo(caster, spell)
     if (caster.db.mana or 0) < costo:
-        return False, "Non hai abbastanza mana."
+        return False, T("Non hai abbastanza mana.", "You do not have enough mana.")
     caster.db.mana -= costo
 
     costo_sanita = _costo_sanita_proibita(spell)
@@ -194,29 +288,66 @@ def lancia_incantesimo(caster, spell_id, bersaglio=None, testo=None, rituale=Fal
         caster.db.sanity = max(0, (caster.db.sanity or 0) - costo_sanita)
         caster.msg(
             magia(
-                f"Il solo canalizzare {nome_incantesimo(spell_id)} ti scuote nel profondo "
-                f"(-{costo_sanita} sanity)."
+                T("Il solo canalizzare {incantesimo} ti scuote nel profondo "
+                  "(-{costo} sanity).",
+                  "Merely channeling {incantesimo} shakes you to your core "
+                  "(-{costo} sanity).").format(incantesimo=nome_incantesimo(spell_id), costo=costo_sanita)
             )
         )
 
     caster.db.incantesimo_in_corso = {
         "spell_id": spell_id, "bersaglio": bersaglio, "testo": testo, "rituale": rituale,
     }
-    verbo = "un rituale per lanciare" if rituale else "a lanciare"
-    caster.location.msg_contents(
-        magia(f"{caster.key} comincia {verbo} {nome_incantesimo(spell_id)}.")
-    )
+    if rituale:
+        messaggio = T("{attore} comincia un rituale per lanciare {incantesimo}.",
+                      "{attore} begins a ritual to cast {incantesimo}.")
+    else:
+        messaggio = T("{attore} comincia a lanciare {incantesimo}.",
+                      "{attore} begins to cast {incantesimo}.")
+    _annuncia(caster, messaggio, attore=caster, incantesimo=nome_incantesimo(spell_id))
 
     from evennia.utils import delay
     delay(TEMPO_LANCIO_SECONDI, _completa_lancio, caster)
     return True, None
 
 
+def _segnala_errore(dove, destinatario=None):
+    """Audit del 15 dicembre 2026 (MAG-20): un'eccezione dentro una
+    callback di delay() finiva nel log solo quando Twisted raccoglieva il
+    Deferred (spesso al reload successivo), e il giocatore non sapeva
+    nulla. Qui l'errore si scrive subito, con il traceback, e chi ha
+    lanciato riceve un messaggio."""
+    from evennia.utils import logger
+    logger.log_trace(f"magia: errore in {dove}")  # non tradurre
+    if destinatario is not None and getattr(destinatario, "pk", None):
+        try:
+            destinatario.msg(T("L'energia dell'incantesimo si disperde in modo imprevisto: "
+                               "qualcosa non ha funzionato.",
+                               "The energy of the spell scatters unexpectedly: something went wrong."))
+        except Exception:
+            pass
+
+
+def _togli_lancio_in_corso(caster):
+    """Audit del 15 dicembre 2026 (MAG-20): a fine lancio l'attributo
+    veniva messo a None e restava nel database, e all'avvio
+    at_server_start lo contava fra le «azioni rimaste in corso»."""
+    if caster.attributes.has("incantesimo_in_corso"):
+        caster.attributes.remove("incantesimo_in_corso")
+
+
 def _completa_lancio(caster):
     """Fase 2, eseguita dopo TEMPO_LANCIO_SECONDI: se il lancio non e'
-    stato interrotto nel frattempo (db.incantesimo_in_corso azzerato da
+    stato interrotto nel frattempo (db.incantesimo_in_corso tolto da
     interrompi_lancio), risolve successo/fallimento e l'eventuale tiro
-    salvezza del bersaglio."""
+    salvezza del bersaglio. Gli errori si registrano subito (MAG-20)."""
+    try:
+        _risolvi_lancio(caster)
+    except Exception:
+        _segnala_errore(f"_completa_lancio({getattr(caster, 'key', caster)!r})", caster)  # non tradurre
+
+
+def _risolvi_lancio(caster):
     # il lanciatore puo' essere stato cancellato durante la canalizzazione
     # (morte in PERMAPK): la callback programmata arriva comunque
     if not caster.pk:
@@ -224,11 +355,19 @@ def _completa_lancio(caster):
     dati = caster.db.incantesimo_in_corso
     if not dati:
         return
-    caster.db.incantesimo_in_corso = None
+    _togli_lancio_in_corso(caster)
+    # Audit del 15 dicembre 2026 (MAG-15): chi esce dal gioco durante la
+    # canalizzazione resta senza stanza (location None) e l'effetto andava
+    # in errore. Come cambiare stanza, uscire interrompe il lancio; il mana
+    # resta speso, come per ogni interruzione.
+    if caster.location is None or (
+            caster.is_typeclass("typeclasses.characters.Character", exact=False)
+            and not caster.sessions.count()):
+        return
     spell_id, bersaglio, testo = dati["spell_id"], dati["bersaglio"], dati["testo"]
     spell = SPELLS[spell_id]
     if bersaglio is not None and not bersaglio.pk:
-        caster.msg("Il bersaglio non e' piu' disponibile.")
+        caster.msg(T("Il bersaglio non e' piu' disponibile.", "Your target is no longer available."))
         return
     # Il bersaglio puo' essersi allontanato durante la canalizzazione.
     # Prima dell'audit totale l'incantesimo lo raggiungeva comunque,
@@ -243,7 +382,8 @@ def _completa_lancio(caster):
         from commands.cthulhu import _INCANTESIMI_BERSAGLIO_GLOBALE
         vicino = bersaglio.location in (caster.location, caster)
         if not vicino and spell_id not in _INCANTESIMI_BERSAGLIO_GLOBALE:
-            caster.msg(magia(f"{bersaglio.key} si e' allontanato/a: l'energia dell'incantesimo si disperde."))
+            caster.msg(magia(T("{nome} si e' allontanato/a: l'energia dell'incantesimo si disperde.",
+                               "{nome} has moved away: the energy of the spell disperses.").format(nome=N(bersaglio))))
             return
 
     rating_casting = caster.skill_rating("spell_casting")
@@ -256,15 +396,17 @@ def _completa_lancio(caster):
     if dati.get("rituale"):
         percentuale_successo = min(95, percentuale_successo + _bonus_rituale(caster))
     if random.uniform(0, 100) > percentuale_successo:
-        caster.location.msg_contents(magia(
-            f"{caster.key} tenta di lanciare {nome_incantesimo(spell_id)}, ma l'incantesimo fallisce."
-        ))
+        _annuncia(caster, T("{attore} tenta di lanciare {incantesimo}, ma l'incantesimo fallisce.",
+                            "{attore} tries to cast {incantesimo}, but the spell fails."),
+                  attore=caster, incantesimo=nome_incantesimo(spell_id))
         return
 
     if spell.get("ostile") and bersaglio is not None and bersaglio is not caster:
         if tiro_salvezza(bersaglio, caster, spell_id):
-            bersaglio.msg(magia(f"Resisti agli effetti di {nome_incantesimo(spell_id)}!"))
-            caster.msg(magia(f"{bersaglio.key} resiste al tuo incantesimo."))
+            bersaglio.msg(magia(T("Resisti agli effetti di {incantesimo}!",
+                                  "You resist the effects of {incantesimo}!").format(incantesimo=nome_incantesimo(spell_id))))
+            caster.msg(magia(T("{nome} resiste al tuo incantesimo.",
+                               "{nome} resists your spell.").format(nome=N(bersaglio))))
             return
 
     _esegui_effetto(spell_id, caster, bersaglio, testo)
@@ -277,13 +419,14 @@ def interrompi_lancio(caster, messaggio_caster=None):
     normale). Applica una possibilita' di affaticamento."""
     if not caster.db.incantesimo_in_corso:
         return False
-    caster.db.incantesimo_in_corso = None
+    _togli_lancio_in_corso(caster)
     if messaggio_caster:
         caster.msg(messaggio_caster)
     if random.uniform(0, 100) <= PROBABILITA_AFFATICAMENTO_SU_INTERRUZIONE:
         from world.effetti import applica_stato
-        applica_stato(caster, "affaticato", DURATA_AFFATICAMENTO_SECONDI, "Non sei piu' affaticato/a.")
-        caster.msg(magia("L'interruzione ti lascia affaticato/a."))
+        applica_stato(caster, "affaticato", DURATA_AFFATICAMENTO_SECONDI,
+                      T("Non sei piu' affaticato/a.", "You are no longer fatigued."))
+        caster.msg(magia(T("L'interruzione ti lascia affaticato/a.", "The interruption leaves you fatigued.")))
     return True
 
 
@@ -297,10 +440,11 @@ def _esegui_effetto(spell_id, caster, bersaglio, testo):
         # di sicurezza per un futuro incantesimo aggiunto a world/spells.py
         # senza ancora una funzione dedicata (meglio un messaggio onesto
         # che un lancio silenzioso senza alcun effetto visibile).
-        caster.location.msg_contents(magia(
-            f"{caster.key} lancia {nome_incantesimo(spell_id)} con successo, ma la sua "
-            "meccanica completa non e' ancora stata implementata in questo porting."
-        ))
+        _annuncia(caster, T("{attore} lancia {incantesimo} con successo, ma la sua "
+                            "meccanica completa non e' ancora stata implementata in questo porting.",
+                            "{attore} successfully casts {incantesimo}, but its full mechanics "
+                            "have not yet been implemented in this port."),
+                  attore=caster, incantesimo=nome_incantesimo(spell_id))
 
 
 def _effetto_cure_light(caster, bersaglio, testo):
@@ -309,23 +453,25 @@ def _effetto_cure_light(caster, bersaglio, testo):
     # non il tiro di dado (a vita quasi piena non coincidono).
     cura = _ricarica(bersaglio, "hp", random.randint(4, 10))
     if cura is None:
-        caster.msg(f"{bersaglio.key} non e' qualcosa che si possa curare.")
+        caster.msg(T("{nome} non e' qualcosa che si possa curare.",
+                     "{nome} is not something that can be healed.").format(nome=N(bersaglio)))
         return
     if bersaglio is caster:
-        caster.location.msg_contents(magia(
-            f"Una luce calda avvolge {caster.key}, che recupera {cura} HP."
-        ))
+        _annuncia(caster, T("Una luce calda avvolge {attore}, che recupera {cura} HP.",
+                            "A warm light envelops {attore}, who recovers {cura} HP."),
+                  attore=caster, cura=cura)
     else:
-        caster.location.msg_contents(magia(
-            f"{caster.key} lancia Cura Leggera su {bersaglio.key}, che recupera {cura} HP."
-        ))
+        _annuncia(caster, T("{attore} lancia Cura Leggera su {bersaglio}, che recupera {cura} HP.",
+                            "{attore} casts Cure Light on {bersaglio}, who recovers {cura} HP."),
+                  attore=caster, bersaglio=bersaglio, cura=cura)
 
 
 def _effetto_shocking_grasp(caster, bersaglio, testo):
     danno = random.randint(6, 14)
-    caster.location.msg_contents(magia(
-        f"{caster.key} scarica un fulmine dalle dita su {bersaglio.key} per {danno} danni!"
-    ))
+    # Audit del 15 dicembre 2026 (MAG-17): il danno annunciato e' quello vero
+    _annuncia(caster, T("{attore} scarica un fulmine dalle dita su {bersaglio} per {danno} danni!",
+                        "{attore} discharges lightning from their fingers into {bersaglio} for {danno} damage!"),
+              attore=caster, bersaglio=bersaglio, danno=_danno_magico_effettivo(bersaglio, danno))
     morto = bersaglio.subisci_danno(danno, fisico=False)
     if morto:
         from world.combat import gestisci_morte
@@ -335,30 +481,45 @@ def _effetto_shocking_grasp(caster, bersaglio, testo):
 
 
 def _effetto_bless(caster, bersaglio, testo):
-    bersaglio.db.bonus_colpire = (bersaglio.db.bonus_colpire or 0) + 15
-    if not bersaglio.scripts.get("bless_expire"):
-        bersaglio.scripts.add("typeclasses.scripts.BlessExpireScript")
-    caster.location.msg_contents(magia(
-        f"{bersaglio.key} viene avvolto/a da una luce dorata: colpira' con piu' facilita'."
-    ))
+    # Difetto trovato provandolo dal vivo (13 dicembre 2026): la versione
+    # precedente sommava +15 a bonus_colpire e creava BlessExpireScript
+    # solo "se non c'era gia'". Ma quello script, una volta scaduto, resta
+    # nel database fermo e scripts.get() continua a trovarlo: dalla
+    # seconda Benedizione in poi nessuno faceva piu' scadere il bonus, che
+    # diventava permanente (e sopravviveva anche ai riavvii). Alla
+    # scadenza, inoltre, azzerava bonus_colpire, cancellando anche gli
+    # altri buff in corso sullo stesso campo.
+    # Ora usa lo stesso meccanismo della Benedizione Oscura
+    # (applica_buff_temporaneo): ripristina il valore precedente e
+    # gestisce il rinnovo. Durata invariata: 60 secondi.
+    applica_buff_temporaneo(bersaglio, "bonus_colpire", 15, 60,
+                            T("L'effetto della Benedizione svanisce.", "The effect of Bless fades."))
+    _annuncia(caster, T("{bersaglio} viene avvolto/a da una luce dorata: colpira' con piu' facilita'.",
+                        "{bersaglio} is bathed in a golden light: they will strike more easily."),
+              bersaglio=bersaglio)
 
 
 def _effetto_detect_magic(caster, bersaglio, testo):
-    caster.msg(
+    caster.msg(T(
         "Ti concentri, ma per ora non percepisci nulla di magicamente significativo nei "
-        "dintorni. (il sistema di oggetti magici arrivera' in una fase successiva)"
-    )
+        "dintorni. (il sistema di oggetti magici arrivera' in una fase successiva)",
+        "You concentrate, but for now you sense nothing magically significant nearby. "
+        "(the magic item system will arrive in a later phase)"
+    ))
 
 
 def _effetto_mask_self(caster, bersaglio, testo):
     if caster.db.maschera:
         caster.db.maschera = None
-        caster.location.msg_contents(magia(f"L'illusione attorno a {caster.key} svanisce."))
+        caster.db.maschera_en = None
+        _annuncia(caster, T("L'illusione attorno a {attore} svanisce.",
+                            "The illusion around {attore} fades."), attore=caster)
     else:
-        caster.db.maschera = "una figura incappucciata dai lineamenti indistinti"
-        caster.location.msg_contents(magia(
-            f"{caster.key} si avvolge in un'illusione che ne offusca l'aspetto."
-        ))
+        imposta_bilingue(caster, "maschera", T("una figura incappucciata dai lineamenti indistinti",
+                                               "a hooded figure with indistinct features"))
+        _annuncia(caster, T("{attore} si avvolge in un'illusione che ne offusca l'aspetto.",
+                            "{attore} wraps themselves in an illusion that blurs their appearance."),
+                  attore=caster)
 
 
 def _effetto_clairvoyance(caster, bersaglio, testo):
@@ -370,10 +531,13 @@ def _effetto_clairvoyance(caster, bersaglio, testo):
             uscita = e
             break
     if not uscita:
-        caster.msg("Non vedi nulla di particolare in quella direzione.")
+        caster.msg(T("Non vedi nulla di particolare in quella direzione.",
+                     "You see nothing in particular in that direction."))
         return
     dest = uscita.destination
-    caster.msg(magia(f"Con la mente vedi: |w{dest.key}|n\n{dest.db.desc}"))
+    caster.msg(magia(T("Con la mente vedi: |w{luogo}|n\n{desc}",
+                       "In your mind you see: |w{luogo}|n\n{desc}").format(
+        luogo=N(dest), desc=attributo_T(dest, "desc") or "")))
 
 
 ######################################################################
@@ -394,6 +558,18 @@ from world.effetti import (
 )
 
 
+def _danno_magico_effettivo(bersaglio, danno):
+    """Il danno magico che subisci_danno(fisico=False) togliera' davvero:
+    stessa formula di typeclasses/living.py (resistenze magiche, con il
+    tetto RIDUZIONE_MASSIMA). Serve ad annunciarlo prima di applicarlo."""
+    from typeclasses.living import RIDUZIONE_MASSIMA
+    riduzione = (bersaglio.db.riduzione_danno_magico_temp or 0) + (bersaglio.db.riduzione_danno_magico_temp2 or 0)
+    riduzione = min(riduzione, RIDUZIONE_MASSIMA)
+    if riduzione:
+        return max(0, round(danno * (1 - riduzione)))
+    return danno
+
+
 def _infliggi_danno_magico(caster, bersaglio, danno, verbo):
     """Helper condiviso da tutti gli incantesimi d'attacco: applica la
     riduzione della classe armatura (fisica + scudi magici temporanei)
@@ -411,7 +587,11 @@ def _infliggi_danno_magico(caster, bersaglio, danno, verbo):
     danno_finale = max(1, danno - riduzione)
     if ha_stato(bersaglio, "assorbe_magia"):
         danno_finale = max(1, danno_finale // 2)
-    caster.location.msg_contents(magia(f"{bersaglio.key} {verbo} per {danno_finale} danni!"))
+    # Audit del 15 dicembre 2026 (MAG-17): la stanza leggeva il danno prima
+    # delle resistenze magiche applicate da subisci_danno («per 3 danni» a
+    # chi non perdeva nulla). Si annuncia il danno che arriva davvero.
+    _annuncia(caster, T("{bersaglio} {verbo} per {danno} danni!", "{bersaglio} {verbo} for {danno} damage!"),
+              bersaglio=bersaglio, verbo=verbo, danno=_danno_magico_effettivo(bersaglio, danno_finale))
     morto = bersaglio.subisci_danno(danno_finale, fisico=False)
     if morto:
         from world.combat import gestisci_morte
@@ -419,6 +599,22 @@ def _infliggi_danno_magico(caster, bersaglio, danno, verbo):
     elif not bersaglio.db.combat_target and bersaglio is not caster:
         bersaglio.avvia_combattimento(caster)
     return danno_finale
+
+
+def _aggredibile_ad_area(caster, presente):
+    """Vero se un incantesimo ad area puo' nuocere a `presente`.
+
+    Analisi del 13 dicembre 2026: gli incantesimi ad area colpivano
+    chiunque fosse nella stanza, newbie e protetti compresi, aggirando le
+    regole sulle uccisioni fra giocatori (world/pk.py). Chi non si puo'
+    aggredire viene semplicemente risparmiato, senza interrompere
+    l'incantesimo per gli altri."""
+    if presente is caster or not getattr(presente, "vivo", False):
+        return False
+    if getattr(presente, "intoccabile", False):
+        return False
+    from world.pk import puo_aggredire
+    return puo_aggredire(caster, presente)[0]
 
 
 def _danno_area(caster, danno_min, danno_max, verbo, includi_caster=False):
@@ -430,6 +626,8 @@ def _danno_area(caster, danno_min, danno_max, verbo, includi_caster=False):
         if bersaglio is caster and not includi_caster:
             continue
         if not bersaglio.vivo:
+            continue
+        if bersaglio is not caster and not _aggredibile_ad_area(caster, bersaglio):
             continue
         danno = random.randint(danno_min, danno_max)
         _infliggi_danno_magico(caster, bersaglio, danno, verbo)
@@ -456,14 +654,17 @@ def _ricarica(obj, campo, quantita):
 def _cura(caster, bersaglio, quantita, nome_incant):
     guarito = _ricarica(bersaglio, "hp", quantita)
     if guarito is None:
-        caster.msg(f"{bersaglio.key} non e' qualcosa che si possa curare.")
+        caster.msg(T("{nome} non e' qualcosa che si possa curare.",
+                     "{nome} is not something that can be healed.").format(nome=N(bersaglio)))
         return
     if bersaglio is caster:
-        caster.location.msg_contents(magia(f"Una luce calda avvolge {caster.key}, che recupera {guarito} HP."))
+        _annuncia(caster, T("Una luce calda avvolge {attore}, che recupera {cura} HP.",
+                            "A warm light envelops {attore}, who recovers {cura} HP."),
+                  attore=caster, cura=guarito)
     else:
-        caster.location.msg_contents(magia(
-            f"{caster.key} lancia {nome_incant} su {bersaglio.key}, che recupera {guarito} HP."
-        ))
+        _annuncia(caster, T("{attore} lancia {incantesimo} su {bersaglio}, che recupera {cura} HP.",
+                            "{attore} casts {incantesimo} on {bersaglio}, who recovers {cura} HP."),
+                  attore=caster, incantesimo=nome_incant, bersaglio=bersaglio, cura=guarito)
 
 
 def _cura_area(caster, quantita_min, quantita_max, nome_incant):
@@ -483,73 +684,91 @@ def _cura_area(caster, quantita_min, quantita_max, nome_incant):
 # --- incantesimi d'attacco, bersaglio singolo -----------------------
 
 def _effetto_acid_blast(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(15, 25), "viene ustionato/a da un getto d'acido")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(15, 25), T("viene ustionato/a da un getto d'acido",
+                                                                        "is scorched by a jet of acid"))
 
 
 def _effetto_acid_breath(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(18, 26), "viene investito/a da un soffio d'acido")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(18, 26), T("viene investito/a da un soffio d'acido",
+                                                                        "is engulfed by a breath of acid"))
 
 
 def _effetto_burning_hands(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(10, 18), "viene avvolto/a da una vampata di fiamme")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(10, 18), T("viene avvolto/a da una vampata di fiamme",
+                                                                        "is wreathed in a blast of flame"))
 
 
 def _effetto_cause_light(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(5, 10), "viene colpito/a da una fitta di dolore")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(5, 10), T("viene colpito/a da una fitta di dolore",
+                                                                       "is struck by a stab of pain"))
 
 
 def _effetto_cause_serious(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(12, 20), "viene colpito/a da un'ondata di dolore")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(12, 20), T("viene colpito/a da un'ondata di dolore",
+                                                                        "is struck by a wave of pain"))
 
 
 def _effetto_cause_critical(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(20, 30), "viene straziato/a da un dolore atroce")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(20, 30), T("viene straziato/a da un dolore atroce",
+                                                                        "is racked by excruciating pain"))
 
 
 def _effetto_harm(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(30, 45), "viene devastato/a da un dolore insopportabile")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(30, 45), T("viene devastato/a da un dolore insopportabile",
+                                                                        "is ravaged by unbearable pain"))
 
 
 def _effetto_chill_touch(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(8, 14), "viene raggelato/a da un tocco gelido")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(8, 14), T("viene raggelato/a da un tocco gelido",
+                                                                       "is frozen by an icy touch"))
     applica_buff_temporaneo(bersaglio, "mod_temp_str", -3, 30,
-                             f"{bersaglio.key} riprende la propria Forza.")
+                             T("{bersaglio} riprende la propria Forza.",
+                               "{bersaglio} regains their Strength.").format(bersaglio=N(bersaglio)))
 
 
 def _effetto_colour_spray(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(12, 20), "viene investito/a da lampi di colore accecanti")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(12, 20), T("viene investito/a da lampi di colore accecanti",
+                                                                        "is engulfed by blinding flashes of color"))
 
 
 def _effetto_demonfire(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(20, 30), "viene dilaniato/a da un'orda di demoni")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(20, 30), T("viene dilaniato/a da un'orda di demoni",
+                                                                        "is torn apart by a horde of demons"))
 
 
 def _effetto_fire_breath(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(18, 26), "viene investito/a da un soffio infuocato")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(18, 26), T("viene investito/a da un soffio infuocato",
+                                                                        "is engulfed by a fiery breath"))
 
 
 def _effetto_frost_breath(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(18, 26), "viene investito/a da un soffio gelido")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(18, 26), T("viene investito/a da un soffio gelido",
+                                                                        "is engulfed by a freezing breath"))
 
 
 def _effetto_lightning_breath(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(18, 26), "viene investito/a da un soffio fulminante")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(18, 26), T("viene investito/a da un soffio fulminante",
+                                                                        "is engulfed by a crackling breath of lightning"))
 
 
 def _effetto_fireball(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(25, 35), "viene investito/a da una palla di fuoco")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(25, 35), T("viene investito/a da una palla di fuoco",
+                                                                        "is engulfed by a fireball"))
 
 
 def _effetto_lightning_bolt(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(15, 25), "viene colpito/a da un fulmine crepitante")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(15, 25), T("viene colpito/a da un fulmine crepitante",
+                                                                        "is struck by a crackling bolt of lightning"))
 
 
 def _effetto_magic_missile(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(10, 16), "viene colpito/a da una raffica di missili magici")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(10, 16), T("viene colpito/a da una raffica di missili magici",
+                                                                        "is struck by a volley of magic missiles"))
 
 
 def _effetto_magefire(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(20, 30), "viene bruciato/a da energia arcana")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(20, 30), T("viene bruciato/a da energia arcana",
+                                                                        "is burned by arcane energy"))
     # confermato dalla fonte: rimuove le protezioni magiche attive sul bersaglio
     bersaglio.db.bonus_colpire = 0
     bersaglio.db.bonus_danno_temp = 0
@@ -557,7 +776,8 @@ def _effetto_magefire(caster, bersaglio, testo):
 
 
 def _effetto_energy_drain(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(10, 16), "sente la propria energia vitale defluire")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(10, 16), T("sente la propria energia vitale defluire",
+                                                                        "feels their life energy draining away"))
     bersaglio.db.mana = max(0, (bersaglio.db.mana or 0) - 15)
     bersaglio.db.move = max(0, (bersaglio.db.move or 0) - 15)
     if bersaglio.db.xp:
@@ -566,91 +786,112 @@ def _effetto_energy_drain(caster, bersaglio, testo):
 
 def _effetto_dispel_evil(caster, bersaglio, testo):
     if (bersaglio.db.alignment or 0) >= 0:
-        caster.msg(f"{bersaglio.key} non e' abbastanza malvagio/a perche' l'incantesimo abbia effetto.")
+        caster.msg(T("{bersaglio} non e' abbastanza malvagio/a perche' l'incantesimo abbia "
+                     "effetto.",
+                     "{bersaglio} is not evil enough for the spell to take effect.").format(bersaglio=N(bersaglio)))
         return
-    _infliggi_danno_magico(caster, bersaglio, random.randint(15, 25), "viene bruciato/a dalla collera divina")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(15, 25), T("viene bruciato/a dalla collera divina",
+                                                                        "is burned by divine wrath"))
 
 
 def _effetto_dispel_good(caster, bersaglio, testo):
     if (bersaglio.db.alignment or 0) <= 0:
-        caster.msg(f"{bersaglio.key} non e' abbastanza benevolo/a perche' l'incantesimo abbia effetto.")
+        caster.msg(T("{bersaglio} non e' abbastanza benevolo/a perche' l'incantesimo abbia "
+                     "effetto.",
+                     "{bersaglio} is not good enough for the spell to take effect.").format(bersaglio=N(bersaglio)))
         return
-    _infliggi_danno_magico(caster, bersaglio, random.randint(15, 25), "viene bruciato/a dalla collera divina")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(15, 25), T("viene bruciato/a dalla collera divina",
+                                                                        "is burned by divine wrath"))
 
 
 # --- incantesimi d'attacco ad area -----------------------------------
 
 def _effetto_call_lightning(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} richiama un fulmine dal cielo!"))
-    _danno_area(caster, 15, 25, "viene colpito/a dal fulmine")
+    caster.location.msg_contents(magia(T("{attore} richiama un fulmine dal cielo!",
+                                         "{attore} calls a bolt of lightning down from the sky!").format(attore=N(caster))))
+    _danno_area(caster, 15, 25, T("viene colpito/a dal fulmine", "is struck by the lightning"))
 
 
 def _effetto_chain_lightning(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} scatena un fulmine che rimbalza per la stanza!"))
-    _danno_area(caster, 10, 18, "viene colpito/a dal fulmine a catena", includi_caster=True)
+    caster.location.msg_contents(magia(T("{attore} scatena un fulmine che rimbalza per la stanza!",
+                                         "{attore} unleashes a bolt of lightning that bounces around the room!").format(attore=N(caster))))
+    _danno_area(caster, 10, 18, T("viene colpito/a dal fulmine a catena", "is struck by the chain lightning"), includi_caster=True)
 
 
 def _effetto_gas_breath(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} esala una nube di gas tossico!"))
-    _danno_area(caster, 15, 22, "viene soffocato/a dal gas")
+    caster.location.msg_contents(magia(T("{attore} esala una nube di gas tossico!",
+                                         "{attore} exhales a cloud of toxic gas!").format(attore=N(caster))))
+    _danno_area(caster, 15, 22, T("viene soffocato/a dal gas", "is choked by the gas"))
 
 
 def _effetto_earthquake(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} scatena un violento terremoto!"))
-    _danno_area(caster, 15, 25, "viene travolto/a dallo sconquasso")
+    caster.location.msg_contents(magia(T("{attore} scatena un violento terremoto!",
+                                         "{attore} unleashes a violent earthquake!").format(attore=N(caster))))
+    _danno_area(caster, 15, 25, T("viene travolto/a dallo sconquasso", "is swept away by the upheaval"))
 
 
 # --- guarigione -------------------------------------------------------
 
 def _effetto_cure_serious(caster, bersaglio, testo):
-    _cura(caster, bersaglio, random.randint(15, 25), "Cura Ferita Grave")
+    _cura(caster, bersaglio, random.randint(15, 25), T("Cura Ferita Grave", "Cure Serious"))
 
 
 def _effetto_cure_critical(caster, bersaglio, testo):
-    _cura(caster, bersaglio, random.randint(25, 38), "Cura Ferita Critica")
+    _cura(caster, bersaglio, random.randint(25, 38), T("Cura Ferita Critica", "Cure Critical"))
 
 
 def _effetto_heal(caster, bersaglio, testo):
-    _cura(caster, bersaglio, random.randint(40, 60), "Guarigione")
+    _cura(caster, bersaglio, random.randint(40, 60), T("Guarigione", "Heal"))
 
 
 def _effetto_mass_healing(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} irradia energia curativa in ogni direzione!"))
-    _cura_area(caster, 15, 25, "Guarigione di Massa")
+    caster.location.msg_contents(magia(T("{attore} irradia energia curativa in ogni direzione!",
+                                         "{attore} radiates healing energy in every direction!").format(attore=N(caster))))
+    _cura_area(caster, 15, 25, T("Guarigione di Massa", "Mass Healing"))
 
 
 def _effetto_regeneration(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{bersaglio.key} inizia a guarire a vista d'occhio."))
-    applica_cura_periodica(bersaglio, 5, 10, 10, 6, messaggio_tick="Ti senti rigenerare ({danno} HP).")
+    caster.location.msg_contents(magia(T("{bersaglio} inizia a guarire a vista d'occhio.",
+                                         "{bersaglio} begins to heal before your very eyes.").format(bersaglio=N(bersaglio))))
+    applica_cura_periodica(bersaglio, 5, 10, 10, 6, messaggio_tick=T("Ti senti rigenerare ({danno} HP).",
+                                                                     "You feel yourself regenerate ({danno} HP)."))
 
 
 # --- buff (modificatori temporanei) -----------------------------------
 
 def _effetto_haste(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "mod_temp_dex", 8, 60,
-                             f"{bersaglio.key} rallenta, tornando alla propria velocita' naturale.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} si muove all'improvviso con innaturale rapidita'."))
+                             T("{bersaglio} rallenta, tornando alla propria velocita' naturale.",
+                               "{bersaglio} slows down, returning to their natural speed.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} si muove all'improvviso con innaturale rapidita'.",
+                                         "{bersaglio} suddenly moves with unnatural swiftness.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_strength(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "mod_temp_str", 5, 60,
-                             f"{bersaglio.key} riprende la propria Forza naturale.")
-    caster.location.msg_contents(magia(f"I muscoli di {bersaglio.key} si gonfiano di forza innaturale."))
+                             T("{bersaglio} riprende la propria Forza naturale.",
+                               "{bersaglio} regains their natural Strength.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("I muscoli di {bersaglio} si gonfiano di forza innaturale.",
+                                         "The muscles of {bersaglio} swell with unnatural strength.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_weaken(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "mod_temp_str", -6, 30,
-                             f"{bersaglio.key} riprende la propria Forza.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} sente le proprie forze abbandonarlo/a."))
+                             T("{bersaglio} riprende la propria Forza.",
+                               "{bersaglio} regains their Strength.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} sente le proprie forze abbandonarlo/a.",
+                                         "{bersaglio} feels their strength abandon them.").format(bersaglio=N(bersaglio))))
     if not bersaglio.db.combat_target and bersaglio is not caster:
         bersaglio.avvia_combattimento(caster)
 
 
 def _effetto_age(caster, bersaglio, testo):
     danno = random.randint(4, 8)
-    _infliggi_danno_magico(caster, bersaglio, danno, "invecchia visibilmente, sentendo le ossa scricchiolare")
+    _infliggi_danno_magico(caster, bersaglio, danno, T("invecchia visibilmente, sentendo le ossa scricchiolare",
+                                                       "ages visibly, bones creaking"))
     applica_buff_temporaneo(bersaglio, "mod_temp_con", -4, 120,
-                             f"{bersaglio.key} riprende vigore, tornando alla propria eta'.")
+                             T("{bersaglio} riprende vigore, tornando alla propria eta'.",
+                               "{bersaglio} regains their vigor, returning to their true age.").format(bersaglio=N(bersaglio)))
 
 
 def _effetto_youth(caster, bersaglio, testo):
@@ -658,8 +899,9 @@ def _effetto_youth(caster, bersaglio, testo):
     for script in bersaglio.scripts.get("buff_mod_temp_con"):
         script.delete()
     bersaglio.db.mod_temp_con = 0
-    _cura(caster, bersaglio, random.randint(10, 20), "Giovinezza")
-    caster.location.msg_contents(magia(f"{bersaglio.key} ringiovanisce a vista d'occhio."))
+    _cura(caster, bersaglio, random.randint(10, 20), T("Giovinezza", "Youth"))
+    caster.location.msg_contents(magia(T("{bersaglio} ringiovanisce a vista d'occhio.",
+                                         "{bersaglio} grows younger before your very eyes.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_harden_skin(caster, bersaglio, testo):
@@ -669,125 +911,188 @@ def _effetto_harden_skin(caster, bersaglio, testo):
     # a meno che sia stato specificato un bersaglio testuale (un alleato).
     bersaglio = bersaglio or caster
     applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 15, 90,
-                             f"La pelle indurita di {bersaglio.key} torna normale.")
-    caster.location.msg_contents(magia(f"La pelle di {bersaglio.key} si indurisce come corteccia."))
+                             T("La pelle indurita di {bersaglio} torna normale.",
+                               "The hardened skin of {bersaglio} returns to normal.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("La pelle di {bersaglio} si indurisce come corteccia.",
+                                         "The skin of {bersaglio} hardens like bark.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_elemental_shield(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
     applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 20, 90,
-                             f"Lo scudo elementale attorno a {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Un velo elementale avvolge {bersaglio.key}."))
+                             T("Lo scudo elementale attorno a {bersaglio} svanisce.",
+                               "The elemental shield around {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Un velo elementale avvolge {bersaglio}.",
+                                         "An elemental veil envelops {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_shield(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
     applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 30, 90,
-                             f"Lo scudo magico attorno a {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Una sfera di energia arcana avvolge {bersaglio.key}."))
+                             T("Lo scudo magico attorno a {bersaglio} svanisce.",
+                               "The magic shield around {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Una sfera di energia arcana avvolge {bersaglio}.",
+                                         "A sphere of arcane energy envelops {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_lesser_protection(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
     applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 10, 90,
-                             f"La protezione minore attorno a {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Una debole aura protettiva avvolge {bersaglio.key}."))
+                             T("La protezione minore attorno a {bersaglio} svanisce.",
+                               "The lesser protection around {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Una debole aura protettiva avvolge {bersaglio}.",
+                                         "A faint protective aura envelops {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_absorb_magic(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
     applica_stato(bersaglio, "assorbe_magia", 90,
-                  f"{bersaglio.key} non e' piu' protetto/a dall'Assorbimento Magico.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} si avvolge in un velo che assorbe la magia."))
+                  T("{bersaglio} non e' piu' protetto/a dall'Assorbimento Magico.",
+                    "{bersaglio} is no longer protected by Absorb Magic.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} si avvolge in un velo che assorbe la magia.",
+                                         "{bersaglio} is wrapped in a veil that absorbs magic.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_protection_evil(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
     applica_stato(bersaglio, "protetto_da_male", 120,
-                  f"La Protezione dal Male attorno a {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Un'aura sacra avvolge {bersaglio.key}, respingendo il male."))
+                  # Audit del 15 dicembre 2026 (LIN-11d): inglese piu' naturale
+                  T("La Protezione dal Male attorno a {bersaglio} svanisce.",
+                    "The protection from evil around {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Un'aura sacra avvolge {bersaglio}, respingendo il male.",
+                                         "A holy aura envelops {bersaglio}, repelling evil.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_protection_good(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
     applica_stato(bersaglio, "protetto_da_bene", 120,
-                  f"La Protezione dal Bene attorno a {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Un'aura oscura avvolge {bersaglio.key}, respingendo il bene."))
+                  T("La Protezione dal Bene attorno a {bersaglio} svanisce.",
+                    "The Protection Good spell around {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Un'aura oscura avvolge {bersaglio}, respingendo il bene.",
+                                         "A dark aura envelops {bersaglio}, repelling good.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_frenzy(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "bonus_colpire", 20, 60,
-                             f"{bersaglio.key} si calma, uscendo dalla frenesia.")
+                             T("{bersaglio} si calma, uscendo dalla frenesia.",
+                               "{bersaglio} calms down, coming out of the frenzy.").format(bersaglio=N(bersaglio)))
     applica_buff_temporaneo(bersaglio, "bonus_danno_temp", 6, 60, None)
     applica_stato(bersaglio, "furia", 60, None)
-    caster.location.msg_contents(magia(f"{bersaglio.key} viene colto/a da una furia insana!"))
+    caster.location.msg_contents(magia(T("{bersaglio} viene colto/a da una furia insana!",
+                                         "{bersaglio} is seized by an insane fury!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_fly(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_stato(bersaglio, "vola", 300, f"{bersaglio.key} ridiscende a terra.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} si solleva lentamente da terra."))
+    applica_stato(bersaglio, "vola", 300, T("{bersaglio} ridiscende a terra.",
+                                            "{bersaglio} drifts back down to the ground.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} si solleva lentamente da terra.",
+                                         "{bersaglio} slowly rises off the ground.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_water_breathing(caster, bersaglio, testo):
-    applica_stato(bersaglio, "respira_in_acqua", 300, f"{bersaglio.key} non puo' piu' respirare sott'acqua.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} potra' respirare sott'acqua per un po'."))
+    applica_stato(bersaglio, "respira_in_acqua", 300, T("{bersaglio} non puo' piu' respirare sott'acqua.",
+                                                        "{bersaglio} can no longer breathe underwater.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} potra' respirare sott'acqua per un po'.",
+                                         "{bersaglio} will be able to breathe underwater for a while.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_vocalize(caster, bersaglio, testo):
-    applica_stato(bersaglio, "vocalizzato", 300, f"{bersaglio.key} torna a dover parlare per lanciare incantesimi.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} ora puo' lanciare incantesimi senza pronunciare parola."))
+    applica_stato(bersaglio, "vocalizzato", 300, T("{bersaglio} torna a dover parlare per lanciare incantesimi.",
+                                                   "{bersaglio} must once again speak to cast spells.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} ora puo' lanciare incantesimi senza pronunciare parola.",
+                                         "{bersaglio} can now cast spells without uttering a word.").format(bersaglio=N(bersaglio))))
 
 
 # --- debuff / stati negativi -------------------------------------------
 
 def _effetto_blindness(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(2, 5), "viene accecato/a da un lampo di luce")
-    applica_stato(bersaglio, "cieco", 60, f"{bersaglio.key} recupera la vista.")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(2, 5), T("viene accecato/a da un lampo di luce",
+                                                                      "is blinded by a flash of light"))
+    applica_stato(bersaglio, "cieco", 60, T("{bersaglio} recupera la vista.",
+                                            "{bersaglio} can see again.").format(bersaglio=N(bersaglio)))
 
 
 def _effetto_cure_blindness(caster, bersaglio, testo):
     if not ha_stato(bersaglio, "cieco"):
-        caster.msg(f"{bersaglio.key} non e' accecato/a.")
+        caster.msg(T("{bersaglio} non e' accecato/a.",
+                     "{bersaglio} is not blinded.").format(bersaglio=N(bersaglio)))
         return
     rimuovi_stato(bersaglio, "cieco")
-    caster.location.msg_contents(magia(f"{bersaglio.key} recupera la vista."))
+    caster.location.msg_contents(magia(T("{bersaglio} recupera la vista.",
+                                         "{bersaglio} can see again.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_curse(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "bonus_colpire", -15, 90,
-                             f"La maledizione su {bersaglio.key} svanisce.")
+                             T("La maledizione su {bersaglio} svanisce.",
+                               "The curse on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
     applica_stato(bersaglio, "maledetto", 90, None)
-    caster.location.msg_contents(magia(f"L'anima di {bersaglio.key} si macchia di una maledizione."))
+    caster.location.msg_contents(magia(T("L'anima di {bersaglio} si macchia di una maledizione.",
+                                         "The soul of {bersaglio} is stained by a curse.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_remove_curse(caster, bersaglio, testo):
     if not ha_stato(bersaglio, "maledetto"):
-        caster.msg(f"{bersaglio.key} non e' maledetto/a.")
+        caster.msg(T("{bersaglio} non e' maledetto/a.",
+                     "{bersaglio} is not cursed.").format(bersaglio=N(bersaglio)))
         return
     rimuovi_stato(bersaglio, "maledetto")
     for script in bersaglio.scripts.get("buff_bonus_colpire"):
         script.delete()
-    caster.location.msg_contents(magia(f"La maledizione su {bersaglio.key} viene spezzata."))
+    caster.location.msg_contents(magia(T("La maledizione su {bersaglio} viene spezzata.",
+                                         "The curse on {bersaglio} is broken.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_mute(caster, bersaglio, testo):
-    applica_stato(bersaglio, "muto", 60, f"{bersaglio.key} ritrova la voce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} scopre di non riuscire piu' a parlare!"))
+    applica_stato(bersaglio, "muto", 60, T("{bersaglio} ritrova la voce.",
+                                           "{bersaglio} finds their voice again.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} scopre di non riuscire piu' a parlare!",
+                                         "{bersaglio} discovers they can no longer speak!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_sleep(caster, bersaglio, testo):
-    applica_stato(bersaglio, "addormentato", 30, f"{bersaglio.key} si risveglia di soprassalto.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} crolla in un sonno innaturale."))
+    applica_stato(bersaglio, "addormentato", 30, T("{bersaglio} si risveglia di soprassalto.",
+                                                   "{bersaglio} wakes with a start.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} crolla in un sonno innaturale.",
+                                         "{bersaglio} collapses into an unnatural sleep.").format(bersaglio=N(bersaglio))))
+
+
+# Audit del 15 dicembre 2026 (MAG-11): RECRUIT ha un tetto di seguaci
+# (world/seguaci.py), Ammaliare no: con abbastanza mana si comandava con
+# ORDER un esercito di PNG. Stesso tetto, contato sui soli ammaliati.
+from world.seguaci import MAX_SEGUACI_RECLUTATI as MASSIMO_AMMALIATI  # noqa: E402
+
+
+def _ammaliati_di(caster):
+    """I PNG che caster tiene ammaliati in questo momento."""
+    return [s for s in (caster.db.seguaci or [])
+            if s is not None and getattr(s, "pk", None) and s.db.padrone is caster
+            and ha_stato(s, "ammaliato")]
+
+
+def _messaggio_troppi_ammaliati():
+    return T("Tieni gia' ammaliate {numero} creature: la tua volonta' non ne regge un'altra.",
+             "You already hold {numero} creatures entranced: your will cannot bear another.").format(
+        numero=MASSIMO_AMMALIATI)
 
 
 def _effetto_charm_person(caster, bersaglio, testo):
+    if bersaglio.is_typeclass("typeclasses.characters.Character", exact=False):
+        caster.msg(T("Ammaliare funziona solo sulle creature non giocanti.",
+                     "Charm Person works only on non-player creatures."))
+        return
+    ammaliati = _ammaliati_di(caster)
+    if bersaglio not in ammaliati and len(ammaliati) >= MASSIMO_AMMALIATI:
+        caster.msg(_messaggio_troppi_ammaliati())
+        return
     # Fase K, nona tornata: ora si aggancia al vero sistema di seguaci/
     # ORDER (world/seguaci.py) - il bersaglio segue davvero il lanciatore
     # ed e' comandabile con ORDER, non solo "non ostile", per la durata
     # dell'incantesimo (rimosso dai seguaci alla scadenza).
     if bersaglio.db.combat_target is caster:
         bersaglio.ferma_combattimento()
+    ostile_prima = bool(bersaglio.db.ostile)
     bersaglio.db.ostile = False
     bersaglio.db.padrone = caster
     seguaci = caster.db.seguaci or []
@@ -795,23 +1100,15 @@ def _effetto_charm_person(caster, bersaglio, testo):
         seguaci.append(bersaglio)
     caster.db.seguaci = seguaci
 
-    def _fine_ammaliamento():
-        # Tre minuti dopo, uno dei due puo' non esistere piu' (il
-        # lanciatore morto in PERMAPK o cancellato, il bersaglio ucciso).
-        # Prima veniva controllato solo il bersaglio, e l'audit totale ha
-        # visto la callback schiantarsi scrivendo su un lanciatore
-        # cancellato ("needs to have a value for field id").
-        if bersaglio.pk:
-            bersaglio.db.padrone = None
-            if caster.pk:
-                seguaci_attuali = [s for s in (caster.db.seguaci or []) if s is not bersaglio]
-                caster.db.seguaci = seguaci_attuali
-            bersaglio.msg(magia(f"{bersaglio.key} torna diffidente nei tuoi confronti."))
-
     applica_stato(bersaglio, "ammaliato", 180, None)
-    from evennia.utils import delay
-    delay(180, _fine_ammaliamento)
-    caster.location.msg_contents(magia(f"Lo sguardo di {bersaglio.key} si fa vitreo e ammaliato: ora ti segue."))
+    _programma(180, _fine_ammaliamento, caster, bersaglio, ostile_prima)
+    # Audit del 15 dicembre 2026 (MAG-17): «ora ti segue» arrivava a tutta
+    # la stanza; ora il lanciatore e i presenti leggono ciascuno il suo.
+    caster.msg(magia(T("Lo sguardo di {bersaglio} si fa vitreo e ammaliato: ora ti segue.",
+                       "The gaze of {bersaglio} turns glassy and entranced: now they follow you.").format(bersaglio=N(bersaglio))))
+    _annuncia(caster, T("Lo sguardo di {bersaglio} si fa vitreo e ammaliato: ora segue {attore}.",
+                        "The gaze of {bersaglio} turns glassy and entranced: now they follow {attore}."),
+              exclude=[caster], bersaglio=bersaglio, attore=caster)
 
 
 def _effetto_calm(caster, bersaglio, testo):
@@ -821,76 +1118,99 @@ def _effetto_calm(caster, bersaglio, testo):
     # avversario attuale, non se stessi.
     bersaglio = bersaglio or caster.db.combat_target
     if not bersaglio:
-        caster.msg("Non stai combattendo nessuno da calmare.")
+        caster.msg(T("Non stai combattendo nessuno da calmare.", "You are not fighting anyone to calm."))
         return
     if bersaglio.db.combat_target:
         bersaglio.ferma_combattimento()
     rimuovi_stato(bersaglio, "furia")
     rimuovi_stato(bersaglio, "impaurito")
     applica_buff_temporaneo(bersaglio, "bonus_colpire", -10, 30, None)
-    caster.location.msg_contents(magia(f"Un'onda di quiete pervade {bersaglio.key}, che si calma."))
+    caster.location.msg_contents(magia(T("Un'onda di quiete pervade {bersaglio}, che si calma.",
+                                         "A wave of calm washes over {bersaglio}, who settles down.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_remove_fear(caster, bersaglio, testo):
     if not ha_stato(bersaglio, "impaurito"):
-        caster.msg(f"{bersaglio.key} non e' impaurito/a.")
+        caster.msg(T("{bersaglio} non e' impaurito/a.",
+                     "{bersaglio} is not frightened.").format(bersaglio=N(bersaglio)))
         return
     rimuovi_stato(bersaglio, "impaurito")
-    caster.location.msg_contents(magia(f"{bersaglio.key} ritrova il coraggio."))
+    caster.location.msg_contents(magia(T("{bersaglio} ritrova il coraggio.",
+                                         "{bersaglio} finds their courage again.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_poison(caster, bersaglio, testo):
     applica_danno_periodico(bersaglio, "avvelenato", 3, 6, 15, 4,
-                             messaggio_tick="Il veleno ti morde dall'interno ({danno} danni).",
-                             messaggio_fine=f"{bersaglio.key} smette di soffrire per il veleno.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} viene avvelenato/a!"))
+                             messaggio_tick=T("Il veleno ti morde dall'interno ({danno} danni).",
+                                              "The poison gnaws at you from within ({danno} damage)."),
+                             messaggio_fine=T("{bersaglio} smette di soffrire per il veleno.",
+                                              "{bersaglio} stops suffering from the poison.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} viene avvelenato/a!",
+                                         "{bersaglio} is poisoned!").format(bersaglio=N(bersaglio))))
     if not bersaglio.db.combat_target and bersaglio is not caster:
         bersaglio.avvia_combattimento(caster)
 
 
 def _effetto_cure_poison(caster, bersaglio, testo):
     if not ha_stato(bersaglio, "avvelenato"):
-        caster.msg(f"{bersaglio.key} non e' avvelenato/a.")
+        caster.msg(T("{bersaglio} non e' avvelenato/a.",
+                     "{bersaglio} is not poisoned.").format(bersaglio=N(bersaglio)))
         return
     for script in bersaglio.scripts.get("periodico_avvelenato"):
         script.delete()
     rimuovi_stato(bersaglio, "avvelenato")
-    caster.location.msg_contents(magia(f"Il veleno abbandona il corpo di {bersaglio.key}."))
+    caster.location.msg_contents(magia(T("Il veleno abbandona il corpo di {bersaglio}.",
+                                         "The poison leaves the body of {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_plague(caster, bersaglio, testo):
     applica_danno_periodico(bersaglio, "malato", 4, 8, 20, 5,
-                             messaggio_tick="La malattia ti consuma ({danno} danni).",
-                             messaggio_fine=f"{bersaglio.key} guarisce spontaneamente dalla malattia.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} viene infettato/a da una malattia virulenta!"))
+                             messaggio_tick=T("La malattia ti consuma ({danno} danni).",
+                                              "The disease consumes you ({danno} damage)."),
+                             messaggio_fine=T("{bersaglio} guarisce spontaneamente dalla malattia.",
+                                              "{bersaglio} recovers from the disease on their own.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} viene infettato/a da una malattia virulenta!",
+                                         "{bersaglio} is infected with a virulent disease!").format(bersaglio=N(bersaglio))))
     if not bersaglio.db.combat_target and bersaglio is not caster:
         bersaglio.avvia_combattimento(caster)
 
 
 def _effetto_cure_disease(caster, bersaglio, testo):
     if not ha_stato(bersaglio, "malato"):
-        caster.msg(f"{bersaglio.key} non e' malato/a.")
+        caster.msg(T("{bersaglio} non e' malato/a.",
+                     "{bersaglio} is not diseased.").format(bersaglio=N(bersaglio)))
         return
     for script in bersaglio.scripts.get("periodico_malato"):
         script.delete()
     rimuovi_stato(bersaglio, "malato")
-    caster.location.msg_contents(magia(f"La malattia abbandona il corpo di {bersaglio.key}."))
+    caster.location.msg_contents(magia(T("La malattia abbandona il corpo di {bersaglio}.",
+                                         "The disease leaves the body of {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_faerie_fire(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "bonus_ca_temp", -20, 60,
-                             f"Il bagliore fatato attorno a {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Un bagliore fatato avvolge {bersaglio.key}, rendendolo/a un bersaglio piu' facile."))
+                             T("Il bagliore fatato attorno a {bersaglio} svanisce.",
+                               "The faerie glow around {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Un bagliore fatato avvolge {bersaglio}, rendendolo/a un bersaglio piu' "
+                                         "facile.",
+                                         "A faerie glow envelops {bersaglio}, making them an easier target.").format(bersaglio=N(bersaglio))))
 
 
 # --- dissoluzioni / dispel ------------------------------------------
 
 def _dissolvi_tutto(bersaglio):
-    bersaglio.db.bonus_colpire = 0
-    bersaglio.db.bonus_danno_temp = 0
-    bersaglio.db.bonus_ca_temp = 0
-    for attr in ("str", "dex", "con", "int", "wis"):
-        setattr(bersaglio.db, f"mod_temp_{attr}", 0)
+    # Audit del 15 dicembre 2026 (MAG-4): Dissolvi Magia e Cancellazione
+    # lasciavano riduzioni del danno e scudi-riflesso, e non toglievano gli
+    # script di scadenza dei potenziamenti, che piu' tardi rimettevano il
+    # valore di prima. Prima gli script, poi i campi (come
+    # world/effetti.py:rimuovi_tutti_gli_effetti_magici).
+    from world.effetti import CAMPI_BUFF_NUMERICI
+    campi = list(CAMPI_BUFF_NUMERICI) + [f"mod_temp_{attr}" for attr in ("str", "dex", "con", "int", "wis")]
+    for campo in campi:
+        for script in bersaglio.scripts.get(f"buff_{campo}"):
+            script.delete()
+    for campo in campi:
+        setattr(bersaglio.db, campo, 0)
     for stato in list((bersaglio.db.stati or {}).keys()):
         for script in bersaglio.scripts.get(f"stato_{stato}"):
             script.delete()
@@ -901,12 +1221,14 @@ def _dissolvi_tutto(bersaglio):
 
 def _effetto_dispel_magic(caster, bersaglio, testo):
     _dissolvi_tutto(bersaglio)
-    caster.location.msg_contents(magia(f"Gli effetti magici su {bersaglio.key} si dissolvono."))
+    caster.location.msg_contents(magia(T("Gli effetti magici su {bersaglio} si dissolvono.",
+                                         "The magical effects on {bersaglio} dissolve.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_cancellation(caster, bersaglio, testo):
     _dissolvi_tutto(bersaglio)
-    caster.location.msg_contents(magia(f"Ogni magia attiva su {bersaglio.key} viene cancellata."))
+    caster.location.msg_contents(magia(T("Ogni magia attiva su {bersaglio} viene cancellata.",
+                                         "Every active magic on {bersaglio} is cancelled.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_negate_alignment(caster, bersaglio, testo):
@@ -914,24 +1236,33 @@ def _effetto_negate_alignment(caster, bersaglio, testo):
     # blocca l'uso in base all'allineamento (nessuna aura-lock
     # implementata), quindi l'effetto e' per ora solo di scena.
     bersaglio.db.allineamento_richiesto = None
-    caster.msg(magia(f"Un bagliore neutro avvolge {bersaglio.key}: qualunque aura legata all'allineamento svanisce."))
+    caster.msg(magia(T("Un bagliore neutro avvolge {bersaglio}: qualunque aura legata "
+                       "all'allineamento svanisce.",
+                       "A neutral glow envelops {bersaglio}: any aura tied to alignment fades "
+                       "away.").format(bersaglio=N(bersaglio))))
 
 
 # --- rilevamento / informazioni ---------------------------------------
 
 def _effetto_detect_hidden(caster, bersaglio, testo):
-    applica_stato(caster, "vede_invisibile", 120, "Non percepisci piu' cio' che e' nascosto.")
-    caster.msg(magia("I tuoi sensi si affinano: percepisci cio' che altri non vedono."))
+    applica_stato(caster, "vede_invisibile", 120, T("Non percepisci piu' cio' che e' nascosto.",
+                                                    "You no longer perceive what is hidden."))
+    caster.msg(magia(T("I tuoi sensi si affinano: percepisci cio' che altri non vedono.",
+                       "Your senses sharpen: you perceive what others cannot see.")))
 
 
 def _effetto_detect_invis(caster, bersaglio, testo):
-    applica_stato(caster, "vede_invisibile", 120, "Non vedi piu' attraverso l'invisibilita'.")
-    caster.msg(magia("I tuoi occhi si velano di una luce arcana: ora vedi anche l'invisibile."))
+    applica_stato(caster, "vede_invisibile", 120, T("Non vedi piu' attraverso l'invisibilita'.",
+                                                    "You no longer see through invisibility."))
+    caster.msg(magia(T("I tuoi occhi si velano di una luce arcana: ora vedi anche l'invisibile.",
+                       "Your eyes are veiled with an arcane light: now you see the invisible "
+                       "too.")))
 
 
 def _effetto_faerie_fog(caster, bersaglio, testo):
     stanza = caster.location
-    caster.location.msg_contents(magia(f"{caster.key} libera una nebbia fatata che rivela ogni cosa nascosta!"))
+    caster.location.msg_contents(magia(T("{attore} libera una nebbia fatata che rivela ogni cosa nascosta!",
+                                         "{attore} releases a faerie fog that reveals everything hidden!").format(attore=N(caster))))
     for presente in list(stanza.contents):
         if getattr(presente, "vivo", None) is not None:
             applica_stato(presente, "vede_invisibile", 60, None)
@@ -940,64 +1271,95 @@ def _effetto_faerie_fog(caster, bersaglio, testo):
 def _effetto_detect_poison(caster, bersaglio, testo):
     cibo = next((o for o in caster.contents if o.db.cibo is not None or o.db.bevanda is not None), None)
     if not cibo:
-        caster.msg("Non hai cibo o bevande con te da controllare.")
+        caster.msg(T("Non hai cibo o bevande con te da controllare.",
+                     "You have no food or drink with you to check."))
         return
     if cibo.db.avvelenato:
-        caster.msg(magia(f"{cibo.key} emana un debole miasma: e' avvelenato/a!"))
+        caster.msg(magia(T("{cibo} emana un debole miasma: e' avvelenato/a!",
+                           "{cibo} gives off a faint miasma: it is poisoned!").format(cibo=N(cibo))))
     else:
-        caster.msg(magia(f"{cibo.key} sembra sicuro/a da consumare."))
+        caster.msg(magia(T("{cibo} sembra sicuro/a da consumare.",
+                           "{cibo} seems safe to consume.").format(cibo=N(cibo))))
 
 
 def _effetto_know_alignment(caster, bersaglio, testo):
     valore = bersaglio.db.alignment or 0
     if valore >= 350:
-        etichetta = "risplende di un'aura benevola"
+        etichetta = T("risplende di un'aura benevola", "shines with a benevolent aura")
     elif valore <= -350:
-        etichetta = "e' avvolto/a da un'aura malvagia"
+        etichetta = T("e' avvolto/a da un'aura malvagia", "is shrouded in an evil aura")
     else:
-        etichetta = "ha un'aura neutra, ne' buona ne' malvagia"
-    caster.msg(magia(f"{bersaglio.key} {etichetta} (allineamento {valore})."))
+        etichetta = T("ha un'aura neutra, ne' buona ne' malvagia",
+                      "has a neutral aura, neither good nor evil")
+    caster.msg(magia(T("{bersaglio} {etichetta} (allineamento {valore}).",
+                       "{bersaglio} {etichetta} (alignment {valore}).").format(bersaglio=N(bersaglio), etichetta=etichetta, valore=valore)))
 
 
 def _effetto_identify(caster, bersaglio, testo):
-    righe = [f"|w{bersaglio.key}|n"]
+    righe = [T("|w{nome}|n", "|w{nome}|n").format(nome=N(bersaglio))]
     if bersaglio.db.tipo_arma:
-        righe.append(f"Arma ({bersaglio.db.tipo_arma}): {bersaglio.db.dado_min}-{bersaglio.db.dado_max} danni, "
-                      f"bonus {bersaglio.db.bonus_danno or 0}")
+        righe.append(T("Arma ({v1}): {v2}-{v3} danni, bonus {v4}",
+                       "Weapon ({v1}): {v2}-{v3} damage, bonus {v4}").format(v1=bersaglio.db.tipo_arma, v2=bersaglio.db.dado_min, v3=bersaglio.db.dado_max, v4=bersaglio.db.bonus_danno or 0))
     if bersaglio.db.classe_armatura:
-        righe.append(f"Armatura: classe {bersaglio.db.classe_armatura}")
+        righe.append(T("Armatura: classe {v1}", "Armor: class {v1}").format(v1=bersaglio.db.classe_armatura))
     if bersaglio.db.livello:
-        righe.append(f"Livello oggetto: {bersaglio.db.livello}")
+        righe.append(T("Livello oggetto: {v1}", "Item level: {v1}").format(v1=bersaglio.db.livello))
     if bersaglio.db.condizione is not None:
-        righe.append(f"Condizione: {bersaglio.db.condizione}/100")
+        righe.append(T("Condizione: {v1}/100", "Condition: {v1}/100").format(v1=bersaglio.db.condizione))
     if bersaglio.db.marchio:
-        righe.append(f"Marchio: {bersaglio.db.marchio}")
+        righe.append(T("Marchio: {v1}", "Brand: {v1}").format(v1=nome_marchio(bersaglio.db.marchio)))
     if len(righe) == 1:
-        righe.append("Nessuna proprieta' magica o di combattimento rilevabile.")
-    caster.msg("\n".join(righe))
+        righe.append(T("Nessuna proprieta' magica o di combattimento rilevabile.",
+                       "No detectable magical or combat properties."))
+    caster.msg(unisci("\n", righe))
+
+
+def _stanza_a_caso(escludi_private=False):
+    """Una stanza a caso con una descrizione, scelta nel database.
+
+    Audit del 15 dicembre 2026 (MAG-21): Visione e Teletrasporto caricavano
+    e filtravano in Python tutte le stanze del mondo a ogni lancio. Ora la
+    scelta la fa SQLite; si scartano in Python solo le poche estratte con la
+    descrizione vuota."""
+    from typeclasses.rooms import Room
+
+    stanze = Room.objects.filter(db_attributes__db_key="desc")
+    if escludi_private:
+        # Audit del 15 dicembre 2026 (MAG-10): anche le stanze
+        # «fuori portata» (Dreamlands, Biblioteca Yithiana), che si
+        # raggiungono solo con una meccanica (il sogno, il rapimento).
+        riservate = Room.objects.filter(db_tags__db_key__in=(TAG_STANZA_PRIVATA, TAG_FUORI_PORTATA),
+                                        db_tags__db_category=CATEGORIA_RESTRIZIONI_STANZA)
+        stanze = stanze.exclude(id__in=riservate.values("id"))
+    for stanza in stanze.order_by("?")[:10]:
+        if stanza.db.desc:
+            return stanza
+    return None
 
 
 def _effetto_vision(caster, bersaglio, testo):
-    from typeclasses.rooms import Room
-    stanze = [s for s in Room.objects.all() if s.db.desc]
-    if not stanze:
-        caster.msg("Non vedi nulla.")
+    # Audit del 15 dicembre 2026 (MAG-10): mai le stanze private o fuori portata
+    stanza = _stanza_a_caso(escludi_private=True)
+    if stanza is None:
+        caster.msg(T("Non vedi nulla.", "You see nothing."))
         return
-    stanza = random.choice(stanze)
-    caster.msg(magia(f"Con la mente scorgi un luogo lontano: |w{stanza.key}|n\n{stanza.db.desc}"))
+    caster.msg(magia(T("Con la mente scorgi un luogo lontano: |w{stanza}|n\n{v2}",
+                       "In your mind you glimpse a distant place: |w{stanza}|n\n{v2}").format(stanza=N(stanza), v2=attributo_T(stanza, "desc"))))
 
 
 def _effetto_locate_object(caster, bersaglio, testo):
     from evennia.objects.models import ObjectDB
     trovati = list(ObjectDB.objects.filter(db_key__icontains=testo)[:10])
     if not trovati:
-        caster.msg(f"Non trovi traccia di '{testo}' da nessuna parte.")
+        caster.msg(T("Non trovi traccia di '{testo}' da nessuna parte.",
+                     "You find no trace of '{testo}' anywhere.").format(testo=testo))
         return
-    righe = [f"Oggetti che corrispondono a '{testo}':"]
+    righe = [T("Oggetti che corrispondono a '{testo}':", "Objects matching '{testo}':").format(testo=testo)]
     for o in trovati:
-        luogo = o.location.key if o.location else "da nessuna parte (non esiste piu')"
-        righe.append(f"  {o.key} - {luogo}")
-    caster.msg("\n".join(righe))
+        luogo = N(o.location) if o.location else T("da nessuna parte (non esiste piu')",
+                                                    "nowhere (it no longer exists)")
+        righe.append(unisci("", ["  ", N(o), " - ", luogo]))
+    caster.msg(unisci("\n", righe))
 
 
 def _effetto_continual_light(caster, bersaglio, testo):
@@ -1008,20 +1370,25 @@ def _effetto_continual_light(caster, bersaglio, testo):
     # permanente per davvero, nessun comando per rimuoverlo, coerente
     # con "cannot be extinguished".
     caster.location.db.luce_permanente = True
-    caster.location.msg_contents(magia(f"{caster.key} crea una sfera di luce arcana che non si spegnera' mai."))
+    caster.location.msg_contents(magia(T("{attore} crea una sfera di luce arcana che non si spegnera' mai.",
+                                         "{attore} creates a sphere of arcane light that will never go out.").format(attore=N(caster))))
 
 
 def _effetto_aura(caster, bersaglio, testo):
     valore = caster.db.alignment or 0
-    colore = "dorata" if valore >= 350 else "livida e oscura" if valore <= -350 else "grigia e incerta"
-    caster.location.msg_contents(magia(f"Un'aura {colore} circonda {caster.key}."))
+    colore = T("dorata", "golden") if valore >= 350 else T("livida e oscura", "livid and dark") if valore <= -350 else T("grigia e incerta",
+                                                                                       "gray and uncertain")
+    caster.location.msg_contents(magia(T("Un'aura {colore} circonda {attore}.",
+                                         "A {colore} aura surrounds {attore}.").format(colore=colore, attore=N(caster))))
 
 
 # --- invisibilita' -----------------------------------------------------
 
 def _effetto_invis(caster, bersaglio, testo):
-    rendi_invisibile(bersaglio, 300, f"{bersaglio.key} ridiventa visibile.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} svanisce alla vista!"))
+    rendi_invisibile(bersaglio, 300, T("{bersaglio} ridiventa visibile.",
+                                       "{bersaglio} becomes visible again.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} svanisce alla vista!",
+                                         "{bersaglio} vanishes from sight!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_mass_invis(caster, bersaglio, testo):
@@ -1032,8 +1399,10 @@ def _effetto_mass_invis(caster, bersaglio, testo):
         if getattr(o, "vivo", None) and o is not caster and o is not nemico and o.db.combat_target is not caster
     ]
     for personaggio in presenti:
-        rendi_invisibile(personaggio, 300, f"{personaggio.key} ridiventa visibile.")
-    caster.location.msg_contents(magia(f"{caster.key} e chi gli/le sta vicino svaniscono alla vista!"))
+        rendi_invisibile(personaggio, 300, T("{personaggio} ridiventa visibile.",
+                                             "{personaggio} becomes visible again.").format(personaggio=N(personaggio)))
+    caster.location.msg_contents(magia(T("{attore} e chi gli/le sta vicino svaniscono alla vista!",
+                                         "{attore} and those nearby vanish from sight!").format(attore=N(caster))))
 
 
 def _effetto_remove_invis(caster, bersaglio, testo):
@@ -1044,54 +1413,145 @@ def _effetto_remove_invis(caster, bersaglio, testo):
     lavorare su un personaggio bersaglio, molto piu' utile in pratica e
     coerente con "bersaglio_richiesto" gia' impostato su True."""
     if not bersaglio.db.invisibile:
-        caster.msg(f"{bersaglio.key} non e' invisibile.")
+        caster.msg(T("{bersaglio} non e' invisibile.",
+                     "{bersaglio} is not invisible.").format(bersaglio=N(bersaglio)))
         return
     bersaglio.db.invisibile = False
     for script in bersaglio.scripts.get("invis_scadenza"):
         script.delete()
-    caster.location.msg_contents(magia(f"{bersaglio.key} ridiventa visibile."))
+    caster.location.msg_contents(magia(T("{bersaglio} ridiventa visibile.",
+                                         "{bersaglio} becomes visible again.").format(bersaglio=N(bersaglio))))
 
 
 # --- movimento / teletrasporto -----------------------------------------
 
+# Restrizioni delle stanze per la magia di movimento (audit del 15 dicembre
+# 2026, MAG-10). Le assegna COSTRUISCIMONDO (marca_stanze_riservate qui
+# sotto); lo staff puo' aggiungerle a mano con
+#   tag <stanza> = privata:restrizioni_stanza
+# - "privata": nessuna ancora (Psichica o Materiale), nessun Varco
+#   Dimensionale, nessun richiamo, nessun Teletrasporto o Visione verso di lei.
+# - "fuori_portata": solo Teletrasporto e Visione non la scelgono mai a caso
+#   (ci si arriva con una meccanica: il sogno, il rapimento degli Yithiani).
+CATEGORIA_RESTRIZIONI_STANZA = "restrizioni_stanza"
+TAG_STANZA_PRIVATA = "privata"
+TAG_FUORI_PORTATA = "fuori_portata"
+# Le zone che si raggiungono solo con una meccanica, per tag di stanza
+# (chiave che comincia con il prefisso, nella categoria indicata), oltre a
+# tutto cio' che world/dreamlands.py:in_dreamlands riconosce.
+ZONE_FUORI_PORTATA = (
+    ("start_room", "yithian_library"),       # Biblioteca Yithiana: hub di arrivo
+    ("hub_alieno_room", "yithian_library"),  # Biblioteca Yithiana: le sale
+    ("start_room", "dylath_"),               # Dylath-Leen (sogno), ufficio taglie compreso
+)
+
+
 def _stanza_privata(stanza):
-    return bool(stanza and stanza.tags.get("privata", category="restrizioni_stanza"))
+    return bool(stanza and stanza.tags.get(TAG_STANZA_PRIVATA, category=CATEGORIA_RESTRIZIONI_STANZA))
+
+
+def _e_stanza_di_servizio(stanza):
+    """Una stanza tecnica, fuori dal mondo di gioco: nessuna uscita, nessuna
+    entrata e nessun tag di zona. Nel mondo costruito e' solo il Limbo
+    (#2, dove Evennia parcheggia chi resta senza stanza)."""
+    from evennia.objects.models import ObjectDB
+    if stanza.exits or ObjectDB.objects.filter(db_destination=stanza).exists():
+        return False
+    return not any(cat for _, cat in stanza.tags.all(return_key_and_category=True))
+
+
+def _e_fuori_portata(stanza):
+    from world.dreamlands import in_dreamlands
+    if in_dreamlands(stanza):
+        return True
+    for categoria, prefisso in ZONE_FUORI_PORTATA:
+        for tag in stanza.tags.get(category=categoria, return_list=True) or []:
+            if isinstance(tag, str) and tag.startswith(prefisso):
+                return True
+    return False
+
+
+def marca_stanze_riservate():
+    """Fase di COSTRUISCIMONDO (audit del 15 dicembre 2026, MAG-10): marca
+    «privata» le stanze di servizio e «fuori_portata» le Dreamlands e la
+    Biblioteca Yithiana. Idempotente: aggiunge i tag mancanti, non ne
+    toglie mai (un tag messo a mano dallo staff resta). Ritorna
+    {"privata": [chiavi], "fuori_portata": [chiavi]} delle sole stanze
+    toccate in questa esecuzione."""
+    from typeclasses.rooms import Room
+    toccate = {TAG_STANZA_PRIVATA: [], TAG_FUORI_PORTATA: []}
+    for stanza in Room.objects.all():
+        for tag, regola in ((TAG_STANZA_PRIVATA, _e_stanza_di_servizio),
+                            (TAG_FUORI_PORTATA, _e_fuori_portata)):
+            if regola(stanza) and not stanza.tags.has(tag, category=CATEGORIA_RESTRIZIONI_STANZA):
+                stanza.tags.add(tag, category=CATEGORIA_RESTRIZIONI_STANZA)
+                toccate[tag].append(stanza.key)
+    return toccate
+
+
+def _stanza_di(obj):
+    """La stanza in cui si trova obj, risalendo da tasche e contenitori:
+    un oggetto in mano a un personaggio sta, per la magia, nella stanza di
+    quel personaggio. None se obj non sta in nessuna stanza."""
+    corrente = getattr(obj, "location", None)
+    for _ in range(10):
+        if corrente is None:
+            return None
+        if getattr(corrente, "location", 0) is None and not getattr(corrente, "destination", None):
+            return corrente
+        corrente = corrente.location
+    return None
 
 
 def _effetto_teleport(caster, bersaglio, testo):
-    from typeclasses.rooms import Room
-    stanze = [s for s in Room.objects.all() if s.db.desc and not _stanza_privata(s)]
-    if not stanze:
-        caster.msg("Non funziona.")
+    if not hasattr(bersaglio, "subisci_danno") and _stanza_di(bersaglio) is not bersaglio.location:
+        # Audit del 15 dicembre 2026 (MAG-6): Teletrasporto cerca in tutto il
+        # mondo, e spediva altrove anche un oggetto in tasca a un altro.
+        caster.msg(T("L'incantesimo non trova appiglio su qualcosa che qualcuno porta con se'.",
+                     "The spell finds no hold on something someone is carrying."))
         return
-    destinazione = random.choice(stanze)
+    destinazione = _stanza_a_caso(escludi_private=True)
+    if destinazione is None:
+        caster.msg(T("Non funziona.", "It doesn't work."))
+        return
     origine = bersaglio.location
     if origine:
-        origine.msg_contents(f"{bersaglio.key} svanisce in un lampo di luce!", exclude=[bersaglio])
+        origine.msg_contents(T("{bersaglio} svanisce in un lampo di luce!",
+                               "{bersaglio} vanishes in a flash of light!").format(bersaglio=N(bersaglio)), exclude=[bersaglio])
     bersaglio.move_to(destinazione, quiet=True)
-    bersaglio.msg(magia("Il mondo si contorce attorno a te... e poi sei altrove."))
+    bersaglio.msg(magia(T("Il mondo si contorce attorno a te... e poi sei altrove.",
+                          "The world twists around you... and then you are elsewhere.")))
     bersaglio.execute_cmd("look")
 
 
 def _effetto_gate(caster, bersaglio, testo):
-    destinazione = bersaglio.location
+    # Audit del 15 dicembre 2026 (MAG-6): la destinazione era
+    # bersaglio.location anche quando il bersaglio era un oggetto in tasca
+    # a qualcuno, e il mago si materializzava DENTRO quel personaggio,
+    # da dove ne prendeva l'equipaggiamento. Ora si arriva nella stanza.
+    destinazione = _stanza_di(bersaglio)
     if not destinazione or _stanza_privata(destinazione):
-        caster.msg("Non riesci a raggiungere quel luogo.")
+        caster.msg(T("Non riesci a raggiungere quel luogo.", "You cannot reach that place."))
         return
     origine = caster.location
     if origine:
-        origine.msg_contents(f"{caster.key} svanisce in un varco dimensionale!", exclude=[caster])
+        origine.msg_contents(T("{attore} svanisce in un varco dimensionale!",
+                               "{attore} vanishes through a dimensional gate!").format(attore=N(caster)), exclude=[caster])
     caster.move_to(destinazione, quiet=True)
-    caster.msg(magia(f"Ti materializzi accanto a {bersaglio.key}."))
+    caster.msg(magia(T("Ti materializzi accanto a {bersaglio}.",
+                       "You materialize next to {bersaglio}.").format(bersaglio=N(bersaglio))))
     caster.execute_cmd("look")
 
 
 def _effetto_psychic_anchor(caster, bersaglio, testo):
     if _stanza_privata(caster.location):
-        caster.msg("Non puoi ancorare questo luogo.")
+        caster.msg(T("Non puoi ancorare questo luogo.", "You cannot anchor this place."))
         return
     caster.db.ancora_psichica = caster.location
-    caster.msg(magia("Lasci un'impronta psichica in questo luogo: potrai tornarci con Parola di Richiamo."))
+    caster.msg(magia(T("Lasci un'impronta psichica in questo luogo: potrai tornarci con Parola "
+                       "di Richiamo.",
+                       "You leave a psychic imprint on this place: you can return here with "
+                       "Word of Recall.")))
 
 
 def _effetto_word_of_recall(caster, bersaglio, testo):
@@ -1099,54 +1559,71 @@ def _effetto_word_of_recall(caster, bersaglio, testo):
     # precedenza su quella Psichica (confermato dalla fonte) e non si
     # consuma all'uso - ma un recall azzera SEMPRE l'ancora psichica,
     # anche quando si e' usata quella materiale (confermato dalla fonte).
+    # Audit del 15 dicembre 2026 (MAG-10): un'ancora in una stanza diventata
+    # privata dopo l'ancoraggio non riporta piu' li': si dissolve, e vale
+    # quella psichica (se c'e' e se e' valida).
+    for campo in ("ancora_materiale", "ancora_psichica"):
+        vecchia = caster.attributes.get(campo)
+        if vecchia is not None and getattr(vecchia, "pk", None) and _stanza_privata(vecchia):
+            caster.attributes.remove(campo)
+            caster.msg(magia(T("L'ancora che avevi lasciato in {luogo} si dissolve: quel luogo la respinge.",
+                               "The anchor you left in {luogo} dissolves: that place repels it.").format(luogo=N(vecchia))))
     ancora = caster.db.ancora_materiale or caster.db.ancora_psichica
     if not ancora or not ancora.pk:
-        caster.msg("Non hai ancora ancorato nessun luogo.")
+        caster.msg(T("Non hai ancora ancorato nessun luogo.", "You have not anchored any place yet."))
         return
     origine = caster.location
     if origine:
-        origine.msg_contents(f"{caster.key} svanisce, richiamato/a verso la propria ancora!", exclude=[caster])
+        origine.msg_contents(T("{attore} svanisce, richiamato/a verso la propria ancora!",
+                               "{attore} vanishes, recalled to their anchor!").format(attore=N(caster)), exclude=[caster])
     caster.move_to(ancora, quiet=True)
-    caster.msg(magia("Vieni trasportato/a verso il luogo che avevi ancorato."))
+    caster.msg(magia(T("Vieni trasportato/a verso il luogo che avevi ancorato.",
+                       "You are carried to the place you anchored.")))
     caster.db.ancora_psichica = None
     caster.execute_cmd("look")
 
 
 def _effetto_portal(caster, bersaglio, testo):
     ancora = caster.db.ancora_psichica
+    if ancora is not None and getattr(ancora, "pk", None) and _stanza_privata(ancora):
+        # Audit del 15 dicembre 2026 (MAG-10): ancora rimasta in una stanza
+        # diventata privata dopo l'ancoraggio
+        caster.msg(T("Non riesci a raggiungere quel luogo.", "You cannot reach that place."))
+        return
     if not ancora or not ancora.pk:
-        caster.msg("Devi prima ancorare un luogo con Ancora Psichica per aprire un varco verso di esso.")
+        caster.msg(T("Devi prima ancorare un luogo con Ancora Psichica per aprire un varco "
+                     "verso di esso.",
+                     "You must first anchor a place with Psychic Anchor to open a portal to "
+                     "it."))
         return
     from evennia.utils import create, delay
     origine = caster.location
-    andata = create.create_object(
-        "typeclasses.exits.Exit", key="un varco arcano", location=origine, destination=ancora,
+    andata = _crea("typeclasses.exits.Exit", T("un varco arcano", "an arcane gate"), location=origine, destination=ancora,
     )
-    ritorno = create.create_object(
-        "typeclasses.exits.Exit", key="un varco arcano", location=ancora, destination=origine,
+    ritorno = _crea("typeclasses.exits.Exit", T("un varco arcano", "an arcane gate"), location=ancora, destination=origine,
     )
-    caster.location.msg_contents(magia(f"{caster.key} apre un varco arcano scintillante!"))
+    caster.location.msg_contents(magia(T("{attore} apre un varco arcano scintillante!",
+                                         "{attore} opens a shimmering arcane portal!").format(attore=N(caster))))
 
-    def _chiudi():
-        for uscita in (andata, ritorno):
-            if uscita.pk:
-                if uscita.location:
-                    uscita.location.msg_contents(magia(f"{uscita.key} si richiude e svanisce."))
-                uscita.delete()
-    delay(120, _chiudi)
+    _programma(120, _chiudi_varchi, andata, ritorno)
 
 
 def _effetto_pass_door(caster, bersaglio, testo):
     # Fase K, nona tornata: ora ha un vero effetto - vedi world/porte.py e
     # server/conf/lockfuncs.py:porta_aperta() (lock "traverse" delle
     # uscite chiuse), che controllano proprio questo stato.
-    applica_stato(caster, "attraversa_porte", 60, "Non riesci piu' ad attraversare le porte chiuse.")
-    caster.msg(magia("Il tuo corpo si fa etereo: potrai attraversare porte chiuse per un po'."))
+    applica_stato(caster, "attraversa_porte", 60, T("Non riesci piu' ad attraversare le porte chiuse.",
+                                                    "You can no longer pass through closed doors."))
+    caster.msg(magia(T("Il tuo corpo si fa etereo: potrai attraversare porte chiuse per un po'.",
+                       "Your body becomes ethereal: you can pass through closed doors for a "
+                       "while.")))
 
 
 def _effetto_ventriloquate(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f'{bersaglio.key} dice, "{testo}"'))
-    caster.msg(magia(f"(in realta' sei stato/a tu a dirlo, gettando la voce)"))
+    caster.location.msg_contents(magia(T("{bersaglio} dice, \"{testo}\"",
+                                         "{bersaglio} says, \"{testo}\"").format(bersaglio=N(bersaglio), testo=testo)))
+    caster.msg(magia(T("(in realta' sei stato/a tu a dirlo, gettando la voce)",
+                       "(actually it was you who said it, throwing your voice)")))
 
 
 # --- possessione (riusa world/yithian.py) -------------------------------
@@ -1154,24 +1631,33 @@ def _effetto_ventriloquate(caster, bersaglio, testo):
 def _tenta_possessione(caster, npc, consente_forti):
     from world.yithian import possibilita_successo_mindtransfer
     if not npc or not npc.is_typeclass("typeclasses.npcs.NPC", exact=False):
-        caster.msg("Puoi possedere solo un NPC.")
+        caster.msg(T("Puoi possedere solo un NPC.", "You can only possess an NPC."))
         return
     if npc.db.yithian_originale or npc.account:
-        caster.msg(f"{npc.key} e' gia' occupato/a da qualcun altro.")
+        caster.msg(T("{npc} e' gia' occupato/a da qualcun altro.",
+                     "{npc} is already occupied by someone else.").format(npc=N(npc)))
         return
     from world.pk import e_intoccabile, messaggio_intoccabile
     if e_intoccabile(npc):
         caster.msg(messaggio_intoccabile(npc))
         return
+    if npc.db.protetto:
+        # Audit del 15 dicembre 2026 (MAG-7)
+        caster.msg(T("La mente di {npc} e' saldamente custodita: non riesci a entrarvi.",
+                     "{npc}'s mind is firmly guarded: you cannot get in.").format(npc=N(npc)))
+        return
     if not consente_forti and npc.livello_per_equip() > caster.livello_per_equip():
-        caster.msg(f"{npc.key} e' troppo forte: ti servirebbe Possessione Maggiore.")
+        caster.msg(T("{npc} e' troppo forte: ti servirebbe Possessione Maggiore.",
+                     "{npc} is too strong: you would need Greater Possession.").format(npc=N(npc)))
         return
     percentuale = possibilita_successo_mindtransfer(caster, npc)
     if random.uniform(0, 100) > percentuale:
-        caster.msg(f"Il tentativo di possedere {npc.key} fallisce.")
+        caster.msg(T("Il tentativo di possedere {npc} fallisce.",
+                     "The attempt to possess {npc} fails.").format(npc=N(npc)))
         if npc.livello_per_equip() > caster.livello_per_equip():
             npc.db.ostile = True
-            caster.location.msg_contents(magia(f"{npc.key} si risveglia furioso/a e attacca {caster.key}!"))
+            caster.location.msg_contents(magia(T("{npc} si risveglia furioso/a e attacca {attore}!",
+                                                 "{npc} awakens in a fury and attacks {attore}!").format(npc=N(npc), attore=N(caster))))
             npc.avvia_combattimento(caster)
         return
     sessioni = caster.sessions.get()
@@ -1180,7 +1666,9 @@ def _tenta_possessione(caster, npc, consente_forti):
     account = caster.account
     npc.db.yithian_originale = caster  # campo condiviso con MINDTRANSFER, vedi world/yithian.py
     npc.locks.add(f"puppet:id({account.id}) or perm(Developer)")
-    caster.msg(magia(f"La tua mente scivola nel corpo di {npc.key}."))
+    caster.db.mente_altrove = npc  # il corpo resta nella stanza (MAG-7)
+    caster.msg(magia(T("La tua mente scivola nel corpo di {npc}.",
+                       "Your mind slips into the body of {npc}.").format(npc=N(npc))))
     account.puppet_object(sessioni[0], npc)
 
 
@@ -1194,10 +1682,32 @@ def _effetto_greater_possession(caster, bersaglio, testo):
 
 # --- evocazioni ----------------------------------------------------------
 
+# Audit del 15 dicembre 2026 (MAG-3): gli evocati si accumulavano senza
+# tetto (8 famigli dopo 6 lanci) e ucciderli dava esperienza. Ora al
+# massimo MASSIMO_EVOCATI vivi per lanciatore: oltre, il piu' vecchio
+# svanisce. L'esperienza non si da' piu' (typeclasses/npcs.py).
+MASSIMO_EVOCATI = 3
+
+
+def _fai_posto_agli_evocati(caster):
+    vivi = [e for e in (caster.db.evocati or []) if e is not None and e.pk]
+    while len(vivi) >= MASSIMO_EVOCATI:
+        vecchio = vivi.pop(0)
+        luogo = vecchio.location
+        if luogo:
+            luogo.msg_contents(magia(T("{nome} svanisce: il legame con chi l'ha evocato/a si scioglie.",
+                                       "{nome} fades away: the bond with whoever summoned it dissolves.").format(nome=N(vecchio))))
+        vecchio.delete()
+    return vivi
+
+
 def _crea_alleato_temporaneo(caster, nome, livello, hp, skills, secondi_vita, bersaglio_iniziale=None):
     from evennia.utils import create, delay
-    alleato = create.create_object("typeclasses.npcs.NPC", key=nome, location=caster.location)
-    alleato.db.desc = f"Un'entita' evocata da {caster.key}."
+    vivi = _fai_posto_agli_evocati(caster)
+    alleato = _crea("typeclasses.npcs.NPC", nome, location=caster.location)
+    caster.db.evocati = vivi + [alleato]
+    imposta_bilingue(alleato, "desc", T("Un'entita' evocata da {attore}.",
+                        "An entity summoned by {attore}.").format(attore=N(caster)))
     alleato.db.livello = livello
     alleato.db.hp_max = hp
     alleato.db.hp = hp
@@ -1207,42 +1717,48 @@ def _crea_alleato_temporaneo(caster, nome, livello, hp, skills, secondi_vita, be
     alleato.db.evocato_da = caster
     if bersaglio_iniziale and getattr(bersaglio_iniziale, "vivo", False):
         alleato.avvia_combattimento(bersaglio_iniziale)
-    delay(secondi_vita, _elimina_se_esiste, alleato)
+    _programma(secondi_vita, _elimina_se_esiste, alleato)
     return alleato
 
 
 def _effetto_summon_familier(caster, bersaglio, testo):
     valore = caster.db.alignment or 0
     if valore >= 350:
-        nome = "uno spirito guardiano luminoso"
+        nome = T("uno spirito guardiano luminoso", "a luminous guardian spirit")
     elif valore <= -350:
-        nome = "un famiglio dalle forme contorte"
+        nome = T("un famiglio dalle forme contorte", "a familiar of twisted shape")
     else:
-        nome = "un famiglio dall'aspetto mutevole"
+        nome = T("un famiglio dall'aspetto mutevole", "a familiar of shifting appearance")
     _crea_alleato_temporaneo(caster, nome, caster.livello_per_equip(), 30,
                               {"hand_to_hand": 40}, 1800)
-    caster.location.msg_contents(magia(f"{caster.key} evoca {nome}, che si materializza al suo fianco."))
+    caster.location.msg_contents(magia(T("{attore} evoca {nome}, che si materializza al suo fianco.",
+                                         "{attore} summons {nome}, which materializes at their side.").format(attore=N(caster), nome=nome)))
 
 
 def _effetto_holy_word(caster, bersaglio, testo):
     nemico = caster.db.combat_target
-    _crea_alleato_temporaneo(caster, "un angelo vendicatore", caster.livello_per_equip() + 5, 60,
+    _crea_alleato_temporaneo(caster, T("un angelo vendicatore", "an avenging angel"), caster.livello_per_equip() + 5, 60,
                               {"sword": 60, "hand_to_hand": 50}, 120, bersaglio_iniziale=nemico)
-    caster.location.msg_contents(magia(f"{caster.key} evoca un angelo vendicatore in un lampo di luce sacra!"))
+    caster.location.msg_contents(magia(T("{attore} evoca un angelo vendicatore in un lampo di luce sacra!",
+                                         "{attore} summons an avenging angel in a flash of holy light!").format(attore=N(caster))))
 
 
 def _effetto_summon(caster, bersaglio, testo):
     from world.yithian import possibilita_successo_mindtransfer
     percentuale = possibilita_successo_mindtransfer(caster, bersaglio)
     if random.uniform(0, 100) > percentuale:
-        caster.msg(magia(f"{bersaglio.key} resiste al richiamo."))
+        caster.msg(magia(T("{bersaglio} resiste al richiamo.",
+                           "{bersaglio} resists the summons.").format(bersaglio=N(bersaglio))))
         return
     origine = bersaglio.location
     if origine:
-        origine.msg_contents(f"{bersaglio.key} svanisce, richiamato/a altrove!", exclude=[bersaglio])
+        origine.msg_contents(T("{bersaglio} svanisce, richiamato/a altrove!",
+                               "{bersaglio} vanishes, summoned elsewhere!").format(bersaglio=N(bersaglio)), exclude=[bersaglio])
     bersaglio.move_to(caster.location, quiet=True)
-    bersaglio.msg(magia(f"Vieni improvvisamente trasportato/a accanto a {caster.key}!"))
-    caster.location.msg_contents(magia(f"{bersaglio.key} si materializza davanti a {caster.key}."), exclude=[bersaglio])
+    bersaglio.msg(magia(T("Vieni improvvisamente trasportato/a accanto a {attore}!",
+                          "You are suddenly carried to the side of {attore}!").format(attore=N(caster))))
+    caster.location.msg_contents(magia(T("{bersaglio} si materializza davanti a {attore}.",
+                                         "{bersaglio} materializes before {attore}.").format(bersaglio=N(bersaglio), attore=N(caster))), exclude=[bersaglio])
 
 
 # --- incantamento oggetti (riusa lo spirito di world/forgiatura.py) -------
@@ -1251,63 +1767,70 @@ def _effetto_enchant_weapon(caster, bersaglio, testo):
     from world.equipment import arma_equipaggiata
     arma = arma_equipaggiata(caster)
     if not arma:
-        caster.msg("Devi impugnare un'arma per incantarla.")
+        caster.msg(T("Devi impugnare un'arma per incantarla.", "You must wield a weapon to enchant it."))
         return
     tentativi = (arma.db.tentativi_incantamento or 0)
     rischio = max(5, 40 - caster.skill_rating("enchant_weapon") // 3 + tentativi * 5)
     if random.randint(1, 100) <= rischio:
-        arma.db.condizione = max(0, (arma.db.condizione or 100) - random.randint(15, 30))
-        caster.location.msg_contents(magia(f"L'incantesimo destabilizza {arma.key}, danneggiandola!"))
+        arma.db.condizione = max(0, _condizione(arma) - random.randint(15, 30))
+        caster.location.msg_contents(magia(T("L'incantesimo destabilizza {arma}, danneggiandola!",
+                                             "The spell destabilizes {arma}, damaging it!").format(arma=N(arma))))
         return
     arma.db.livello = (arma.db.livello or 1) + 1
     arma.db.bonus_danno = (arma.db.bonus_danno or 0) + 1
     arma.db.tentativi_incantamento = tentativi + 1
-    caster.location.msg_contents(magia(f"{arma.key} risplende per un istante: e' piu' potente di prima!"))
+    caster.location.msg_contents(magia(T("{arma} risplende per un istante: e' piu' potente di prima!",
+                                         "{arma} glows for an instant: it is more powerful than before!").format(arma=N(arma))))
 
 
 def _effetto_enchant_armor(caster, bersaglio, testo):
     equip = caster.db.equip or {}
     corazza = next((o for o in equip.values() if o and o.db.classe_armatura), None)
     if not corazza:
-        caster.msg("Devi indossare un'armatura per incantarla.")
+        caster.msg(T("Devi indossare un'armatura per incantarla.", "You must wear armor to enchant it."))
         return
     tentativi = (corazza.db.tentativi_incantamento or 0)
     rischio = max(5, 40 - caster.skill_rating("enchant_armor") // 3 + tentativi * 5)
     if random.randint(1, 100) <= rischio:
-        corazza.db.condizione = max(0, (corazza.db.condizione or 100) - random.randint(15, 30))
-        caster.location.msg_contents(magia(f"L'incantesimo destabilizza {corazza.key}, danneggiandola!"))
+        corazza.db.condizione = max(0, _condizione(corazza) - random.randint(15, 30))
+        caster.location.msg_contents(magia(T("L'incantesimo destabilizza {corazza}, danneggiandola!",
+                                             "The spell destabilizes {corazza}, damaging it!").format(corazza=N(corazza))))
         return
     corazza.db.livello = (corazza.db.livello or 1) + 1
     corazza.db.classe_armatura = (corazza.db.classe_armatura or 0) + 1
     corazza.db.tentativi_incantamento = tentativi + 1
-    caster.location.msg_contents(magia(f"{corazza.key} risplende per un istante: e' piu' resistente di prima!"))
+    caster.location.msg_contents(magia(T("{corazza} risplende per un istante: e' piu' resistente di prima!",
+                                         "{corazza} glows for an instant: it is sturdier than before!").format(corazza=N(corazza))))
 
 
 def _effetto_brand(caster, bersaglio, testo):
     from world.equipment import arma_equipaggiata
     arma = bersaglio if getattr(bersaglio, "db", None) and bersaglio.db.tipo_arma else arma_equipaggiata(caster)
     if not arma or not arma.db.tipo_arma:
-        caster.msg("Devi indicare un'arma da marchiare.")
+        caster.msg(T("Devi indicare un'arma da marchiare.", "You must name a weapon to brand."))
         return
     if arma.db.marchio:
-        caster.msg(f"{arma.key} porta gia' il marchio {arma.db.marchio}.")
+        caster.msg(T("{arma} porta gia' il marchio {v2}.",
+                     "{arma} already bears the brand of {v2}.").format(arma=N(arma), v2=nome_marchio(arma.db.marchio)))
         return
     if random.randint(1, 100) <= 20:
-        caster.location.msg_contents(magia(f"L'energia del marchio va fuori controllo: {arma.key} viene distrutta!"))
+        caster.location.msg_contents(magia(T("L'energia del marchio va fuori controllo: {arma} viene distrutta!",
+                                             "The energy of the brand spins out of control: {arma} is destroyed!").format(arma=N(arma))))
         arma.delete()
         return
-    marchio = random.choice(["Fiamma", "Gelo", "Acido", "Fulmine"])
+    marchio = random.choice(list(MARCHI))
     arma.db.marchio = marchio
     arma.db.bonus_danno = (arma.db.bonus_danno or 0) + 2
-    caster.location.msg_contents(magia(f"{arma.key} arde per un istante e ne emerge marchiata di {marchio}."))
+    caster.location.msg_contents(magia(T("{arma} arde per un istante e ne emerge marchiata di {marchio}.",
+                                         "{arma} blazes for an instant and emerges branded with {marchio}.").format(arma=N(arma), marchio=nome_marchio(marchio))))
 
 
 # --- creazione di oggetti --------------------------------------------
 
 def _crea_oggetto_consumabile(location, key, desc, cibo=None, bevanda=None):
     from evennia.utils import create
-    oggetto = create.create_object("typeclasses.objects.Object", key=key, location=location)
-    oggetto.db.desc = desc
+    oggetto = _crea("typeclasses.objects.Object", key, location=location)
+    imposta_bilingue(oggetto, "desc", desc)
     if cibo is not None:
         oggetto.db.cibo = cibo
     if bevanda is not None:
@@ -1316,46 +1839,98 @@ def _crea_oggetto_consumabile(location, key, desc, cibo=None, bevanda=None):
 
 
 def _effetto_create_food(caster, bersaglio, testo):
-    _crea_oggetto_consumabile(caster, "un fagotto di frutta e verdura",
-                               "Frutta e verdura fresca, appena creata dal nulla.", cibo=20)
-    caster.location.msg_contents(magia(f"{caster.key} forma un fagotto di cibo dal nulla."))
+    _crea_oggetto_consumabile(caster, T("un fagotto di frutta e verdura", "a bundle of fruit and vegetables"),
+                               T("Frutta e verdura fresca, appena creata dal nulla.",
+                                 "Fresh fruit and vegetables, just created out of nothing."), cibo=20)
+    caster.location.msg_contents(magia(T("{attore} forma un fagotto di cibo dal nulla.",
+                                         "{attore} forms a bundle of food out of nothing.").format(attore=N(caster))))
 
 
 def _effetto_create_buffet(caster, bersaglio, testo):
     numero = 2 + caster.skill_rating("create_buffet") // 30
     for _ in range(numero):
-        _crea_oggetto_consumabile(caster, "un fagotto di frutta e verdura",
-                                   "Frutta e verdura fresca, appena creata dal nulla.", cibo=20)
-    caster.location.msg_contents(magia(f"{caster.key} fa apparire un intero banchetto dal nulla!"))
+        _crea_oggetto_consumabile(caster, T("un fagotto di frutta e verdura",
+                                            "a bundle of fruit and vegetables"),
+                                   T("Frutta e verdura fresca, appena creata dal nulla.",
+                                     "Fresh fruit and vegetables, just created out of nothing."), cibo=20)
+    caster.location.msg_contents(magia(T("{attore} fa apparire un intero banchetto dal nulla!",
+                                         "{attore} conjures an entire banquet out of nothing!").format(attore=N(caster))))
 
 
 def _effetto_create_water(caster, bersaglio, testo):
     if not getattr(bersaglio, "db", None) or bersaglio.db.tipo_arma or bersaglio.db.classe_armatura:
-        caster.msg("Ti serve un contenitore vuoto.")
+        caster.msg(T("Ti serve un contenitore vuoto.", "You need an empty container."))
         return
     bersaglio.db.bevanda = 15
-    caster.msg(magia(f"{bersaglio.key} si riempie d'acqua limpida."))
+    caster.msg(magia(T("{bersaglio} si riempie d'acqua limpida.",
+                       "{bersaglio} fills with clear water.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_create_spring(caster, bersaglio, testo):
     from evennia.utils import delay
     sorgente = _crea_oggetto_consumabile(
-        caster.location, "una sorgente scintillante",
-        "Una sorgente magica d'acqua limpida, sgorgata dal nulla.", bevanda=999,
+        caster.location, T("una sorgente scintillante", "a sparkling spring"),
+        T("Una sorgente magica d'acqua limpida, sgorgata dal nulla.",
+          "A magical spring of clear water, welling up out of nothing."), bevanda=999,
     )
-    caster.location.msg_contents(magia(f"{caster.key} evoca una sorgente d'acqua scintillante dal terreno."))
-    delay(600, _elimina_se_esiste, sorgente)
+    caster.location.msg_contents(magia(T("{attore} evoca una sorgente d'acqua scintillante dal terreno.",
+                                         "{attore} calls forth a sparkling spring of water from the ground.").format(attore=N(caster))))
+    _programma(600, _elimina_se_esiste, sorgente)
+
+
+# Audit del 15 dicembre 2026 (MAG-19): la pozione di Crea Pozione portava
+# db.pozione_spell, ma nessuno lo leggeva e non si poteva bere. Ora si beve
+# con DRINK (world/sopravvivenza.py:bevi chiama effetto_pozione) e libera
+# l'incantesimo su chi la beve. Entrano in una pozione solo gli incantesimi
+# che hanno senso su se stessi: niente ostili, niente che chieda un testo o
+# un oggetto, e niente di quelli qui sotto (bersagli lontani o PNG).
+POZIONI_ESCLUSE = {
+    "create_potion", "gate", "summon", "summon_old", "teleport", "incognito",
+    "animate_weapon", "charm_person", "lesser_possession", "greater_possession",
+}
+
+
+def _adatto_a_pozione(spell_id):
+    voce = SPELLS.get(spell_id)
+    return bool(voce) and spell_id not in POZIONI_ESCLUSE and not voce.get("ostile") \
+        and not voce.get("richiede_testo") and not voce.get("solo_oggetti")
+
+
+def effetto_pozione(personaggio, spell_id):
+    """Libera su chi beve l'incantesimo racchiuso in una pozione (DRINK).
+    Programmata con un breve ritardo da bevi(), per arrivare dopo «Bevi
+    ...»; gli errori si registrano subito (MAG-20)."""
+    try:
+        if not getattr(personaggio, "pk", None) or personaggio.location is None:
+            return
+        if not _adatto_a_pozione(spell_id):
+            personaggio.msg(T("La pozione ha un sapore amaro, ma non succede nulla.",
+                              "The potion tastes bitter, but nothing happens."))
+            return
+        personaggio.msg(magia(T("La pozione libera dentro di te {incantesimo}.",
+                                "The potion releases {incantesimo} within you.").format(
+            incantesimo=nome_incantesimo(spell_id))))
+        bersaglio = personaggio if SPELLS[spell_id].get("bersaglio_richiesto") else None
+        _esegui_effetto(spell_id, personaggio, bersaglio, None)
+    except Exception:
+        _segnala_errore(f"effetto_pozione({spell_id!r})", personaggio)  # non tradurre
 
 
 def _effetto_create_potion(caster, bersaglio, testo):
-    from evennia.utils import create
-    conosciuti = [sid for sid, dati in SPELLS.items() if dati["skill_richiesta"] in (caster.db.skills or {})]
+    conosciuti = [sid for sid, dati in SPELLS.items()
+                  if dati["skill_richiesta"] in (caster.db.skills or {}) and _adatto_a_pozione(sid)]
     spell_id = random.choice(conosciuti) if conosciuti else None
-    nome_effetto = nome_incantesimo(spell_id) if spell_id else "un effetto sconosciuto"
-    pozione = create.create_object("typeclasses.objects.Object", key="una pozione magica", location=caster)
-    pozione.db.desc = f"Un liquido dai riflessi cangianti. Sembra contenere l'incantesimo {nome_effetto}."
+    nome_effetto = nome_incantesimo(spell_id) if spell_id else T("un effetto sconosciuto",
+                                                                 "an unknown effect")
+    pozione = _crea("typeclasses.objects.Object", T("una pozione magica", "a magic potion"), location=caster)
+    imposta_bilingue(pozione, "desc", T("Un liquido dai riflessi cangianti. Sembra contenere l'incantesimo "
+                        "{nome_effetto}.",
+                        "A liquid with shimmering, shifting hues. It seems to contain the spell "
+                        "{nome_effetto}.").format(nome_effetto=nome_effetto))
     pozione.db.pozione_spell = spell_id
-    caster.msg(magia(f"Mescoli erbe e ingredienti: ottieni {pozione.key}!"))
+    pozione.db.bevanda = 1  # si beve con DRINK (MAG-19)
+    caster.msg(magia(T("Mescoli erbe e ingredienti: ottieni {pozione}!",
+                       "You mix herbs and ingredients: you obtain {pozione}!").format(pozione=N(pozione))))
 
 
 # --- famiglia Controllo del Corpo (Fase K, settima tornata) ------------
@@ -1363,57 +1938,71 @@ def _effetto_create_potion(caster, bersaglio, testo):
 def _effetto_asceticism(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
     applica_stato(bersaglio, "ascetismo", 600,
-                  f"{bersaglio.key} torna ad avvertire fame e sete.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} non sentira' piu' fame ne' sete per un po'."))
+                  T("{bersaglio} torna ad avvertire fame e sete.",
+                    "{bersaglio} feels hunger and thirst again.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} non sentira' piu' fame ne' sete per un po'.",
+                                         "{bersaglio} will not feel hunger or thirst for a while.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_burden_of_blubber(caster, bersaglio, testo):
     applica_stato(bersaglio, "obeso", 300, None)
     applica_buff_temporaneo(bersaglio, "mod_temp_dex", -6, 300,
-                             f"{bersaglio.key} ritrova la propria agilita'.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} si gonfia improvvisamente di grasso!"))
+                             T("{bersaglio} ritrova la propria agilita'.",
+                               "{bersaglio} regains their agility.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} si gonfia improvvisamente di grasso!",
+                                         "{bersaglio} suddenly swells with fat!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_slender_lines(caster, bersaglio, testo):
     if not ha_stato(bersaglio, "obeso"):
-        caster.msg(f"{bersaglio.key} non soffre di questo problema.")
+        caster.msg(T("{bersaglio} non soffre di questo problema.",
+                     "{bersaglio} does not suffer from this problem.").format(bersaglio=N(bersaglio)))
         return
     rimuovi_stato(bersaglio, "obeso")
     for script in bersaglio.scripts.get("buff_mod_temp_dex"):
         script.delete()
     bersaglio.db.mod_temp_dex = 0
-    caster.location.msg_contents(magia(f"{bersaglio.key} perde all'istante ogni traccia di grasso in eccesso."))
+    caster.location.msg_contents(magia(T("{bersaglio} perde all'istante ogni traccia di grasso in eccesso.",
+                                         "{bersaglio} instantly loses every trace of excess fat.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_burning_thirst(caster, bersaglio, testo):
     bersaglio.db.sete = min(100, (bersaglio.db.sete or 0) + 70)
-    caster.location.msg_contents(magia(f"{bersaglio.key} sente la gola seccarsi all'improvviso!"))
+    caster.location.msg_contents(magia(T("{bersaglio} sente la gola seccarsi all'improvviso!",
+                                         "{bersaglio} feels their throat suddenly go dry!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_gnawing_hunger(caster, bersaglio, testo):
     bersaglio.db.appetito = min(100, (bersaglio.db.appetito or 0) + 70)
-    caster.location.msg_contents(magia(f"Una fame feroce assale improvvisamente {bersaglio.key}!"))
+    caster.location.msg_contents(magia(T("Una fame feroce assale improvvisamente {bersaglio}!",
+                                         "A ferocious hunger suddenly seizes {bersaglio}!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_change_size(caster, bersaglio, testo):
     bersaglio = caster
     if testo and testo.strip().lower() in ("maggiore", "grande", "larger"):
         applica_buff_temporaneo(bersaglio, "mod_temp_str", 4, 180,
-                                 f"{bersaglio.key} torna alla propria taglia normale.")
+                                 T("{bersaglio} torna alla propria taglia normale.",
+                                   "{bersaglio} returns to their normal size.").format(bersaglio=N(bersaglio)))
         applica_buff_temporaneo(bersaglio, "mod_temp_dex", -2, 180, None)
-        caster.location.msg_contents(magia(f"{bersaglio.key} cresce visibilmente di taglia!"))
+        caster.location.msg_contents(magia(T("{bersaglio} cresce visibilmente di taglia!",
+                                             "{bersaglio} visibly grows in size!").format(bersaglio=N(bersaglio))))
     else:
         applica_buff_temporaneo(bersaglio, "mod_temp_dex", 4, 180,
-                                 f"{bersaglio.key} torna alla propria taglia normale.")
+                                 T("{bersaglio} torna alla propria taglia normale.",
+                                   "{bersaglio} returns to their normal size.").format(bersaglio=N(bersaglio)))
         applica_buff_temporaneo(bersaglio, "mod_temp_str", -2, 180, None)
-        caster.location.msg_contents(magia(f"{bersaglio.key} si rimpicciolisce visibilmente!"))
+        caster.location.msg_contents(magia(T("{bersaglio} si rimpicciolisce visibilmente!",
+                                             "{bersaglio} visibly shrinks!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_free_grog(caster, bersaglio, testo):
     applica_stato(bersaglio, "ubriaco", 180, None)
     applica_buff_temporaneo(bersaglio, "bonus_colpire", -10, 180,
-                             f"{bersaglio.key} torna sobrio/a.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} barcolla, improvvisamente ubriaco/a fradicio/a!"))
+                             T("{bersaglio} torna sobrio/a.",
+                               "{bersaglio} sobers up.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} barcolla, improvvisamente ubriaco/a fradicio/a!",
+                                         "{bersaglio} staggers, suddenly blind drunk!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_ghastly_sobriety(caster, bersaglio, testo):
@@ -1423,20 +2012,26 @@ def _effetto_ghastly_sobriety(caster, bersaglio, testo):
             script.delete()
         bersaglio.db.bonus_colpire = 0
     applica_buff_temporaneo(bersaglio, "bonus_colpire", -3, 120,
-                             f"{bersaglio.key} smaltisce finalmente il mal di testa.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} torna di colpo sobrio/a - con un terribile mal di testa."))
+                             T("{bersaglio} smaltisce finalmente il mal di testa.",
+                               "{bersaglio} finally gets over the headache.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} torna di colpo sobrio/a - con un terribile mal di testa.",
+                                         "{bersaglio} suddenly sobers up - with a terrible headache.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_hallucinate(caster, bersaglio, testo):
     applica_stato(bersaglio, "allucinato", 60,
-                  f"{bersaglio.key} smette finalmente di vedere cose che non ci sono.")
-    caster.location.msg_contents(magia(f"Lo sguardo di {bersaglio.key} si perde in visioni che nessun altro vede."))
+                  T("{bersaglio} smette finalmente di vedere cose che non ci sono.",
+                    "{bersaglio} finally stops seeing things that are not there.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Lo sguardo di {bersaglio} si perde in visioni che nessun altro vede.",
+                                         "The gaze of {bersaglio} is lost in visions no one else can see.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_relax(caster, bersaglio, testo):
     applica_stato(bersaglio, "rilassato", 180,
-                  f"{bersaglio.key} torna alla propria normale fragilita' mentale.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} si distende, piu' resistente all'orrore."))
+                  T("{bersaglio} torna alla propria normale fragilita' mentale.",
+                    "{bersaglio} returns to their usual mental frailty.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} si distende, piu' resistente all'orrore.",
+                                         "{bersaglio} relaxes, more resistant to horror.").format(bersaglio=N(bersaglio))))
 
 
 # --- meteo -------------------------------------------------------------
@@ -1447,10 +2042,12 @@ def _effetto_control_weather(caster, bersaglio, testo):
     # pioggia/tempesta, nessuna area "al chiuso" che lo impedisca).
     if testo and testo.strip().lower() in ("peggiore", "peggio", "worse"):
         caster.location.db.meteo = "tempestoso"
-        caster.location.msg_contents(magia("Il cielo si oscura: nubi nere si addensano e inizia a tuonare."))
+        caster.location.msg_contents(magia(T("Il cielo si oscura: nubi nere si addensano e inizia a tuonare.",
+                                             "The sky darkens: black clouds gather and thunder begins to rumble.")))
     else:
         caster.location.db.meteo = "sereno"
-        caster.location.msg_contents(magia("Le nubi si diradano: il cielo torna sereno e luminoso."))
+        caster.location.msg_contents(magia(T("Le nubi si diradano: il cielo torna sereno e luminoso.",
+                                             "The clouds part: the sky turns clear and bright again.")))
 
 
 # ==========================================================================
@@ -1468,9 +2065,10 @@ def _crea_non_morto_obbediente(caster, cadavere, nome):
     scritto per Familiare/Parola Sacra invece di duplicarlo. Durata lunga
     (2 ore) perche' qui non e' un evocato "di supporto" ma un vero servitore."""
     if not cadavere or not cadavere.is_typeclass("typeclasses.objects.Corpse", exact=False):
-        caster.msg("Puoi lanciare questo incantesimo solo su un cadavere.")
+        caster.msg(T("Puoi lanciare questo incantesimo solo su un cadavere.",
+                     "You can cast this spell only on a corpse."))
         return
-    origine = cadavere.key
+    origine = N(cadavere)  # audit del 15 dicembre 2026 (MAG-17): nome nelle due lingue
     cadavere.delete()
     rating = caster.skill_rating("necromancy")
     servo = _crea_alleato_temporaneo(
@@ -1478,15 +2076,16 @@ def _crea_non_morto_obbediente(caster, cadavere, nome):
         {"hand_to_hand": 30 + rating // 2}, 7200,
     )
     servo.db.non_morto = True  # Fase K, decima tornata: bersaglio valido per Esorcismo/Benedizione Oscura
-    caster.location.msg_contents(magia(f"{origine} si rialza come {servo.key}, totalmente obbediente a {caster.key}."))
+    caster.location.msg_contents(magia(T("{origine} si rialza come {servo}, totalmente obbediente a {attore}.",
+                                         "{origine} rises again as {servo}, utterly obedient to {attore}.").format(origine=origine, servo=N(servo), attore=N(caster))))
 
 
 def _effetto_animate_dead(caster, bersaglio, testo):
-    _crea_non_morto_obbediente(caster, bersaglio, "uno zombie senz'anima")
+    _crea_non_morto_obbediente(caster, bersaglio, T("uno zombie senz'anima", "a soulless zombie"))
 
 
 def _effetto_mummify(caster, bersaglio, testo):
-    _crea_non_morto_obbediente(caster, bersaglio, "una mummia bendata")
+    _crea_non_morto_obbediente(caster, bersaglio, T("una mummia bendata", "a bandaged mummy"))
 
 
 def _effetto_lich(caster, bersaglio, testo):
@@ -1495,8 +2094,10 @@ def _effetto_lich(caster, bersaglio, testo):
     # implementarlo comunque: diventare Lich resta possibile solo tramite
     # il comando SUBRACE riservato allo staff (world/sottorazze.py).
     caster.msg(
-        "Inizi a pronunciare il rituale, ma qualcosa blocca l'incantesimo a meta': "
-        "questo potere resta oltre la tua portata per ora."
+        T("Inizi a pronunciare il rituale, ma qualcosa blocca l'incantesimo a "
+          "meta': questo potere resta oltre la tua portata per ora.",
+          "You begin to intone the ritual, but something blocks the spell halfway: "
+          "this power remains beyond your reach for now.")
     )
 
 
@@ -1510,20 +2111,23 @@ def _effetto_darkness(caster, bersaglio, testo):
     # darkness. Get the spell infravision").
     applica_stato(caster.location, "buio_magico", 30, None)
     caster.location.msg_contents(magia(
-        f"{caster.key} scatena un'ondata di oscurita' magica: la stanza sprofonda nel buio piu' totale!"
+        T("{attore} scatena un'ondata di oscurita' magica: la stanza sprofonda nel "
+          "buio piu' totale!",
+          "{attore} unleashes a wave of magical darkness: the room sinks into "
+          "utter blackness!").format(attore=N(caster))
     ))
 
 
 def _effetto_desecrate(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} profana la stanza: un'aura malvagia impregna ogni cosa!"))
+    caster.location.msg_contents(magia(T("{attore} profana la stanza: un'aura malvagia impregna ogni cosa!",
+                                         "{attore} desecrates the room: an evil aura permeates everything!").format(attore=N(caster))))
     for presente in list(caster.location.contents):
-        if not getattr(presente, "vivo", False) or presente is caster:
-            continue
-        if getattr(presente, "intoccabile", False):
+        if not _aggredibile_ad_area(caster, presente):
             continue
         if (presente.db.alignment or 0) > 100:
             danno = random.randint(8, 16)
-            presente.msg(pericolo(f"Il terreno sconsacrato ti brucia l'anima per {danno} danni!"))
+            presente.msg(pericolo(T("Il terreno sconsacrato ti brucia l'anima per {danno} danni!",
+                                    "The desecrated ground burns your soul for {danno} damage!").format(danno=danno)))
             morto = presente.subisci_danno(danno, fisico=False)
             if morto:
                 from world.combat import gestisci_morte
@@ -1532,8 +2136,10 @@ def _effetto_desecrate(caster, bersaglio, testo):
 
 def _effetto_soul_blade(caster, bersaglio, testo):
     from evennia.utils import create
-    spada = create.create_object("typeclasses.objects.Object", key="una lama dell'anima", location=caster)
-    spada.db.desc = "Una spada forgiata dalla stessa essenza spirituale di chi l'ha evocata."
+    spada = _crea("typeclasses.objects.Object", T("una lama dell'anima", "a soul blade"), location=caster)
+    imposta_bilingue(spada, "desc", T("Una spada forgiata dalla stessa essenza spirituale di chi l'ha evocata.",
+                      "A sword forged from the very spiritual essence of the one who summoned "
+                      "it."))
     spada.db.slot = "arma"
     spada.db.tipo_arma = "sword"
     spada.db.dado_min = 2
@@ -1543,25 +2149,29 @@ def _effetto_soul_blade(caster, bersaglio, testo):
     spada.db.livello = caster.livello_per_equip()
     from world.equipment import CONDIZIONE_INIZIALE
     spada.db.condizione = CONDIZIONE_INIZIALE
-    caster.msg(magia(f"Dal tuo stesso spirito prende forma {spada.key}."))
+    caster.msg(magia(T("Dal tuo stesso spirito prende forma {spada}.",
+                       "From your own spirit, {spada} takes shape.").format(spada=N(spada))))
 
 
 def _effetto_doppelganger(caster, bersaglio, testo):
     sosia = _crea_alleato_temporaneo(
-        caster, f"un sosia non-morto di {caster.key}", caster.livello_per_equip(), 35,
+        caster, T("un sosia non-morto di {attore}", "an undead double of {attore}").format(attore=N(caster)), caster.livello_per_equip(), 35,
         {"hand_to_hand": 35}, 3600,
     )
     sosia.db.non_morto = True
-    caster.location.msg_contents(magia(f"{caster.key} plasma dalla propria ombra {sosia.key}."))
+    caster.location.msg_contents(magia(T("{attore} plasma dalla propria ombra {sosia}.",
+                                         "{attore} shapes {sosia} from their own shadow.").format(attore=N(caster), sosia=N(sosia))))
 
 
 def _effetto_spring_of_blood(caster, bersaglio, testo):
     from evennia.utils import create, delay
-    fontana = create.create_object("typeclasses.objects.Object", key="una sorgente di sangue fresco", location=caster.location)
-    fontana.db.desc = "Un magico zampillo di sangue fresco, che presto si prosciughera'."
+    fontana = _crea("typeclasses.objects.Object", T("una sorgente di sangue fresco", "a spring of fresh blood"), location=caster.location)
+    imposta_bilingue(fontana, "desc", T("Un magico zampillo di sangue fresco, che presto si prosciughera'.",
+                        "A magical spurt of fresh blood, which will soon run dry."))
     fontana.db.bevanda = 25
-    delay(600, _elimina_se_esiste, fontana)
-    caster.location.msg_contents(magia(f"{caster.key} evoca {fontana.key}, che presto si prosciughera'."))
+    _programma(600, _elimina_se_esiste, fontana)
+    caster.location.msg_contents(magia(T("{attore} evoca {fontana}, che presto si prosciughera'.",
+                                         "{attore} calls forth {fontana}, which will soon run dry.").format(attore=N(caster), fontana=N(fontana))))
 
 
 def _effetto_fist_of_azathoth(caster, bersaglio, testo):
@@ -1569,7 +2179,10 @@ def _effetto_fist_of_azathoth(caster, bersaglio, testo):
     probabilita_morte_istantanea = min(15, 3 + rating // 15)
     if random.uniform(0, 100) <= probabilita_morte_istantanea:
         caster.location.msg_contents(magia(
-            f"{caster.key} scandisce il Pugno di Azathoth: {bersaglio.key} viene annientato/a all'istante!"
+            T("{attore} scandisce il Pugno di Azathoth: {bersaglio} viene annientato/a "
+              "all'istante!",
+              "{attore} intones the Fist of Azathoth: {bersaglio} is annihilated "
+              "instantly!").format(attore=N(caster), bersaglio=N(bersaglio))
         ))
         morto = bersaglio.subisci_danno(bersaglio.db.hp_max or 999, fisico=False)
         if morto:
@@ -1577,53 +2190,74 @@ def _effetto_fist_of_azathoth(caster, bersaglio, testo):
             gestisci_morte(bersaglio, caster)
         return
     danno = random.randint(25, 45)
-    _infliggi_danno_magico(caster, bersaglio, danno, "e' investito/a dal Pugno di Azathoth")
+    _infliggi_danno_magico(caster, bersaglio, danno, T("e' investito/a dal Pugno di Azathoth",
+                                                       "is struck by the Fist of Azathoth"))
 
 
 def _effetto_unrest(caster, bersaglio, testo):
     cadaveri = [o for o in caster.location.contents if o.is_typeclass("typeclasses.objects.Corpse", exact=False)]
     if not cadaveri:
-        caster.msg("L'aura di inquietudine si diffonde, ma non ci sono cadaveri da risvegliare qui.")
+        caster.msg(T("L'aura di inquietudine si diffonde, ma non ci sono cadaveri da "
+                     "risvegliare qui.",
+                     "The aura of unease spreads, but there are no corpses to awaken here."))
         return
-    caster.location.msg_contents(magia(f"{caster.key} diffonde un'aura maligna: l'aria stessa sembra fremere di malvagita'!"))
+    caster.location.msg_contents(magia(T("{attore} diffonde un'aura maligna: l'aria stessa sembra fremere di "
+                                         "malvagita'!",
+                                         "{attore} spreads a malign aura: the very air seems to quiver with "
+                                         "wickedness!").format(attore=N(caster))))
     for cadavere in cadaveri:
         if random.randint(1, 100) <= 40:
-            origine = cadavere.key
+            origine = N(cadavere)  # audit del 15 dicembre 2026 (MAG-17)
             cadavere.delete()
             mostro = _crea_alleato_temporaneo(
-                caster, "uno zombie rianimato spontaneamente", caster.livello_per_equip(), 30,
+                caster, T("uno zombie rianimato spontaneamente", "a spontaneously reanimated zombie"), caster.livello_per_equip(), 30,
                 {"hand_to_hand": 25}, 1800,
             )
             mostro.db.ostile = True
             mostro.db.evocato_da = None
-            caster.location.msg_contents(magia(f"{origine} si rialza da solo/a come {mostro.key}, ostile a chiunque!"))
+            # risponde a chi li ha scatenati: regole PK (world/pk.py:responsabile)
+            # e niente esperienza a chi li uccide (audit del 15 dicembre 2026, MAG-5)
+            mostro.db.scatenato_da = caster
+            caster.location.msg_contents(magia(T("{origine} si rialza da solo/a come {mostro}, ostile a chiunque!",
+                                                 "{origine} rises on its own as {mostro}, hostile to everyone!").format(origine=origine, mostro=N(mostro))))
 
 
 # --- Magia Divina -----------------------------------------------------
 
 def _effetto_mortalize(caster, bersaglio, testo):
     if not (bersaglio.account and bersaglio.account.check_permstring("Builder")):
-        caster.msg(f"{bersaglio.key} non e' un Antico: l'incantesimo non ha alcun effetto.")
+        # Audit del 15 dicembre 2026 (LIN-11f): lo staff e' «Immortale», non «Antico»
+        caster.msg(T("{bersaglio} non e' un Immortale: l'incantesimo non ha alcun effetto.",
+                     "{bersaglio} is not an Immortal: the spell has no effect.").format(bersaglio=N(bersaglio)))
         return
     # Nessuna vera invulnerabilita' da staff esiste in questo porting (il
     # combattimento non controlla mai i permessi): l'incantesimo resta
     # percio' un marcatore narrativo pronto per un futuro sistema, non ha
     # una conseguenza meccanica aggiuntiva da rimuovere - semplificazione
     # dichiarata esplicitamente.
-    applica_stato(bersaglio, "mortalizzato", 300, f"{bersaglio.key} riacquista la propria natura divina.")
-    caster.location.msg_contents(magia(f"{caster.key} pronuncia Mortalizza su {bersaglio.key}: per un momento, sembra piu' fragile."))
+    applica_stato(bersaglio, "mortalizzato", 300, T("{bersaglio} riacquista la propria natura divina.",
+                                                    "{bersaglio} regains their divine nature.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} pronuncia Mortalizza su {bersaglio}: per un momento, sembra "
+                                         "piu' fragile.",
+                                         "{attore} pronounces Mortalize on {bersaglio}: for a moment, they seem "
+                                         "more fragile.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_summon_old(caster, bersaglio, testo):
     if not (bersaglio.account and bersaglio.account.check_permstring("Builder")):
-        caster.msg(f"{bersaglio.key} non e' un Antico: l'incantesimo non ha alcun effetto.")
+        # Audit del 15 dicembre 2026 (LIN-11f): lo staff e' «Immortale», non «Antico»
+        caster.msg(T("{bersaglio} non e' un Immortale: l'incantesimo non ha alcun effetto.",
+                     "{bersaglio} is not an Immortal: the spell has no effect.").format(bersaglio=N(bersaglio)))
         return
     origine = bersaglio.location
     if origine:
-        origine.msg_contents(f"{bersaglio.key} svanisce in un lampo, richiamato/a altrove!", exclude=[bersaglio])
+        origine.msg_contents(T("{bersaglio} svanisce in un lampo, richiamato/a altrove!",
+                               "{bersaglio} vanishes in a flash, summoned elsewhere!").format(bersaglio=N(bersaglio)), exclude=[bersaglio])
     bersaglio.move_to(caster.location, quiet=True)
-    bersaglio.msg(magia(f"Vieni improvvisamente trascinato/a accanto a {caster.key}!"))
-    caster.location.msg_contents(magia(f"{bersaglio.key} si materializza davanti a {caster.key}."), exclude=[bersaglio])
+    bersaglio.msg(magia(T("Vieni improvvisamente trascinato/a accanto a {attore}!",
+                          "You are suddenly dragged to the side of {attore}!").format(attore=N(caster))))
+    caster.location.msg_contents(magia(T("{bersaglio} si materializza davanti a {attore}.",
+                                         "{bersaglio} materializes before {attore}.").format(bersaglio=N(bersaglio), attore=N(caster))), exclude=[bersaglio])
 
 
 def _effetto_soul_guard(caster, bersaglio, testo):
@@ -1633,8 +2267,10 @@ def _effetto_soul_guard(caster, bersaglio, testo):
     # ancora nulla da proteggere per davvero: come per Mortalizza, un
     # marcatore pronto per un futuro sistema di deriva d'allineamento,
     # semplificazione dichiarata esplicitamente.
-    applica_stato(bersaglio, "anima_protetta", 1800, f"La Guardia dell'Anima di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{caster.key} avvolge l'anima di {bersaglio.key} in un velo protettivo."))
+    applica_stato(bersaglio, "anima_protetta", 1800, T("La Guardia dell'Anima di {bersaglio} svanisce.",
+                                                       "The Soul Guard of {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} avvolge l'anima di {bersaglio} in un velo protettivo.",
+                                         "{attore} wraps the soul of {bersaglio} in a protective veil.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 # --- Magia Onirica (si aggancia a world/dreamlands.py) ---------------------
@@ -1643,99 +2279,136 @@ def _effetto_trance(caster, bersaglio, testo):
     # world/dreamlands.py:CmdDream legge questo stato per un bonus reale
     # alla probabilita' di sognare (BONUS_TRANCE) - prima non veniva mai
     # controllato da nessuna parte (gap trovato dall'audit).
-    applica_stato(bersaglio, "trance", 600, f"L'effetto di Trance su {bersaglio.key} svanisce.")
-    bersaglio.msg(onirico("La tua mente si affina: sognare ti sembra ora piu' facile e naturale."))
+    applica_stato(bersaglio, "trance", 600, T("L'effetto di Trance su {bersaglio} svanisce.",
+                                              "The effect of Trance on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    bersaglio.msg(onirico(T("La tua mente si affina: sognare ti sembra ora piu' facile e naturale.",
+                            "Your mind sharpens: dreaming now seems easier and more natural.")))
 
 
 def _effetto_true_dreaming(caster, bersaglio, testo):
     from world.dreamlands import get_crocevia
     crocevia = get_crocevia()
     if not crocevia:
-        caster.msg("Il sogno non prende forma: le Dreamlands non sono ancora state costruite.")
+        caster.msg(T("Il sogno non prende forma: le Dreamlands non sono ancora state "
+                     "costruite.",
+                     "The dream does not take shape: the Dreamlands have not been built yet."))
         return
-    caster.location.msg_contents(onirico(f"{bersaglio.key} si dissolve in vortici di colore, trascinato/a nel proprio sogno!"), exclude=[bersaglio])
+    caster.location.msg_contents(onirico(T("{bersaglio} si dissolve in vortici di colore, trascinato/a nel proprio "
+                                           "sogno!",
+                                           "{bersaglio} dissolves into swirls of color, drawn into their own dream!").format(bersaglio=N(bersaglio))), exclude=[bersaglio])
     bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
-    bersaglio.msg(onirico("Il mondo si dissolve: sei altrove, in un luogo che esiste solo perche' lo sogni."))
+    bersaglio.msg(onirico(T("Il mondo si dissolve: sei altrove, in un luogo che esiste solo perche' "
+                            "lo sogni.",
+                            "The world dissolves: you are elsewhere, in a place that exists only "
+                            "because you dream it.")))
     bersaglio.msg(bersaglio.at_look(bersaglio.location))
 
 
 def _effetto_rude_awakening(caster, bersaglio, testo):
     from world.dreamlands import in_dreamlands
     if not in_dreamlands(bersaglio.location):
-        caster.msg(f"{bersaglio.key} non sta sognando.")
+        caster.msg(T("{bersaglio} non sta sognando.",
+                     "{bersaglio} is not dreaming.").format(bersaglio=N(bersaglio)))
         return
     destinazione = bersaglio.db.recall_room or bersaglio.db.respawn_room
     if not destinazione:
-        caster.msg(onirico(f"{bersaglio.key} si sveglia di soprassalto, ma non ha un posto dove tornare."))
+        caster.msg(onirico(T("{bersaglio} si sveglia di soprassalto, ma non ha un posto dove tornare.",
+                             "{bersaglio} wakes with a start, but has nowhere to return to.").format(bersaglio=N(bersaglio))))
         return
-    bersaglio.msg(onirico("Vieni strappato/a bruscamente dal sogno, il cuore che batte forte."))
+    bersaglio.msg(onirico(T("Vieni strappato/a bruscamente dal sogno, il cuore che batte forte.",
+                            "You are torn abruptly from the dream, your heart pounding.")))
     bersaglio.move_to(destinazione, quiet=True, move_type="teleport")
     bersaglio.msg(bersaglio.at_look(bersaglio.location))
-    caster.location.msg_contents(magia(f"{caster.key} pronuncia Risveglio Brusco: {bersaglio.key} scompare di colpo."))
+    caster.location.msg_contents(magia(T("{attore} pronuncia Risveglio Brusco: {bersaglio} scompare di colpo.",
+                                         "{attore} pronounces Rude Awakening: {bersaglio} suddenly disappears.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_recurring_dream(caster, bersaglio, testo):
     from world.dreamlands import in_dreamlands, get_crocevia
     if in_dreamlands(bersaglio.location):
-        caster.msg(f"{bersaglio.key} sta gia' sognando.")
+        caster.msg(T("{bersaglio} sta gia' sognando.",
+                     "{bersaglio} is already dreaming.").format(bersaglio=N(bersaglio)))
         return
     destinazione = bersaglio.db.ultimo_sogno or get_crocevia()
     if not destinazione:
-        caster.msg("Il sogno non prende forma: le Dreamlands non sono ancora state costruite.")
+        caster.msg(T("Il sogno non prende forma: le Dreamlands non sono ancora state "
+                     "costruite.",
+                     "The dream does not take shape: the Dreamlands have not been built yet."))
         return
-    caster.location.msg_contents(onirico(f"{bersaglio.key} scivola via, riportato/a nel proprio sogno di prima!"), exclude=[bersaglio])
+    caster.location.msg_contents(onirico(T("{bersaglio} scivola via, riportato/a nel proprio sogno di prima!",
+                                           "{bersaglio} slips away, carried back into their previous dream!").format(bersaglio=N(bersaglio))), exclude=[bersaglio])
     bersaglio.move_to(destinazione, quiet=True, move_type="teleport")
-    bersaglio.msg(onirico("Il sogno ricomincia esattamente da dove l'avevi lasciato."))
+    bersaglio.msg(onirico(T("Il sogno ricomincia esattamente da dove l'avevi lasciato.",
+                            "The dream begins again exactly where you left it.")))
     bersaglio.msg(bersaglio.at_look(bersaglio.location))
 
 
 def _effetto_enchanted_sleep(caster, bersaglio, testo):
     from world.dreamlands import get_crocevia
     crocevia = get_crocevia()
-    applica_stato(bersaglio, "addormentato", 60, f"{bersaglio.key} si risveglia.")
+    applica_stato(bersaglio, "addormentato", 60, T("{bersaglio} si risveglia.",
+                                                   "{bersaglio} wakes up.").format(bersaglio=N(bersaglio)))
     if crocevia:
         bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
-        bersaglio.msg(onirico("Sprofondi in un sonno profondissimo e ti ritrovi subito immerso/a in un sogno sicuro e tranquillo."))
+        bersaglio.msg(onirico(T("Sprofondi in un sonno profondissimo e ti ritrovi subito immerso/a in un "
+                                "sogno sicuro e tranquillo.",
+                                "You sink into the deepest sleep and at once find yourself immersed in a "
+                                "safe, peaceful dream.")))
         bersaglio.msg(bersaglio.at_look(bersaglio.location))
     else:
-        bersaglio.msg(onirico("Sprofondi in un sonno profondissimo e senza sogni."))
-    caster.location.msg_contents(magia(f"{caster.key} lancia Sonno Incantato su {bersaglio.key}."))
+        bersaglio.msg(onirico(T("Sprofondi in un sonno profondissimo e senza sogni.",
+                                "You sink into the deepest, dreamless sleep.")))
+    caster.location.msg_contents(magia(T("{attore} lancia Sonno Incantato su {bersaglio}.",
+                                         "{attore} casts Enchanted Sleep on {bersaglio}.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_accursed_sleep(caster, bersaglio, testo):
     from world.dreamlands import get_crocevia
     crocevia = get_crocevia()
-    applica_stato(bersaglio, "addormentato", 60, f"{bersaglio.key} si risveglia di soprassalto.")
+    applica_stato(bersaglio, "addormentato", 60, T("{bersaglio} si risveglia di soprassalto.",
+                                                   "{bersaglio} wakes with a start.").format(bersaglio=N(bersaglio)))
     applica_stato(bersaglio, "impaurito", 90, None)
     if crocevia:
         bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
-        bersaglio.msg(orrore("Sprofondi in un sonno immediato e ti ritrovi intrappolato/a in un incubo terribile!"))
+        bersaglio.msg(orrore(T("Sprofondi in un sonno immediato e ti ritrovi intrappolato/a in un "
+                               "incubo terribile!",
+                               "You sink instantly into sleep and find yourself trapped in a terrible "
+                               "nightmare!")))
         bersaglio.msg(bersaglio.at_look(bersaglio.location))
     else:
-        bersaglio.msg(orrore("Sprofondi in un sonno immediato, tormentato/a da un incubo terribile."))
-    caster.location.msg_contents(magia(f"{caster.key} lancia Sonno Maledetto su {bersaglio.key}!"))
+        bersaglio.msg(orrore(T("Sprofondi in un sonno immediato, tormentato/a da un incubo terribile.",
+                               "You sink instantly into sleep, tormented by a terrible nightmare.")))
+    caster.location.msg_contents(magia(T("{attore} lancia Sonno Maledetto su {bersaglio}!",
+                                         "{attore} casts Accursed Sleep on {bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 # --- Magia Mentale ---------------------------------------------------------
 
 def _effetto_astral_walk(caster, bersaglio, testo):
     if ha_stato(caster, "astrale"):
-        caster.msg("Sei gia' distaccato/a nel tuo corpo astrale.")
+        caster.msg(T("Sei gia' distaccato/a nel tuo corpo astrale.",
+                     "You are already detached in your astral body."))
         return
     applica_stato(caster, "astrale", 3600, None)
     caster.msg(magia(
-        "Ti distacchi dal tuo corpo fisico: puoi ancora muoverti e guardarti attorno, ma la "
-        "maggior parte delle creature non puo' piu' colpirti - salvo Esplosione Astrale. "
-        "Usa RETURN per tornare al tuo corpo."
+        T("Ti distacchi dal tuo corpo fisico: puoi ancora muoverti e guardarti "
+          "attorno, ma la maggior parte delle creature non puo' piu' colpirti - "
+          "salvo Esplosione Astrale. Usa RETURN per tornare al tuo corpo.",
+          "You detach from your physical body: you can still move and look around, "
+          "but most creatures can no longer strike you - except with Astral Blast. "
+          "Use RETURN to go back to your body.")
     ))
 
 
 def _effetto_astral_blast(caster, bersaglio, testo):
     if not ha_stato(bersaglio, "astrale"):
-        caster.msg(f"{bersaglio.key} non e' in forma astrale: questo incantesimo non ha effetto.")
+        caster.msg(T("{bersaglio} non e' in forma astrale: questo incantesimo non ha effetto.",
+                     "{bersaglio} is not in astral form: this spell has no effect.").format(bersaglio=N(bersaglio)))
         return
     danno = random.randint(10, 20)
-    caster.location.msg_contents(magia(f"{caster.key} scaglia un'Esplosione Astrale contro il corpo astrale di {bersaglio.key}!"))
+    caster.location.msg_contents(magia(T("{attore} scaglia un'Esplosione Astrale contro il corpo astrale di "
+                                         "{bersaglio}!",
+                                         "{attore} hurls an Astral Blast at the astral body of {bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))))
     morto = bersaglio.subisci_danno(danno, fisico=False)
     if morto:
         from world.combat import gestisci_morte
@@ -1744,86 +2417,152 @@ def _effetto_astral_blast(caster, bersaglio, testo):
 
 def _effetto_mind_meld(caster, bersaglio, testo):
     danno = random.randint(8, 16)
-    _infliggi_danno_magico(caster, bersaglio, danno, "si contorce sotto un colpo psionico")
+    _infliggi_danno_magico(caster, bersaglio, danno, T("si contorce sotto un colpo psionico",
+                                                       "writhes under a psionic blow"))
     applica_buff_temporaneo(bersaglio, "mod_temp_int", -5, 120,
-                             f"La mente di {bersaglio.key} torna limpida.")
+                             T("La mente di {bersaglio} torna limpida.",
+                               "The mind of {bersaglio} clears again.").format(bersaglio=N(bersaglio)))
 
 
 # --- Via della Natura -------------------------------------------------
 
 def _effetto_create_seed(caster, bersaglio, testo):
     from evennia.utils import create
-    seme = create.create_object("typeclasses.objects.Object", key="il seme di un albero", location=caster)
-    seme.db.desc = (
-        "Un piccolo seme che pulsa di energia vitale. Nessun terreno coltivabile esiste "
-        "ancora in questo mondo per piantarlo davvero (nessun comando PLANT): per ora "
-        "resta un oggetto vero ma di scena."
-    )
-    caster.msg(magia(f"Fai germogliare dal nulla {seme.key}."))
+    seme = _crea("typeclasses.objects.Object", T("il seme di un albero", "the seed of a tree"), location=caster)
+    imposta_bilingue(seme, "desc", T("Un piccolo seme che pulsa di energia vitale. Nessun terreno coltivabile "
+          "esiste ancora in questo mondo per piantarlo davvero (nessun comando "
+          "PLANT): per ora resta un oggetto vero ma di scena.",
+          "A small seed pulsing with life energy. No arable land exists yet in "
+          "this world to truly plant it (there is no PLANT command): for now it "
+          "remains a real but decorative object."))
+    caster.msg(magia(T("Fai germogliare dal nulla {seme}.",
+                       "You make {seme} sprout out of nothing.").format(seme=N(seme))))
+
+
+# Audit del 15 dicembre 2026 (MAG-2): un albero prosciugato ha bisogno di
+# tempo per tornare a dare vitalita'.
+RIPOSO_ALBERO_SECONDI = 600
 
 
 def _effetto_drain_vitality(caster, bersaglio, testo):
-    e_albero = getattr(bersaglio, "db", None) and (bersaglio.db.albero or "albero" in bersaglio.key.lower())
-    if not e_albero:
-        caster.msg(f"{bersaglio.key} non e' un albero: non c'e' vitalita' da drenare.")
+    # Audit del 15 dicembre 2026 (MAG-2): valeva come albero qualunque
+    # oggetto con "albero" nel nome, compreso il seme di Crea Seme, che si
+    # porta in tasca e non si consuma: 8 di mana spesi, 15-30 ricavati,
+    # all'infinito. Ora solo un albero vero (db.albero), che poi riposa.
+    import time
+
+    if not (getattr(bersaglio, "db", None) and bersaglio.db.albero):
+        caster.msg(T("{bersaglio} non e' un albero: non c'e' vitalita' da drenare.",
+                     "{bersaglio} is not a tree: there is no vitality to drain.").format(bersaglio=N(bersaglio)))
         return
+    adesso = time.time()
+    if (bersaglio.db.prosciugato_fino_a or 0) > adesso:
+        caster.msg(T("{bersaglio} e' ancora esausto/a: non c'e' vitalita' da drenare, per ora.",
+                     "{bersaglio} is still exhausted: there is no vitality to drain, for now.").format(bersaglio=N(bersaglio)))
+        return
+    bersaglio.db.prosciugato_fino_a = adesso + RIPOSO_ALBERO_SECONDI
     quantita = random.randint(15, 30)
     quantita = _ricarica(caster, "mana", quantita) or 0
-    caster.location.msg_contents(magia(f"{caster.key} drena {quantita} mana da {bersaglio.key}, che appassisce leggermente."))
+    caster.location.msg_contents(magia(T("{attore} drena {quantita} mana da {bersaglio}, che appassisce "
+                                         "leggermente.",
+                                         "{attore} drains {quantita} mana from {bersaglio}, which withers "
+                                         "slightly.").format(attore=N(caster), quantita=quantita, bersaglio=N(bersaglio))))
 
 
 def _effetto_insect_curse(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} scatena sciami di insetti che infestano la stanza!"))
+    caster.location.msg_contents(magia(T("{attore} scatena sciami di insetti che infestano la stanza!",
+                                         "{attore} unleashes swarms of insects that infest the room!").format(attore=N(caster))))
     for presente in list(caster.location.contents):
-        if not getattr(presente, "vivo", False) or presente is caster:
-            continue
-        if getattr(presente, "intoccabile", False):
+        if not _aggredibile_ad_area(caster, presente):
             continue
         applica_danno_periodico(presente, "punto_da_insetti", 1, 4, 15, 4,
-                                 messaggio_tick="Gli insetti ti pungono ovunque, infliggendoti {danno} danni.")
+                                 messaggio_tick=T("Gli insetti ti pungono ovunque, infliggendoti {danno} danni.",
+                                                  "The insects sting you everywhere, dealing {danno} damage."))
+
+
+def _rifiuto_morso_di_lupo(caster, bersaglio):
+    """Audit del 15 dicembre 2026 (MAG-12): Morso di Lupo senza bersaglio
+    prendeva il lanciatore («licantropo a volonta'») e funzionava sui PNG.
+    Ora vale solo su un altro giocatore, e solo se e' nel tuo gruppo:
+    entrare in un gruppo (FOLLOW e GROUP) chiede il consenso di entrambi,
+    ed e' il consenso che qui sostituisce una richiesta da accettare (CMB-14).
+    Ritorna il messaggio di rifiuto, o None se il morso si puo' dare."""
+    if bersaglio is None or bersaglio is caster:
+        return T("Non puoi mordere te stesso/a: il morso del lupo si riceve da un altro.",
+                 "You cannot bite yourself: the wolf's bite is received from another.")
+    if not bersaglio.is_typeclass("typeclasses.characters.Character", exact=False):
+        return T("Il Morso di Lupo attecchisce solo su un altro giocatore.",
+                 "Wolfbite takes hold only on another player.")
+    from world.gruppo import membri_gruppo
+    if bersaglio not in membri_gruppo(caster):
+        return T("{bersaglio} non e' nel tuo gruppo: il morso del lupo si dona solo a chi lo accetta "
+                 "(FOLLOW e GROUP).",
+                 "{bersaglio} is not in your group: the wolf's bite is given only to someone who accepts "
+                 "it (FOLLOW and GROUP).").format(bersaglio=N(bersaglio))
+    return None
 
 
 def _effetto_wolfbite(caster, bersaglio, testo):
-    from world.sottorazze import diventa_sottorazza
-    if bersaglio.db.sottorazza:
-        caster.msg(f"{bersaglio.key} e' gia' {bersaglio.db.sottorazza}: il morso non ha effetto.")
+    from world.sottorazze import diventa_sottorazza, NOMI_SOTTORAZZA
+    rifiuto = _rifiuto_morso_di_lupo(caster, bersaglio)
+    if rifiuto:
+        caster.msg(rifiuto)
         return
-    caster.location.msg_contents(magia(f"{caster.key} morde selvaggiamente {bersaglio.key}!"))
+    if bersaglio.db.sottorazza:
+        caster.msg(T("{bersaglio} e' gia' {v2}: il morso non ha effetto.",
+                     "{bersaglio} is already a {v2}: the bite has no effect.").format(bersaglio=N(bersaglio), v2=NOMI_SOTTORAZZA.get(bersaglio.db.sottorazza, bersaglio.db.sottorazza)))
+        return
+    caster.location.msg_contents(magia(T("{attore} morde selvaggiamente {bersaglio}!",
+                                         "{attore} savagely bites {bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))))
     ok, messaggio = diventa_sottorazza(bersaglio, "were")
-    bersaglio.msg(orrore("Un dolore lancinante ti attraversa: qualcosa di ferino si e' risvegliato dentro di te..."))
+    bersaglio.msg(orrore(T("Un dolore lancinante ti attraversa: qualcosa di ferino si e' "
+                           "risvegliato dentro di te...",
+                           "A piercing pain runs through you: something feral has awakened within "
+                           "you...")))
     caster.location.msg_contents(magia(messaggio))
 
 
 # --- Via del Duellante ------------------------------------------------
 
 def _effetto_magical_duel(caster, bersaglio, testo):
-    applica_stato(caster, "duello_magico", 300, "Il tuo Duello Magico si conclude.")
-    applica_stato(bersaglio, "duello_magico", 300, "Il tuo Duello Magico si conclude.")
+    applica_stato(caster, "duello_magico", 300, T("Il tuo Duello Magico si conclude.",
+                                                  "Your Magical Duel comes to an end."))
+    applica_stato(bersaglio, "duello_magico", 300, T("Il tuo Duello Magico si conclude.",
+                                                     "Your Magical Duel comes to an end."))
     caster.avvia_combattimento(bersaglio)
     bersaglio.avvia_combattimento(caster)
     caster.location.msg_contents(magia(
-        f"{caster.key} sfida {bersaglio.key} a un Duello Magico! (usa DUEL OFF/DEF <mana> per modificare il tuo assetto)"
+        T("{attore} sfida {bersaglio} a un Duello Magico! (usa DUEL OFF/DEF <mana> "
+          "per modificare il tuo assetto)",
+          "{attore} challenges {bersaglio} to a Magical Duel! (use DUEL OFF/DEF "
+          "<mana> to change your stance)").format(attore=N(caster), bersaglio=N(bersaglio))
     ))
 
 
 def _effetto_mental_shield(caster, bersaglio, testo):
     applica_buff_temporaneo(caster, "bonus_ca_temp", 15, 120,
-                             f"Lo Scudo Mentale di {caster.key} svanisce.")
-    caster.msg(magia("Un'aura mistica ti avvolge, pronta ad assorbire attacchi mentali e magici."))
+                             T("Lo Scudo Mentale di {attore} svanisce.",
+                               "The Mental Shield of {attore} fades.").format(attore=N(caster)))
+    caster.msg(magia(T("Un'aura mistica ti avvolge, pronta ad assorbire attacchi mentali e "
+                       "magici.",
+                       "A mystic aura envelops you, ready to absorb mental and magical attacks.")))
 
 
 def _effetto_psi_twister(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} scatena uno Psi Twister: un'onda mentale travolge la stanza!"))
-    _danno_area(caster, 10, 18, "viene travolto/a dallo Psi Twister")
+    caster.location.msg_contents(magia(T("{attore} scatena uno Psi Twister: un'onda mentale travolge la stanza!",
+                                         "{attore} unleashes a Psi Twister: a mental wave sweeps through the room!").format(attore=N(caster))))
+    _danno_area(caster, 10, 18, T("viene travolto/a dallo Psi Twister", "is swept away by the Psi Twister"))
 
 
 def _effetto_telekinesis(caster, bersaglio, testo):
     if not testo:
-        caster.msg("Uso: cast telecinesi <oggetto> <direzione>")
+        caster.msg(T("Uso: cast telecinesi <oggetto> <direzione>",
+                     "Usage: cast telekinesis <object> <direction>"))
         return
     parti = testo.rsplit(" ", 1)
     if len(parti) != 2:
-        caster.msg("Uso: cast telecinesi <oggetto> <direzione>")
+        caster.msg(T("Uso: cast telecinesi <oggetto> <direzione>",
+                     "Usage: cast telekinesis <object> <direction>"))
         return
     nome_oggetto, direzione = parti
     direzione = direzione.lower()
@@ -1834,42 +2573,144 @@ def _effetto_telekinesis(caster, bersaglio, testo):
             uscita = e
             break
     if not uscita or not uscita.destination:
-        caster.msg(f"Non c'e' nessuna uscita verso '{direzione}'.")
+        caster.msg(T("Non c'e' nessuna uscita verso '{direzione}'.",
+                     "There is no exit toward '{direzione}'.").format(direzione=direzione))
         return
     oggetto = uscita.destination.search(nome_oggetto, quiet=True)
     oggetto = oggetto[0] if oggetto else None
     if not oggetto:
-        caster.msg(f"Non vedi '{nome_oggetto}' in quella direzione.")
+        caster.msg(T("Non vedi '{nome_oggetto}' in quella direzione.",
+                     "You do not see '{nome_oggetto}' in that direction.").format(nome_oggetto=nome_oggetto))
         return
     if not oggetto.access(caster, "get", default=True):
-        caster.msg(f"{oggetto.key} non puo' essere spostato con la telecinesi.")
+        caster.msg(T("{oggetto} non puo' essere spostato con la telecinesi.",
+                     "{oggetto} cannot be moved with telekinesis.").format(oggetto=N(oggetto)))
         return
     oggetto.move_to(caster.location, quiet=True)
-    caster.location.msg_contents(magia(f"{oggetto.key} fluttua improvvisamente nella stanza, spinto/a dalla mente di {caster.key}."))
+    caster.location.msg_contents(magia(T("{oggetto} fluttua improvvisamente nella stanza, spinto/a dalla mente di "
+                                         "{attore}.",
+                                         "{oggetto} suddenly floats into the room, pushed by the mind of {attore}.").format(oggetto=N(oggetto), attore=N(caster))))
 
 
 def _effetto_terror_of_the_old(caster, bersaglio, testo):
     caster.location.msg_contents(magia(
-        f"{caster.key} evoca l'immagine spettrale di Hastur l'Innominabile davanti a {bersaglio.key}!"
+        T("{attore} evoca l'immagine spettrale di Hastur l'Innominabile davanti a "
+          "{bersaglio}!",
+          "{attore} conjures the spectral image of Hastur the Unspeakable before "
+          "{bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))
     ))
-    applica_stato(bersaglio, "impaurito", 60, f"L'immagine di Hastur svanisce: {bersaglio.key} si riprende dal terrore.")
+    applica_stato(bersaglio, "impaurito", 60, T("L'immagine di Hastur svanisce: {bersaglio} si riprende dal terrore.",
+                                                "The image of Hastur fades: {bersaglio} recovers from the terror.").format(bersaglio=N(bersaglio)))
 
 
 def _effetto_wrath_of_cthugha(caster, bersaglio, testo):
     danno = random.randint(30, 55)
     if random.randint(1, 100) <= 8:
-        caster.msg(pericolo("La palla di fuoco ti sfugge di mano ed esplode troppo presto!"))
-        _infliggi_danno_magico(bersaglio, caster, danno // 2, "viene ustionato/a dalla propria stessa magia")
+        caster.msg(pericolo(T("La palla di fuoco ti sfugge di mano ed esplode troppo presto!",
+                              "The fireball slips from your hands and explodes too soon!")))
+        _infliggi_danno_magico(bersaglio, caster, danno // 2, T("viene ustionato/a dalla propria stessa magia",
+                                                                "is scorched by their own magic"))
         return
-    _infliggi_danno_magico(caster, bersaglio, danno, "viene avvolto/a da una palla di fuoco")
+    _infliggi_danno_magico(caster, bersaglio, danno, T("viene avvolto/a da una palla di fuoco",
+                                                       "is engulfed by a fireball"))
 
 
 def _effetto_wrath_of_ithaqua(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} scaglia una gigantesca palla di neve contro {bersaglio.key}!"))
-    applica_stato(bersaglio, "paralizzato", 20, f"{bersaglio.key} si riprende dallo stordimento gelido.")
+    caster.location.msg_contents(magia(T("{attore} scaglia una gigantesca palla di neve contro {bersaglio}!",
+                                         "{attore} hurls a gigantic snowball at {bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))))
+    applica_stato(bersaglio, "paralizzato", 20, T("{bersaglio} si riprende dallo stordimento gelido.",
+                                                  "{bersaglio} recovers from the icy daze.").format(bersaglio=N(bersaglio)))
 
 
 # --- Taumaturgia + Personalizza Arma -----------------------------------
+
+def _condizione(oggetto):
+    """Condizione attuale di un oggetto, 100 se non e' mai stata fissata.
+
+    Analisi del 13 dicembre 2026: qui si scriveva
+    (oggetto.db.condizione or 100), ma 0 - un oggetto rotto - e' "falso"
+    in Python e diventava 100. Un incantesimo che doveva danneggiare
+    un'arma gia' rotta la riportava cosi' al 70-95%."""
+    valore = oggetto.db.condizione
+    return 100 if valore is None else valore
+
+
+def _programma(secondi, funzione, *args):
+    """Programma la fine di un effetto temporaneo in modo che sopravviva
+    ai riavvii del server.
+
+    Analisi del 13 dicembre 2026: questi effetti usavano delay() semplice,
+    che vive solo in memoria. A ogni reload o riavvio la callback andava
+    persa e l'effetto "temporaneo" restava per sempre: portali aperti fra
+    due zone, alleati evocati, PNG ammaliati, armi infuocate, cambi di
+    sesso, oggetti creati per magia.
+
+    Con persistent=True il TaskHandler di Evennia salva il compito nel
+    database e lo esegue al riavvio, subito se nel frattempo e' scaduto.
+    La condizione e' che callback e argomenti siano serializzabili: per
+    questo le callback sono funzioni di modulo (non funzioni annidate) e
+    gli argomenti oggetti del database o valori semplici. Un oggetto
+    cancellato nel frattempo arriva come None: ogni callback lo prevede."""
+    from evennia.utils import delay
+    # Audit del 15 dicembre 2026 (MAG-20): la callback passa da _richiama,
+    # che registra subito un eventuale errore. Si salva il nome della
+    # funzione (modulo e nome, due stringhe) e non la funzione stessa:
+    # il compito resta serializzabile.
+    delay(secondi, _richiama, funzione.__module__, funzione.__name__, *args, persistent=True)
+
+
+def _richiama(modulo, nome, *args):
+    """Esegue una callback programmata con _programma, registrando subito
+    gli errori (MAG-20) invece di lasciarli a Twisted."""
+    try:
+        import importlib
+        funzione = getattr(importlib.import_module(modulo), nome)
+        funzione(*args)
+    except Exception:
+        # solo il log: sono fini di effetti, spesso senza un lanciatore presente
+        _segnala_errore(f"{modulo}.{nome}")
+
+
+def _esiste(obj):
+    return obj is not None and getattr(obj, "pk", None)
+
+
+def _fine_ammaliamento(caster, bersaglio, ostile_prima=None):
+    """Fine di Ammaliare. Uno dei due puo' non esistere piu' (il
+    lanciatore morto in PERMAPK o cancellato, il bersaglio ucciso): prima
+    dell'audit totale la callback si schiantava scrivendo su un
+    lanciatore cancellato. Restituisce al PNG l'ostilita' che aveva:
+    prima restava docile per sempre."""
+    if not _esiste(bersaglio):
+        return
+    bersaglio.db.padrone = None
+    if ostile_prima is not None:
+        bersaglio.db.ostile = ostile_prima
+    if _esiste(caster):
+        caster.db.seguaci = [s for s in (caster.db.seguaci or []) if s is not bersaglio]
+        caster.msg(magia(T("{bersaglio} torna diffidente nei tuoi confronti.",
+                           "{bersaglio} grows wary of you again.").format(bersaglio=N(bersaglio))))
+
+
+def _chiudi_varchi(*uscite):
+    """Chiude i varchi di Portale e Portale Divino."""
+    for uscita in uscite:
+        if _esiste(uscita):
+            if uscita.location:
+                uscita.location.msg_contents(magia(T("{uscita} si richiude e svanisce.",
+                                                     "{uscita} closes and vanishes.").format(uscita=N(uscita))))
+            uscita.delete()
+
+
+def _fine_blade_of_fury(arma):
+    if _esiste(arma):
+        arma.db.bonus_danno = max(0, (arma.db.bonus_danno or 0) - 4)
+
+
+def _fine_cambio_sesso(bersaglio, originale):
+    if _esiste(bersaglio):
+        bersaglio.db.genere = originale
+
 
 def _elimina_se_esiste(obj):
     """Cancellazione programmata con delay(), a prova di oggetto gia' sparito.
@@ -1927,11 +2768,17 @@ def _rischio_distrugge_oggetto(caster, oggetto, skill_id, rischio_base=35):
             f"_rischio_distrugge_oggetto: rifiutata la distruzione di "
             f"{getattr(oggetto, 'key', oggetto)!r} (non e' un oggetto inanimato); "
             f"lanciatore {getattr(caster, 'key', caster)!r}, skill {skill_id}.")
-        caster.msg("Questo incantesimo agisce solo sugli oggetti.")
+        caster.msg(T("Questo incantesimo agisce solo sugli oggetti.", "This spell works only on objects."))
         return True
+    if oggetto.db.indistruttibile:
+        # Audit del 15 dicembre 2026 (MAG-19): Permanenza scriveva
+        # db.indistruttibile e nessuno lo leggeva. Ora un oggetto reso
+        # permanente non si rompe piu' ne' per magia ne' con l'uso.
+        return False
     rischio = max(5, rischio_base - caster.skill_rating(skill_id) // 3)
     if random.randint(1, 100) <= rischio:
-        caster.location.msg_contents(magia(f"L'energia sfugge al controllo: {oggetto.key} viene distrutto!"))
+        caster.location.msg_contents(magia(T("L'energia sfugge al controllo: {oggetto} viene distrutto!",
+                                             "The energy escapes your control: {oggetto} is destroyed!").format(oggetto=N(oggetto))))
         oggetto.delete()
         return True
     return False
@@ -1939,42 +2786,70 @@ def _rischio_distrugge_oggetto(caster, oggetto, skill_id, rischio_base=35):
 
 def _effetto_animate_weapon(caster, bersaglio, testo):
     if not bersaglio.db.personalizzata_da:
-        caster.msg(f"{bersaglio.key} non e' stata personalizzata: Anima Arma non puo' richiamarla.")
+        caster.msg(T("{bersaglio} non e' stata personalizzata: Anima Arma non puo' "
+                     "richiamarla.",
+                     "{bersaglio} has not been personalized: Animate Weapon cannot recall it.").format(bersaglio=N(bersaglio)))
         return
     if bersaglio.db.personalizzata_da != caster:
-        caster.msg(f"{bersaglio.key} e' stata personalizzata da qualcun altro/a.")
+        caster.msg(T("{bersaglio} e' stata personalizzata da qualcun altro/a.",
+                     "{bersaglio} has been personalized by someone else.").format(bersaglio=N(bersaglio)))
         return
     if _rischio_distrugge_oggetto(caster, bersaglio, "taumathurgy"):
         return
     origine = bersaglio.location
     bersaglio.move_to(caster, quiet=True)
-    caster.msg(magia(f"{bersaglio.key} vola verso di te attraverso lo spazio e ti si materializza in mano."))
+    caster.msg(magia(T("{bersaglio} vola verso di te attraverso lo spazio e ti si materializza "
+                       "in mano.",
+                       "{bersaglio} flies toward you through space and materializes in your "
+                       "hand.").format(bersaglio=N(bersaglio))))
     if origine and origine != caster.location:
-        origine.msg_contents(f"{bersaglio.key} svanisce improvvisamente.")
+        origine.msg_contents(T("{bersaglio} svanisce improvvisamente.",
+                               "{bersaglio} suddenly vanishes.").format(bersaglio=N(bersaglio)))
 
 
 def _effetto_consistence(caster, bersaglio, testo):
+    # Audit del 15 dicembre 2026 (MAG-19): scriveva db.non_deperibile, che
+    # nessuno legge, con il rischio di distruggere l'oggetto per nulla.
+    # Nel gioco deperiscono solo i cadaveri (CorpseDecayScript): ora
+    # Consistenza fa ripartire da capo il loro conto alla rovescia, e su
+    # ogni altro oggetto si ferma prima del rischio, dicendo perche'.
+    decadimenti = list(bersaglio.scripts.get("decadimento")) if e_oggetto_inanimato(bersaglio) else []
+    if not decadimenti:
+        caster.msg(T("{bersaglio} non sta deperendo: non c'e' nulla da stabilizzare.",
+                     "{bersaglio} is not decaying: there is nothing to stabilize.").format(bersaglio=N(bersaglio)))
+        return
     if _rischio_distrugge_oggetto(caster, bersaglio, "taumathurgy"):
         return
-    bersaglio.db.non_deperibile = True
-    caster.msg(magia(f"{bersaglio.key} smette di deteriorarsi: la decomposizione si e' fermata."))
+    for script in decadimenti:
+        script.delete()
+    bersaglio.scripts.add("typeclasses.scripts.CorpseDecayScript", key="decadimento")
+    caster.msg(magia(T("{bersaglio} smette di deteriorarsi: la decomposizione ricomincia da capo.",
+                       "{bersaglio} stops deteriorating: its decay starts over from the beginning.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_permanence(caster, bersaglio, testo):
     if _rischio_distrugge_oggetto(caster, bersaglio, "taumathurgy"):
         return
+    # Audit del 15 dicembre 2026 (MAG-19): ora letto da world/equipment.py
+    # (degrada), da _rischio_distrugge_oggetto e dagli incantesimi che
+    # corrodono l'equipaggiamento.
     bersaglio.db.indistruttibile = True
-    caster.msg(magia(f"{bersaglio.key} risplende per un istante: e' ora praticamente indistruttibile."))
+    caster.msg(magia(T("{bersaglio} risplende per un istante: e' ora praticamente "
+                       "indistruttibile.",
+                       "{bersaglio} glows for an instant: it is now practically indestructible.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_recharge(caster, bersaglio, testo):
     if bersaglio.db.cariche_max is None:
-        caster.msg(f"{bersaglio.key} non e' il genere di oggetto che si ricarica a cariche.")
+        caster.msg(T("{bersaglio} non e' il genere di oggetto che si ricarica a cariche.",
+                     "{bersaglio} is not the kind of object that recharges with charges.").format(bersaglio=N(bersaglio)))
         return
     if _rischio_distrugge_oggetto(caster, bersaglio, "taumathurgy", rischio_base=15):
         return
     bersaglio.db.cariche = bersaglio.db.cariche_max
-    caster.msg(magia(f"{bersaglio.key} torna a brillare di energia: le sue cariche sono di nuovo piene."))
+    caster.msg(magia(T("{bersaglio} torna a brillare di energia: le sue cariche sono di nuovo "
+                       "piene.",
+                       "{bersaglio} shines with energy again: its charges are full once more.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_universality(caster, bersaglio, testo):
@@ -1983,36 +2858,48 @@ def _effetto_universality(caster, bersaglio, testo):
     # Nessuna restrizione di zona esiste in questo porting da rimuovere:
     # l'incantesimo non ha un effetto meccanico reale, resta di scena -
     # semplificazione dichiarata esplicitamente (vedi world/spells.py).
-    caster.msg(magia(f"{bersaglio.key} risplende per un istante, come se potesse esistere ovunque."))
+    caster.msg(magia(T("{bersaglio} risplende per un istante, come se potesse esistere ovunque.",
+                       "{bersaglio} glows for an instant, as if it could exist anywhere.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_personalize_weapon(caster, bersaglio, testo):
     if not bersaglio.db.tipo_arma:
-        caster.msg(f"{bersaglio.key} non e' un'arma.")
+        caster.msg(T("{bersaglio} non e' un'arma.",
+                     "{bersaglio} is not a weapon.").format(bersaglio=N(bersaglio)))
         return
     if _rischio_distrugge_oggetto(caster, bersaglio, "enchant_weapon"):
         return
     bersaglio.db.personalizzata_da = caster
-    caster.msg(magia(f"Imbui {bersaglio.key} con parte della tua stessa forza vitale: solo tu potrai richiamarla con Anima Arma."))
+    caster.msg(magia(T("Imbui {bersaglio} con parte della tua stessa forza vitale: solo tu "
+                       "potrai richiamarla con Anima Arma.",
+                       "You imbue {bersaglio} with part of your own life force: only you will "
+                       "be able to recall it with Animate Weapon.").format(bersaglio=N(bersaglio))))
 
 
 # --- Magia degli Antichi -----------------------------------------------
 
 def _effetto_armor_of_ygolonac(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "riduzione_danno_temp", 0.75, 180,
-                             f"L'Armatura di Ygolonac di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{caster.key} avvolge {bersaglio.key} in uno scudo arcano che respinge i colpi fisici."))
+                             T("L'Armatura di Ygolonac di {bersaglio} svanisce.",
+                               "The Armor of Ygolonac on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} avvolge {bersaglio} in uno scudo arcano che respinge i colpi "
+                                         "fisici.",
+                                         "{attore} wraps {bersaglio} in an arcane shield that repels physical "
+                                         "blows.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_curse_of_the_hunter(caster, bersaglio, testo):
     if bersaglio.livello_per_equip() <= caster.livello_per_equip():
-        caster.msg(f"{bersaglio.key} non e' abbastanza forte da giustificare la Maledizione del Cacciatore.")
+        caster.msg(T("{bersaglio} non e' abbastanza forte da giustificare la Maledizione del "
+                     "Cacciatore.",
+                     "{bersaglio} is not strong enough to warrant the Curse of the Hunter.").format(bersaglio=N(bersaglio)))
         return
     orrore = _crea_alleato_temporaneo(
-        caster, "un Orrore Cacciatore", caster.livello_per_equip() + 10, 80,
+        caster, T("un Orrore Cacciatore", "a Hunting Horror"), caster.livello_per_equip() + 10, 80,
         {"hand_to_hand": 70}, 300, bersaglio_iniziale=bersaglio,
     )
-    caster.location.msg_contents(magia(f"{caster.key} evoca {orrore.key}, scagliandolo contro {bersaglio.key}!"))
+    caster.location.msg_contents(magia(T("{attore} evoca {orrore}, scagliandolo contro {bersaglio}!",
+                                         "{attore} summons {orrore}, hurling it against {bersaglio}!").format(attore=N(caster), orrore=N(orrore), bersaglio=N(bersaglio))))
 
 
 # --- Fase K, nona tornata: clerical_magic/elemental_combat/protective_magic,
@@ -2020,56 +2907,89 @@ def _effetto_curse_of_the_hunter(caster, bersaglio, testo):
 # identico pattern "requires the X skill" di quella tornata - vedi la nota
 # in cima a world/spells.py). ---
 
+# Audit del 15 dicembre 2026 (MAG-19): il simbolo sacro di Simbolo
+# Clericale ora conta: chi lo porta con se' (in inventario o indossato)
+# infligge con Esorcismo questo multiplo del danno.
+MOLTIPLICATORE_ESORCISMO_CON_SIMBOLO = 1.25
+
+
+def _ha_simbolo_clericale(personaggio):
+    return any(o.db.simbolo_clericale for o in personaggio.contents)
+
+
 def _effetto_clerical_symbol(caster, bersaglio, testo):
+    if not e_oggetto_inanimato(bersaglio):
+        # Audit del 15 dicembre 2026 (MAG-19): si poteva «consacrare» anche
+        # un personaggio; lancia_incantesimo ora lo rifiuta prima (solo_oggetti)
+        caster.msg(T("Questo incantesimo agisce solo sugli oggetti.", "This spell works only on objects."))
+        return
     bersaglio.db.simbolo_clericale = True
-    caster.location.msg_contents(magia(f"{caster.key} consacra {bersaglio.key}, trasformandolo/a in un simbolo sacro."))
+    caster.location.msg_contents(magia(T("{attore} consacra {bersaglio}, trasformandolo/a in un simbolo sacro.",
+                                         "{attore} consecrates {bersaglio}, turning it into a holy symbol.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_revenge_of_cthugha(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", -0.5, 120,
-                             f"{bersaglio.key} non e' piu' vulnerabile al fuoco.")
-    caster.location.msg_contents(magia(f"{caster.key} maledice {bersaglio.key}, rendendolo/a vulnerabile al fuoco."))
+                             T("{bersaglio} non e' piu' vulnerabile al fuoco.",
+                               "{bersaglio} is no longer vulnerable to fire.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} maledice {bersaglio}, rendendolo/a vulnerabile al fuoco.",
+                                         "{attore} curses {bersaglio}, making them vulnerable to fire.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_revenge_of_ithaqua(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", -0.5, 120,
-                             f"{bersaglio.key} non e' piu' vulnerabile al freddo.")
-    caster.location.msg_contents(magia(f"{caster.key} maledice {bersaglio.key}, rendendolo/a vulnerabile al freddo."))
+                             T("{bersaglio} non e' piu' vulnerabile al freddo.",
+                               "{bersaglio} is no longer vulnerable to cold.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} maledice {bersaglio}, rendendolo/a vulnerabile al freddo.",
+                                         "{attore} curses {bersaglio}, making them vulnerable to cold.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_revenge_of_yog(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", -0.5, 120,
-                             f"{bersaglio.key} non e' piu' vulnerabile al fulmine.")
-    caster.location.msg_contents(magia(f"{caster.key} maledice {bersaglio.key}, rendendolo/a vulnerabile al fulmine."))
+                             T("{bersaglio} non e' piu' vulnerabile al fulmine.",
+                               "{bersaglio} is no longer vulnerable to lightning.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} maledice {bersaglio}, rendendolo/a vulnerabile al fulmine.",
+                                         "{attore} curses {bersaglio}, making them vulnerable to lightning.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_revenge_of_tsathoggua(caster, bersaglio, testo):
     # Unica delle quattro Vendette a colpire il danno FISICO (armi), non
     # quello magico - la fonte lo specifica esplicitamente ("to weapons").
     applica_buff_temporaneo(bersaglio, "riduzione_danno_temp", -0.5, 120,
-                             f"{bersaglio.key} non e' piu' vulnerabile alle armi.")
-    caster.location.msg_contents(magia(f"{caster.key} maledice {bersaglio.key}, rendendolo/a vulnerabile alle armi."))
+                             T("{bersaglio} non e' piu' vulnerabile alle armi.",
+                               "{bersaglio} is no longer vulnerable to weapons.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} maledice {bersaglio}, rendendolo/a vulnerabile alle armi.",
+                                         "{attore} curses {bersaglio}, making them vulnerable to weapons.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_globe_of_protection(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
     applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 45, 120,
-                             f"Il Globo di Protezione attorno a {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Una sfera di energia protettiva avvolge {bersaglio.key}, migliorandone drasticamente la classe armatura."))
+                             T("Il Globo di Protezione attorno a {bersaglio} svanisce.",
+                               "The Globe of Protection around {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Una sfera di energia protettiva avvolge {bersaglio}, migliorandone "
+                                         "drasticamente la classe armatura.",
+                                         "A sphere of protective energy envelops {bersaglio}, drastically "
+                                         "improving their armor class.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_sanctuary(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "riduzione_danno_temp", 0.5, 120,
                              None)
     applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", 0.5, 120,
-                             f"Il Santuario attorno a {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{caster.key} avvolge {bersaglio.key} in un Santuario che dimezza ogni danno subito."))
+                             T("Il Santuario attorno a {bersaglio} svanisce.",
+                               "The Sanctuary around {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} avvolge {bersaglio} in un Santuario che dimezza ogni danno "
+                                         "subito.",
+                                         "{attore} wraps {bersaglio} in a Sanctuary that halves all damage taken.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_armor(caster, bersaglio, testo):
     applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 15, 120,
-                             f"L'Incantesimo d'Armatura su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{caster.key} rinforza magicamente l'armatura di {bersaglio.key}."))
+                             T("L'Incantesimo d'Armatura su {bersaglio} svanisce.",
+                               "The Armor spell on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{attore} rinforza magicamente l'armatura di {bersaglio}.",
+                                         "{attore} magically reinforces the armor of {bersaglio}.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 # ==========================================================================
@@ -2089,44 +3009,59 @@ def _e_non_morto(bersaglio):
 
 def _effetto_bark_skin(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 8, 90, f"Pelle di Corteccia di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"La pelle di {bersaglio.key} si indurisce come corteccia."))
+    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 8, 90, T("Pelle di Corteccia di {bersaglio} svanisce.",
+                                                                 "The Bark Skin of {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("La pelle di {bersaglio} si indurisce come corteccia.",
+                                         "The skin of {bersaglio} hardens like bark.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_stone_skin(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 16, 90, f"Pelle di Pietra di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"La pelle di {bersaglio.key} si indurisce come pietra."))
+    # Audit del 15 dicembre 2026 (LIN-11d): «{bersaglio}'s Stone Skin fades», e l'articolo in italiano
+    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 16, 90, T("La Pelle di Pietra di {bersaglio} svanisce.",
+                                                                  "{bersaglio}'s Stone Skin fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("La pelle di {bersaglio} si indurisce come pietra.",
+                                         "The skin of {bersaglio} hardens like stone.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_iron_skin(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 24, 90, f"Pelle di Ferro di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"La pelle di {bersaglio.key} si indurisce come ferro."))
+    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 24, 90, T("Pelle di Ferro di {bersaglio} svanisce.",
+                                                                  "The Iron Skin of {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("La pelle di {bersaglio} si indurisce come ferro.",
+                                         "The skin of {bersaglio} hardens like iron.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_steel_skin(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 32, 90, f"Pelle d'Acciaio di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"La pelle di {bersaglio.key} si indurisce come acciaio."))
+    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 32, 90, T("Pelle d'Acciaio di {bersaglio} svanisce.",
+                                                                  "The Steel Skin of {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("La pelle di {bersaglio} si indurisce come acciaio.",
+                                         "The skin of {bersaglio} hardens like steel.").format(bersaglio=N(bersaglio))))
 
 
 # -- Benedizione: le due sorelle --
 
 def _effetto_dark_blessing(caster, bersaglio, testo):
     if _e_non_morto(bersaglio):
-        applica_buff_temporaneo(bersaglio, "bonus_colpire", 15, 120, f"La Benedizione Oscura su {bersaglio.key} svanisce.")
-        caster.location.msg_contents(magia(f"Un'aura oscura avvolge {bersaglio.key}, che colpira' con piu' facilita'."))
+        applica_buff_temporaneo(bersaglio, "bonus_colpire", 15, 120, T("La Benedizione Oscura su {bersaglio} svanisce.",
+                                                                       "The Dark Blessing on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+        caster.location.msg_contents(magia(T("Un'aura oscura avvolge {bersaglio}, che colpira' con piu' facilita'.",
+                                             "A dark aura envelops {bersaglio}, who will strike more easily.").format(bersaglio=N(bersaglio))))
     else:
         danno = random.randint(10, 18)
-        _infliggi_danno_magico(caster, bersaglio, danno, "viene bruciato/a dalla Benedizione Oscura")
+        _infliggi_danno_magico(caster, bersaglio, danno, T("viene bruciato/a dalla Benedizione Oscura",
+                                                           "is burned by the Dark Blessing"))
 
 
 def _effetto_bestow_blessing(caster, bersaglio, testo):
     bersaglio.db.benedizione = True
     if not bersaglio.db.bevanda:
         bersaglio.db.bevanda = 15
-    caster.location.msg_contents(magia(f"{caster.key} pone una benedizione su {bersaglio.key}: chi vi berra' ne trarra' beneficio."))
+    caster.location.msg_contents(magia(T("{attore} pone una benedizione su {bersaglio}: chi vi berra' ne trarra' "
+                                         "beneficio.",
+                                         "{attore} places a blessing on {bersaglio}: whoever drinks from it will "
+                                         "benefit.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 # -- Frenesia --
@@ -2137,19 +3072,15 @@ def _effetto_blade_of_fury(caster, bersaglio, testo):
     # dell'audit totale anche su un personaggio, con il rischio di
     # cancellarlo (vedi _rischio_distrugge_oggetto).
     if not e_oggetto_inanimato(bersaglio) or not bersaglio.db.tipo_arma:
-        caster.msg(f"{getattr(bersaglio, 'key', 'Quello')} non e' un'arma.")
+        caster.msg(T("{v1} non e' un'arma.",
+                     "{v1} is not a weapon.").format(v1=N(bersaglio) if bersaglio else T("Quello", "That")))  # MAG-17
         return
     if _rischio_distrugge_oggetto(caster, bersaglio, "frenzy", rischio_base=20):
         return
     bersaglio.db.bonus_danno = (bersaglio.db.bonus_danno or 0) + 4
-    delay_sec = 90
-    from evennia.utils import delay
-
-    def _fine():
-        if bersaglio.pk:
-            bersaglio.db.bonus_danno = max(0, (bersaglio.db.bonus_danno or 0) - 4)
-    delay(delay_sec, _fine)
-    caster.location.msg_contents(magia(f"{bersaglio.key} arde di fiamme furiose, infliggendo molto piu' danno!"))
+    _programma(90, _fine_blade_of_fury, bersaglio)
+    caster.location.msg_contents(magia(T("{bersaglio} arde di fiamme furiose, infliggendo molto piu' danno!",
+                                         "{bersaglio} blazes with furious flames, dealing far more damage!").format(bersaglio=N(bersaglio))))
 
 
 # -- Scudo Elementale: scudi-riflesso, benedizioni di immunita', parole di
@@ -2166,75 +3097,123 @@ def _effetto_blade_of_fury(caster, bersaglio, testo):
 
 def _effetto_fire_shield(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riflesso_danno_temp", 5, 120, f"Lo Scudo di Fuoco di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Fiamme guizzano attorno a {bersaglio.key}."))
+    applica_buff_temporaneo(bersaglio, "riflesso_danno_temp", 5, 120, T("Lo Scudo di Fuoco di {bersaglio} svanisce.",
+                                                                        "The Fire Shield of {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Fiamme guizzano attorno a {bersaglio}.",
+                                         "Flames flicker around {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_frost_shield(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riflesso_danno_temp", 5, 120, f"Lo Scudo di Gelo di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Schegge di ghiaccio orbitano attorno a {bersaglio.key}."))
+    applica_buff_temporaneo(bersaglio, "riflesso_danno_temp", 5, 120, T("Lo Scudo di Gelo di {bersaglio} svanisce.",
+                                                                        "The Frost Shield of {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Schegge di ghiaccio orbitano attorno a {bersaglio}.",
+                                         "Shards of ice orbit around {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_lightning_shield(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riflesso_danno_temp", 5, 120, f"Lo Scudo di Fulmine di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Scintille elettriche crepitano attorno a {bersaglio.key}."))
+    applica_buff_temporaneo(bersaglio, "riflesso_danno_temp", 5, 120, T("Lo Scudo di Fulmine di {bersaglio} svanisce.",
+                                                                        "The Lightning Shield of {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Scintille elettriche crepitano attorno a {bersaglio}.",
+                                         "Electric sparks crackle around {bersaglio}.").format(bersaglio=N(bersaglio))))
+
+
+# Audit del 15 dicembre 2026 (MAG-4): le Benedizioni elementali davano una
+# riduzione 1.0, cioe' l'immunita' totale a ogni danno fisico o magico (il
+# porting non distingue fuoco, freddo, fulmine): due insieme rendevano
+# invulnerabili. Ora dimezzano, e ne vale una sola alla volta, come dice
+# la loro descrizione.
+RIDUZIONE_BENEDIZIONE = 0.5
+
+
+def _togli_altra_benedizione(bersaglio, campo):
+    """Una sola Benedizione elementale alla volta: se ne e' attiva una su
+    un altro campo, viene tolta (il campo torna al valore di prima)."""
+    precedente = bersaglio.db.benedizione_elementale
+    if precedente and precedente != campo:
+        for script in bersaglio.scripts.get(f"buff_{precedente}"):
+            if script.is_active and script.db.valore_precedente is not None:
+                setattr(bersaglio.db, precedente, script.db.valore_precedente)
+            script.delete()
+    bersaglio.db.benedizione_elementale = campo
 
 
 def _effetto_blessing_of_cthugha(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", 1.0, 120, f"La Benedizione di Cthugha su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} diventa immune al fuoco."))
+    _togli_altra_benedizione(bersaglio, "riduzione_danno_magico_temp")
+    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", RIDUZIONE_BENEDIZIONE, 120, T("La Benedizione di Cthugha su {bersaglio} svanisce.",
+                                                                                  "The Blessing of Cthugha on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} diventa immune al fuoco.",
+                                         "{bersaglio} becomes immune to fire.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_blessing_of_ithaqua(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", 1.0, 120, f"La Benedizione di Ithaqua su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} diventa immune al freddo."))
+    _togli_altra_benedizione(bersaglio, "riduzione_danno_magico_temp")
+    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", RIDUZIONE_BENEDIZIONE, 120, T("La Benedizione di Ithaqua su {bersaglio} svanisce.",
+                                                                                  "The Blessing of Ithaqua on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} diventa immune al freddo.",
+                                         "{bersaglio} becomes immune to cold.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_blessing_of_yog(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", 1.0, 120, f"La Benedizione di Yog su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} diventa immune al fulmine."))
+    _togli_altra_benedizione(bersaglio, "riduzione_danno_magico_temp")
+    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp", RIDUZIONE_BENEDIZIONE, 120, T("La Benedizione di Yog su {bersaglio} svanisce.",
+                                                                                  "The Blessing of Yog on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} diventa immune al fulmine.",
+                                         "{bersaglio} becomes immune to lightning.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_blessing_of_tsathoggua(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riduzione_danno_temp", 1.0, 120, f"La Benedizione di Tsathoggua su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} diventa immune alle armi."))
+    _togli_altra_benedizione(bersaglio, "riduzione_danno_temp")
+    applica_buff_temporaneo(bersaglio, "riduzione_danno_temp", RIDUZIONE_BENEDIZIONE, 120, T("La Benedizione di Tsathoggua su {bersaglio} svanisce.",
+                                                                           "The Blessing of Tsathoggua on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} diventa immune alle armi.",
+                                         "{bersaglio} becomes immune to weapons.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_word_of_cthugha(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp2", 0.4, 120, f"La Parola di Cthugha su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} diventa resistente al fuoco."))
+    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp2", 0.4, 120, T("La Parola di Cthugha su {bersaglio} svanisce.",
+                                                                                   "The Word of Cthugha on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} diventa resistente al fuoco.",
+                                         "{bersaglio} becomes resistant to fire.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_word_of_ithaqua(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp2", 0.4, 120, f"La Parola di Ithaqua su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} diventa resistente al freddo."))
+    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp2", 0.4, 120, T("La Parola di Ithaqua su {bersaglio} svanisce.",
+                                                                                   "The Word of Ithaqua on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} diventa resistente al freddo.",
+                                         "{bersaglio} becomes resistant to cold.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_word_of_yog(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp2", 0.4, 120, f"La Parola di Yog su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} diventa resistente al fulmine."))
+    applica_buff_temporaneo(bersaglio, "riduzione_danno_magico_temp2", 0.4, 120, T("La Parola di Yog su {bersaglio} svanisce.",
+                                                                                   "The Word of Yog on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} diventa resistente al fulmine.",
+                                         "{bersaglio} becomes resistant to lightning.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_word_of_tsathoggua(caster, bersaglio, testo):
     bersaglio = bersaglio or caster
-    applica_buff_temporaneo(bersaglio, "riduzione_danno_temp2", 0.4, 120, f"La Parola di Tsathoggua su {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} diventa resistente alle armi."))
+    applica_buff_temporaneo(bersaglio, "riduzione_danno_temp2", 0.4, 120, T("La Parola di Tsathoggua su {bersaglio} svanisce.",
+                                                                            "The Word of Tsathoggua on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} diventa resistente alle armi.",
+                                         "{bersaglio} becomes resistant to weapons.").format(bersaglio=N(bersaglio))))
 
 
 # -- Magia del Soffio: manca solo Stordente --
 
 def _effetto_stun_breath(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} esala un soffio concussivo contro {bersaglio.key}!"))
-    applica_stato(bersaglio, "paralizzato", 15, f"{bersaglio.key} si riprende dallo stordimento.")
+    caster.location.msg_contents(magia(T("{attore} esala un soffio concussivo contro {bersaglio}!",
+                                         "{attore} exhales a concussive breath at {bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))))
+    applica_stato(bersaglio, "paralizzato", 15, T("{bersaglio} si riprende dallo stordimento.",
+                                                  "{bersaglio} recovers from the daze.").format(bersaglio=N(bersaglio)))
 
 
 # -- Via dell'Evocatore --
@@ -2245,180 +3224,257 @@ def _effetto_call_pet(caster, bersaglio, testo):
     caster.db.seguaci = seguaci
     lontani = [s for s in seguaci if s.location != caster.location]
     if not lontani:
-        caster.msg("Nessuno dei tuoi seguaci e' perso o separato da te.")
+        caster.msg(T("Nessuno dei tuoi seguaci e' perso o separato da te.",
+                     "None of your followers is lost or separated from you."))
         return
     for seguace in lontani:
         seguace.move_to(caster.location, quiet=True)
-    caster.location.msg_contents(magia(f"{caster.key} richiama a se' {', '.join(s.key for s in lontani)}."))
+    caster.location.msg_contents(magia(T("{attore} richiama a se' {v2}.",
+                                         "{attore} calls {v2} back to their side.").format(attore=N(caster), v2=unisci(", ", [N(s) for s in lontani]))))
 
 
 def _effetto_create_figurine(caster, bersaglio, testo):
     seguaci = caster.db.seguaci or []
     if bersaglio not in seguaci:
-        caster.msg(f"{bersaglio.key} non e' un tuo seguace.")
+        caster.msg(T("{bersaglio} non e' un tuo seguace.",
+                     "{bersaglio} is not one of your followers.").format(bersaglio=N(bersaglio)))
         return
-    from evennia.utils import create
-    figurina = create.create_object("typeclasses.objects.Object", key=f"una statuetta di {bersaglio.key}", location=caster)
-    figurina.db.desc = "Una piccola statuetta, comoda da trasportare. USE per farla tornare in vita."
+    # Audit del 15 dicembre 2026 (MAG-11): move_to(None) senza to_none=True
+    # non spostava nulla, e il PNG restava nella stanza mentre la statuetta
+    # nasceva lo stesso (e con USE lo si richiamava poi da ovunque). Ora
+    # prima si toglie il PNG dal mondo, e solo se ci si riesce nasce la
+    # statuetta.
+    if not bersaglio.move_to(None, to_none=True, quiet=True) or bersaglio.location is not None:
+        caster.msg(T("{bersaglio} resiste alla trasformazione.",
+                     "{bersaglio} resists the transformation.").format(bersaglio=N(bersaglio)))
+        return
+    figurina = _crea("typeclasses.objects.Object", T("una statuetta di {nome}", "a figurine of {nome}").format(nome=N(bersaglio)), location=caster)
+    imposta_bilingue(figurina, "desc", T("Una piccola statuetta, comoda da trasportare. USE per farla tornare in "
+                         "vita.",
+                         "A small figurine, easy to carry. USE it to bring it back to life."))
     figurina.db.seguace_racchiuso = bersaglio
     caster.db.seguaci = [s for s in seguaci if s is not bersaglio]
-    bersaglio.move_to(None, quiet=True)
-    caster.msg(magia(f"{bersaglio.key} si rimpicciolisce e si trasforma in {figurina.key}."))
+    caster.msg(magia(T("{bersaglio} si rimpicciolisce e si trasforma in {figurina}.",
+                       "{bersaglio} shrinks and turns into {figurina}.").format(bersaglio=N(bersaglio), figurina=N(figurina))))
 
 
 def _effetto_dimensional_pouch(caster, bersaglio, testo):
-    caster.msg(magia("Uno squarcio si apre nello spazio, dandoti accesso immediato al tuo armadietto:"))
+    caster.msg(magia(T("Uno squarcio si apre nello spazio, dandoti accesso immediato al tuo "
+                       "armadietto:",
+                       "A rift opens in space, giving you immediate access to your locker:")))
     caster.execute_cmd("armadietto")
 
 
 def _effetto_elder_watcher(caster, bersaglio, testo):
     guardiano = _crea_alleato_temporaneo(
-        caster, "un Guardiano degli Antichi", caster.livello_per_equip() + 10, 90,
+        caster, T("un Guardiano degli Antichi", "an Elder Watcher"), caster.livello_per_equip() + 10, 90,
         {"hand_to_hand": 60}, 600,
     )
     guardiano.db.evocato_da = None
     guardiano.db.ostile = True
     guardiano.db.attacca_a_vista = True
     guardiano.db.guardiano_elder = caster
-    caster.location.msg_contents(magia(f"{caster.key} evoca {guardiano.key} a sorvegliare la stanza!"))
+    caster.location.msg_contents(magia(T("{attore} evoca {guardiano} a sorvegliare la stanza!",
+                                         "{attore} summons {guardiano} to watch over the room!").format(attore=N(caster), guardiano=N(guardiano))))
 
 
 def _effetto_summon_spirit(caster, bersaglio, testo):
     spirito = _crea_alleato_temporaneo(
-        caster, "uno spirito arcano evocato", caster.livello_per_equip(), 40,
+        caster, T("uno spirito arcano evocato", "a summoned arcane spirit"), caster.livello_per_equip(), 40,
         {"hand_to_hand": 30, "magic_missile": 40}, 900,
     )
-    caster.location.msg_contents(magia(f"{caster.key} evoca {spirito.key}, senziente e capace di lanciare incantesimi."))
+    caster.location.msg_contents(magia(T("{attore} evoca {spirito}, senziente e capace di lanciare incantesimi.",
+                                         "{attore} summons {spirito}, sentient and able to cast spells.").format(attore=N(caster), spirito=N(spirito))))
 
 
-_OGGETTI_CREAZIONE_MINORE = {"boat": "una barca", "barca": "una barca", "bag": "una sacca", "sacca": "una sacca", "tool": "una vanga", "vanga": "una vanga"}
-_OGGETTI_CREAZIONE_MAGGIORE = {"anvil": "un'incudine", "incudine": "un'incudine", "amber": "una scaglia d'ambra", "ambra": "una scaglia d'ambra", "chains": "delle catene", "catene": "delle catene", "shield": "uno scudo", "scudo": "uno scudo"}
+_OGGETTI_CREAZIONE_MINORE = {"boat": T("una barca", "a boat"), "barca": T("una barca", "a boat"), "bag": T("una sacca", "a bag"), "sacca": T("una sacca",
+                                                                                                       "a bag"), "tool": T("una vanga",
+                                                                                                                            "a spade"), "vanga": T("una vanga",
+                                                                                                                                                  "a spade")}
+_OGGETTI_CREAZIONE_MAGGIORE = {"anvil": T("un'incudine", "an anvil"), "incudine": T("un'incudine", "an anvil"), "amber": T("una scaglia d'ambra",
+                                                                                             "a shard of amber"), "ambra": T("una scaglia d'ambra",
+                                                                                                                             "a shard of amber"), "chains": T("delle catene",
+                                                                                                                                                              "some chains"), "catene": T("delle catene",
+                                                                                                                                                                                        "some chains"), "shield": T("uno scudo",
+                                                                                                                                                                                                                  "a shield"), "scudo": T("uno scudo",
+                                                                                                                                                                                                                                        "a shield")}
 
 
 def _effetto_lesser_creation(caster, bersaglio, testo):
     scelta = _OGGETTI_CREAZIONE_MINORE.get((testo or "").strip().lower())
     if not scelta:
-        caster.msg("Scegli tra: barca, sacca, vanga.")
+        caster.msg(T("Scegli tra: barca, sacca, vanga.", "Choose from: boat, bag, tool."))
         return
     from evennia.utils import create, delay
-    oggetto = create.create_object("typeclasses.objects.Object", key=scelta, location=caster)
-    oggetto.db.desc = f"{scelta.capitalize()}, formata dal nulla. Non e' permanente."
-    delay(1800, _elimina_se_esiste, oggetto)
-    caster.msg(magia(f"Formi dal nulla {scelta}."))
+    oggetto = _crea("typeclasses.objects.Object", scelta, location=caster)
+    imposta_bilingue(oggetto, "desc", T("{v1}, formata dal nulla. Non e' permanente.",
+                        "{v1}, formed out of nothing. It is not permanent.").format(v1=scelta.capitalize()))
+    _programma(1800, _elimina_se_esiste, oggetto)
+    caster.msg(magia(T("Formi dal nulla {scelta}.", "You form {scelta} out of nothing.").format(scelta=scelta)))
 
 
 def _effetto_greater_creation(caster, bersaglio, testo):
     scelta = _OGGETTI_CREAZIONE_MAGGIORE.get((testo or "").strip().lower())
     if not scelta:
-        caster.msg("Scegli tra: incudine, ambra, catene, scudo.")
+        caster.msg(T("Scegli tra: incudine, ambra, catene, scudo.",
+                     "Choose from: anvil, amber, chains, shield."))
         return
     from evennia.utils import create, delay
-    oggetto = create.create_object("typeclasses.objects.Object", key=scelta, location=caster)
-    oggetto.db.desc = f"{scelta.capitalize()}, formata dal nulla. Non e' permanente."
-    if scelta == "un'incudine":
+    oggetto = _crea("typeclasses.objects.Object", scelta, location=caster)
+    imposta_bilingue(oggetto, "desc", T("{v1}, formata dal nulla. Non e' permanente.",
+                        "{v1}, formed out of nothing. It is not permanent.").format(v1=scelta.capitalize()))
+    if scelta.per("it") == "un'incudine":  # non tradurre
         oggetto.db.incudine = True
-    delay(1800, _elimina_se_esiste, oggetto)
-    caster.msg(magia(f"Formi dal nulla {scelta}."))
+    _programma(1800, _elimina_se_esiste, oggetto)
+    caster.msg(magia(T("Formi dal nulla {scelta}.", "You form {scelta} out of nothing.").format(scelta=scelta)))
 
 
 # -- Magia del Caos --
 
 def _effetto_cause_riot(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} scatena le forze del caos: la follia si diffonde nell'aria!"))
+    caster.location.msg_contents(magia(T("{attore} scatena le forze del caos: la follia si diffonde nell'aria!",
+                                         "{attore} unleashes the forces of chaos: madness spreads through the air!").format(attore=N(caster))))
     for npc in list(caster.location.contents):
         # gli NPC di servizio non si uniscono alla sommossa: altrimenti il
         # bottegaio diventerebbe per sempre ostile e aggressivo a vista
         if getattr(npc, "intoccabile", False):
             continue
+        # Audit del 15 dicembre 2026 (MAG-5): la Rivolta rendeva aggressivi
+        # per sempre anche le guardie protette, gli evocati e i seguaci
+        # altrui. Ora li risparmia, dura DURATA_RIVOLTA secondi e, finche'
+        # dura, i rivoltosi rispondono a chi li ha scatenati (regole PK).
+        if npc.db.protetto or any(getattr(npc.db, a, None) is not None
+                                  for a in ("padrone", "evocato_da", "guardiano_elder", "scatenato_da")):
+            continue
         if npc.is_typeclass("typeclasses.npcs.NPC", exact=False) and getattr(npc, "vivo", False):
+            prima = (bool(npc.db.ostile), bool(npc.db.attacca_a_vista))
             npc.db.ostile = True
             npc.db.attacca_a_vista = True
+            npc.db.scatenato_da = caster
+            _programma(DURATA_RIVOLTA, _fine_rivolta, npc, prima[0], prima[1])
+
+
+DURATA_RIVOLTA = 120
+
+
+def _fine_rivolta(npc, ostile_prima, a_vista_prima):
+    if npc is None or not _esiste(npc):
+        return
+    npc.db.ostile = ostile_prima
+    npc.db.attacca_a_vista = a_vista_prima
+    npc.db.scatenato_da = None
 
 
 def _effetto_change_sex(caster, bersaglio, testo):
-    from evennia.utils import delay
     originale = bersaglio.db.genere or "m"
     bersaglio.db.genere = "f" if originale == "m" else "m"
-    caster.location.msg_contents(magia(f"{caster.key} muta temporaneamente il genere di {bersaglio.key}!"))
-
-    def _fine():
-        if bersaglio.pk:
-            bersaglio.db.genere = originale
-    delay(180, _fine)
+    caster.location.msg_contents(magia(T("{attore} muta temporaneamente il genere di {bersaglio}!",
+                                         "{attore} temporarily changes the sex of {bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))))
+    _programma(180, _fine_cambio_sesso, bersaglio, originale)
 
 
 def _effetto_chaos(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} apre un canale verso le pure forze del caos: la stanza intera viene lacerata!"))
-    _danno_area(caster, 15, 28, "viene ferito/a dal Caos", includi_caster=True)
+    caster.location.msg_contents(magia(T("{attore} apre un canale verso le pure forze del caos: la stanza intera "
+                                         "viene lacerata!",
+                                         "{attore} opens a channel to the pure forces of chaos: the whole room is "
+                                         "torn apart!").format(attore=N(caster))))
+    _danno_area(caster, 15, 28, T("viene ferito/a dal Caos", "is wounded by the Chaos"), includi_caster=True)
 
 
 def _effetto_entropy(caster, bersaglio, testo):
     oggetti = [o for o in (bersaglio.db.equip or {}).values() if o]
     if not oggetti:
-        caster.msg(f"{bersaglio.key} non indossa o impugna nulla da danneggiare.")
+        caster.msg(T("{bersaglio} non indossa o impugna nulla da danneggiare.",
+                     "{bersaglio} is not wearing or wielding anything to damage.").format(bersaglio=N(bersaglio)))
         return
     for oggetto in oggetti:
-        oggetto.db.condizione = max(0, (oggetto.db.condizione or 100) - random.randint(15, 30))
-    caster.location.msg_contents(magia(f"Un campo di energia avvolge {bersaglio.key}, corrodendo il suo equipaggiamento."))
+        if oggetto.db.indistruttibile:  # Permanenza (audit del 15 dicembre 2026, MAG-19)
+            continue
+        oggetto.db.condizione = max(0, _condizione(oggetto) - random.randint(15, 30))
+    caster.location.msg_contents(magia(T("Un campo di energia avvolge {bersaglio}, corrodendo il suo "
+                                         "equipaggiamento.",
+                                         "A field of energy envelops {bersaglio}, corroding their equipment.").format(bersaglio=N(bersaglio))))
 
 
 # -- singoli --
 
 def _effetto_acid_rain(caster, bersaglio, testo):
     if caster.location.db.meteo != "tempestoso":
-        caster.msg("L'area deve gia' soffrire di maltempo perche' questo incantesimo funzioni.")
+        caster.msg(T("L'area deve gia' soffrire di maltempo perche' questo incantesimo "
+                     "funzioni.",
+                     "The area must already be suffering bad weather for this spell to work."))
         return
-    caster.location.msg_contents(magia(f"{caster.key} scatena una pioggia acida sull'intera area!"))
-    _danno_area(caster, 15, 25, "viene ustionato/a dalla pioggia acida")
+    caster.location.msg_contents(magia(T("{attore} scatena una pioggia acida sull'intera area!",
+                                         "{attore} unleashes an acid rain over the whole area!").format(attore=N(caster))))
+    _danno_area(caster, 15, 25, T("viene ustionato/a dalla pioggia acida", "is scorched by the acid rain"))
     for presente in list(caster.location.contents):
+        # Audit del 15 dicembre 2026 (MAG-16): la corrosione toccava anche
+        # l'equipaggiamento di newbie e mercanti, che il danno risparmiava.
+        if presente is not caster and not _aggredibile_ad_area(caster, presente):
+            continue
         for oggetto in (getattr(presente, "db", None) and presente.db.equip or {}).values():
-            if oggetto:
-                oggetto.db.condizione = max(0, (oggetto.db.condizione or 100) - random.randint(5, 15))
+            # Permanenza rende l'oggetto immune (MAG-19)
+            if oggetto and not oggetto.db.indistruttibile:
+                oggetto.db.condizione = max(0, _condizione(oggetto) - random.randint(5, 15))
 
 
 def _effetto_agony(caster, bersaglio, testo):
     danno = random.randint(20, 32)
-    _infliggi_danno_magico(caster, bersaglio, danno, "e' scosso/a da un dolore agonizzante")
+    _infliggi_danno_magico(caster, bersaglio, danno, T("e' scosso/a da un dolore agonizzante",
+                                                       "is wracked by agonizing pain"))
 
 
 def _effetto_fear(caster, bersaglio, testo):
     if bersaglio.db.combat_target is not caster and caster.db.combat_target is not bersaglio:
-        caster.msg(f"Puoi lanciare Paura solo su chi e' impegnato in combattimento con te.")
+        caster.msg(T("Puoi lanciare Paura solo su chi e' impegnato in combattimento con te.",
+                     "You can cast Fear only on someone engaged in combat with you."))
         return
-    applica_stato(bersaglio, "impaurito", 60, f"{bersaglio.key} si riprende dalla paura.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} viene colto/a da un terrore incontrollabile!"))
+    applica_stato(bersaglio, "impaurito", 60, T("{bersaglio} si riprende dalla paura.",
+                                                "{bersaglio} recovers from the fear.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} viene colto/a da un terrore incontrollabile!",
+                                         "{bersaglio} is seized by uncontrollable terror!").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_paralysis(caster, bersaglio, testo):
-    applica_stato(bersaglio, "paralizzato", 30, f"{bersaglio.key} torna a potersi muovere.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} si irrigidisce, incapace di fare altro che difendersi."))
+    applica_stato(bersaglio, "paralizzato", 30, T("{bersaglio} torna a potersi muovere.",
+                                                  "{bersaglio} can move again.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} si irrigidisce, incapace di fare altro che difendersi.",
+                                         "{bersaglio} stiffens, unable to do anything but defend.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_confuse_hunters(caster, bersaglio, testo):
     # Semplificazione dichiarata: nessun sistema di inseguimento/tracciamento
     # dei mostri in fuga esiste ancora in questo porting - lo stato resta
     # pronto per quando esistera'.
-    applica_stato(caster, "traccia_nascosta", 300, "Le tue tracce tornano visibili.")
-    caster.msg(magia("Copri le tue tracce con un velo magico."))
+    applica_stato(caster, "traccia_nascosta", 300, T("Le tue tracce tornano visibili.",
+                                                     "Your tracks become visible again."))
+    caster.msg(magia(T("Copri le tue tracce con un velo magico.",
+                       "You cover your tracks with a magical veil.")))
 
 
 def _effetto_consecrate_doll(caster, bersaglio, testo):
     bambola_vuota = next((o for o in caster.contents if o.db.bambola_vuota), None)
     if not bambola_vuota:
-        caster.msg("Devi tenere in mano una bambola voodoo vuota.")
+        caster.msg(T("Devi tenere in mano una bambola voodoo vuota.",
+                     "You must be holding an empty voodoo doll."))
         return
     capelli = next((o for o in caster.contents if o.db.capelli_di is bersaglio), None)
     if not capelli:
-        caster.msg(f"Devi prima tagliare dei capelli di {bersaglio.key} con CUT.")
+        caster.msg(T("Devi prima tagliare dei capelli di {bersaglio} con CUT.",
+                     "You must first cut some of the hair of {bersaglio} with CUT.").format(bersaglio=N(bersaglio)))
         return
     bambola_vuota.delete()
     capelli.delete()
     from evennia.utils import create
-    bambola = create.create_object("typeclasses.objects.Object", key=f"una bambola voodoo di {bersaglio.key}", location=caster)
-    bambola.db.desc = f"Una bambola personalizzata, legata a {bersaglio.key} da un filo invisibile."
+    bambola = _crea("typeclasses.objects.Object", T("una bambola voodoo di {nome}", "a voodoo doll of {nome}").format(nome=N(bersaglio)), location=caster)
+    imposta_bilingue(bambola, "desc", T("Una bambola personalizzata, legata a {bersaglio} da un filo invisibile.",
+                        "A personalized doll, bound to {bersaglio} by an invisible thread.").format(bersaglio=N(bersaglio)))
     bambola.db.bambola_di = bersaglio
     bambola.db.integrita = 100
-    caster.msg(magia(f"Combini capelli e bambola: {bambola.key} e' ora pronta."))
+    # chi l'ha consacrata: solo lui o lei puo' usarla (audit del 15 dicembre 2026, MAG-9)
+    bambola.db.creata_da = caster
+    caster.msg(magia(T("Combini capelli e bambola: {bambola} e' ora pronta.",
+                       "You combine hair and doll: {bambola} is now ready.").format(bambola=N(bambola))))
 
 
 def _effetto_counter_magic(caster, bersaglio, testo):
@@ -2430,13 +3486,16 @@ def _effetto_counter_magic(caster, bersaglio, testo):
     stati = list((bersaglio.db.stati or {}).keys())
     if stati:
         rimuovi_stato(bersaglio, random.choice(stati))
-        caster.location.msg_contents(magia(f"{caster.key} dissolve un singolo effetto magico su {bersaglio.key}."))
+        caster.location.msg_contents(magia(T("{attore} dissolve un singolo effetto magico su {bersaglio}.",
+                                             "{attore} dispels a single magical effect on {bersaglio}.").format(attore=N(caster), bersaglio=N(bersaglio))))
     else:
-        caster.msg(f"{bersaglio.key} non ha effetti magici rimuovibili in questo modo.")
+        caster.msg(T("{bersaglio} non ha effetti magici rimuovibili in questo modo.",
+                     "{bersaglio} has no magical effects that can be removed this way.").format(bersaglio=N(bersaglio)))
 
 
 def _effetto_dispel_room(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} tenta di dissolvere ogni effetto magico nella stanza."))
+    caster.location.msg_contents(magia(T("{attore} tenta di dissolvere ogni effetto magico nella stanza.",
+                                         "{attore} tries to dispel every magical effect in the room.").format(attore=N(caster))))
     for presente in list(caster.location.contents):
         if getattr(presente, "vivo", False):
             _dissolvi_tutto(presente)
@@ -2444,15 +3503,21 @@ def _effetto_dispel_room(caster, bersaglio, testo):
 
 def _effetto_create_grimoire(caster, bersaglio, testo):
     from evennia.utils import create
-    libro = create.create_object("typeclasses.objects.Object", key="un grimorio", location=caster)
-    libro.db.desc = "Un libro magico su cui annotare le Discipline scoperte in giro per il mondo."
-    caster.msg(magia(f"{libro.key} si materializza tra le tue mani."))
+    libro = _crea("typeclasses.objects.Object", T("un grimorio", "a grimoire"), location=caster)
+    imposta_bilingue(libro, "desc", T("Un libro magico su cui annotare le Discipline scoperte in giro per il "
+                      "mondo.",
+                      "A magic book in which to record the Disciplines discovered around the "
+                      "world."))
+    caster.msg(magia(T("{libro} si materializza tra le tue mani.",
+                       "{libro} materializes in your hands.").format(libro=N(libro))))
 
 
 def _effetto_curse_of_the_mummy(caster, bersaglio, testo):
-    applica_buff_temporaneo(bersaglio, "bonus_colpire", -25, 120, f"La Maledizione della Mummia su {bersaglio.key} svanisce.")
+    applica_buff_temporaneo(bersaglio, "bonus_colpire", -25, 120, T("La Maledizione della Mummia su {bersaglio} svanisce.",
+                                                                    "The Curse of the Mummy on {bersaglio} fades.").format(bersaglio=N(bersaglio)))
     applica_stato(bersaglio, "maledetto", 120, None)
-    caster.location.msg_contents(magia(f"L'anima di {bersaglio.key} si macchia di un'antica maledizione."))
+    caster.location.msg_contents(magia(T("L'anima di {bersaglio} si macchia di un'antica maledizione.",
+                                         "The soul of {bersaglio} is stained by an ancient curse.").format(bersaglio=N(bersaglio))))
 
 
 def _trova_uscita_portale(caster, testo):
@@ -2461,54 +3526,62 @@ def _trova_uscita_portale(caster, testo):
 
 
 def _effetto_destroy_portal(caster, bersaglio, testo):
-    if not bersaglio or "varco arcano" not in getattr(bersaglio, "key", ""):
-        caster.msg("Non e' un portale.")
+    if not bersaglio or "varco arcano" not in getattr(bersaglio, "key", ""):  # non tradurre
+        caster.msg(T("Non e' un portale.", "That is not a portal."))
         return
     stanza = bersaglio.location
     bersaglio.delete()
     if stanza:
-        stanza.msg_contents("Un portale si richiude e svanisce.")
+        stanza.msg_contents(T("Un portale si richiude e svanisce.", "A portal closes and vanishes."))
 
 
 def _effetto_dispel_portals(caster, bersaglio, testo):
     chiusi = 0
     for uscita in list(caster.location.exits):
-        if "varco arcano" in uscita.key:
+        if "varco arcano" in uscita.key:  # non tradurre
             uscita.delete()
             chiusi += 1
-    caster.location.msg_contents(magia(f"{caster.key} dissolve {chiusi} portali nella stanza." if chiusi else f"{caster.key} non trova portali da dissolvere."))
+    caster.location.msg_contents(magia(T("{attore} dissolve {chiusi} portali nella stanza.",
+                                         "{attore} dispels {chiusi} portals in the room.").format(attore=N(caster), chiusi=chiusi) if chiusi else T("{attore} non trova portali da dissolvere.",
+                                                                                                                "{attore} finds no portals to dispel.").format(attore=N(caster))))
 
 
 def _effetto_divine_portal(caster, bersaglio, testo):
     if (caster.db.fame or 0) < 10:
-        caster.msg("Ti servono almeno 10 punti Fama per questo incantesimo.")
+        caster.msg(T("Ti servono almeno 10 punti Fama per questo incantesimo.",
+                     "You need at least 10 Fame points for this spell."))
         return
     ancora = caster.db.ancora_psichica
+    if ancora is not None and getattr(ancora, "pk", None) and _stanza_privata(ancora):
+        # Audit del 15 dicembre 2026 (MAG-10): ancora rimasta in una stanza
+        # diventata privata dopo l'ancoraggio
+        caster.msg(T("Non riesci a raggiungere quel luogo.", "You cannot reach that place."))
+        return
     if not ancora or not ancora.pk:
-        caster.msg("Devi prima ancorare un luogo con Ancora Psichica per aprire un varco verso di esso.")
+        caster.msg(T("Devi prima ancorare un luogo con Ancora Psichica per aprire un varco "
+                     "verso di esso.",
+                     "You must first anchor a place with Psychic Anchor to open a portal to "
+                     "it."))
         return
     caster.db.fame -= 10
     from evennia.utils import create, delay
     origine = caster.location
-    andata = create.create_object("typeclasses.exits.Exit", key="un varco arcano", location=origine, destination=ancora)
-    ritorno = create.create_object("typeclasses.exits.Exit", key="un varco arcano", location=ancora, destination=origine)
-    caster.location.msg_contents(magia(f"{caster.key} apre un Portale Divino, capace di attraversare i confini di zona!"))
+    andata = _crea("typeclasses.exits.Exit", T("un varco arcano", "an arcane gate"), location=origine, destination=ancora)
+    ritorno = _crea("typeclasses.exits.Exit", T("un varco arcano", "an arcane gate"), location=ancora, destination=origine)
+    caster.location.msg_contents(magia(T("{attore} apre un Portale Divino, capace di attraversare i confini di "
+                                         "zona!",
+                                         "{attore} opens a Divine Portal, able to cross zone boundaries!").format(attore=N(caster))))
 
-    def _chiudi():
-        for uscita in (andata, ritorno):
-            if uscita.pk:
-                if uscita.location:
-                    uscita.location.msg_contents(magia(f"{uscita.key} si richiude e svanisce."))
-                uscita.delete()
-    delay(120, _chiudi)
+    _programma(120, _chiudi_varchi, andata, ritorno)
 
 
 def _effetto_personalize_portal(caster, bersaglio, testo):
-    if not bersaglio or "varco arcano" not in getattr(bersaglio, "key", ""):
-        caster.msg("Non e' un portale.")
+    if not bersaglio or "varco arcano" not in getattr(bersaglio, "key", ""):  # non tradurre
+        caster.msg(T("Non e' un portale.", "That is not a portal."))
         return
     bersaglio.locks.add(f"traverse:id({caster.id}) or perm(Builder)")
-    caster.msg(magia(f"{bersaglio.key} e' ora personalizzato: solo tu puoi attraversarlo."))
+    caster.msg(magia(T("{bersaglio} e' ora personalizzato: solo tu puoi attraversarlo.",
+                       "{bersaglio} is now personalized: only you can pass through it.").format(bersaglio=N(bersaglio))))
 
 
 def _aura_allineamento(personaggio):
@@ -2524,90 +3597,117 @@ def _effetto_detect_evil(caster, bersaglio, testo):
     righe = []
     for presente in caster.location.contents:
         if getattr(presente, "vivo", False) and (presente.db.alignment or 0) < -100:
-            righe.append(f"  {presente.key} e' avvolto/a da un'aura rossa.")
-    caster.msg("\n".join(righe) if righe else "Non percepisci nessuna aura malvagia nei dintorni.")
+            righe.append(T("  {presente} e' avvolto/a da un'aura rossa.",
+                           "  {presente} is surrounded by a red aura.").format(presente=N(presente)))
+    caster.msg(unisci("\n", righe) if righe else T("Non percepisci nessuna aura malvagia nei dintorni.",
+                                                "You sense no evil aura nearby."))
 
 
 def _effetto_detect_good(caster, bersaglio, testo):
     righe = []
     for presente in caster.location.contents:
         if getattr(presente, "vivo", False) and (presente.db.alignment or 0) > 100:
-            righe.append(f"  {presente.key} e' avvolto/a da un'aura verde.")
-    caster.msg("\n".join(righe) if righe else "Non percepisci nessuna aura benevola nei dintorni.")
+            righe.append(T("  {presente} e' avvolto/a da un'aura verde.",
+                           "  {presente} is surrounded by a green aura.").format(presente=N(presente)))
+    caster.msg(unisci("\n", righe) if righe else T("Non percepisci nessuna aura benevola nei dintorni.",
+                                                "You sense no benevolent aura nearby."))
 
 
 def _effetto_exorcism(caster, bersaglio, testo):
     if not _e_non_morto(bersaglio):
-        caster.msg(f"{bersaglio.key} non e' non-morto/a: l'Esorcismo non ha alcun effetto.")
+        caster.msg(T("{bersaglio} non e' non-morto/a: l'Esorcismo non ha alcun effetto.",
+                     "{bersaglio} is not undead: the Exorcism has no effect.").format(bersaglio=N(bersaglio)))
         return
     danno = random.randint(35, 55)
-    _infliggi_danno_magico(caster, bersaglio, danno, "viene investito/a da una raffica di energia sacra")
+    if _ha_simbolo_clericale(caster):  # MAG-19
+        danno = round(danno * MOLTIPLICATORE_ESORCISMO_CON_SIMBOLO)
+    _infliggi_danno_magico(caster, bersaglio, danno, T("viene investito/a da una raffica di energia sacra",
+                                                       "is struck by a blast of holy energy"))
 
 
 def _effetto_farsight(caster, bersaglio, testo):
     stanza = bersaglio.location if bersaglio else caster.location
-    righe = [f"Vista Lunga da {stanza.key}:"]
+    righe = [T("Vista Lunga da {stanza}:", "Farsight from {stanza}:").format(stanza=N(stanza))]
     for uscita in stanza.exits:
         if uscita.destination:
-            altre_uscite = [u.key for u in uscita.destination.exits]
-            righe.append(f"  verso {uscita.key}: {uscita.destination.key} (uscite: {', '.join(altre_uscite) or 'nessuna'})")
-    caster.msg("\n".join(righe))
+            altre_uscite = [N(u) for u in uscita.destination.exits]
+            righe.append(T("  verso {uscita}: {v2} (uscite: {v3})",
+                           "  toward {uscita}: {v2} (exits: {v3})").format(uscita=N(uscita), v2=N(uscita.destination), v3=unisci(", ", altre_uscite) if altre_uscite else T("nessuna", "none")))
+    caster.msg(unisci("\n", righe))
 
 
 def _effetto_fatigue(caster, bersaglio, testo):
     bersaglio.db.move = max(0, (bersaglio.db.move or 0) - random.randint(50, 100))
-    applica_buff_temporaneo(bersaglio, "mod_temp_str", -4, 60, f"{bersaglio.key} riprende la propria Forza.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} sente la propria vitalita' prosciugarsi."))
+    applica_buff_temporaneo(bersaglio, "mod_temp_str", -4, 60, T("{bersaglio} riprende la propria Forza.",
+                                                                 "{bersaglio} regains their Strength.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} sente la propria vitalita' prosciugarsi.",
+                                         "{bersaglio} feels their vitality drain away.").format(bersaglio=N(bersaglio))))
     if not bersaglio.db.combat_target and bersaglio is not caster:
         bersaglio.avvia_combattimento(caster)
 
 
 def _effetto_flamestrike(caster, bersaglio, testo):
     danno = random.randint(35, 55)
-    _infliggi_danno_magico(caster, bersaglio, danno, "viene investito/a da una colonna di fuoco")
+    _infliggi_danno_magico(caster, bersaglio, danno, T("viene investito/a da una colonna di fuoco",
+                                                       "is engulfed by a column of fire"))
 
 
 def _effetto_giant_strength(caster, bersaglio, testo):
-    applica_buff_temporaneo(bersaglio, "mod_temp_str", 9, 60, f"{bersaglio.key} riprende la propria Forza naturale.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} sente la forza di un gigante scorrere nelle proprie membra."))
+    applica_buff_temporaneo(bersaglio, "mod_temp_str", 9, 60, T("{bersaglio} riprende la propria Forza naturale.",
+                                                                "{bersaglio} regains their natural Strength.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} sente la forza di un gigante scorrere nelle proprie membra.",
+                                         "{bersaglio} feels the strength of a giant flow through their limbs.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_godlike_strength(caster, bersaglio, testo):
-    applica_buff_temporaneo(bersaglio, "mod_temp_str", 14, 60, f"{bersaglio.key} riprende la propria Forza naturale.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} sente una forza quasi divina scorrere nelle proprie membra."))
+    applica_buff_temporaneo(bersaglio, "mod_temp_str", 14, 60, T("{bersaglio} riprende la propria Forza naturale.",
+                                                                 "{bersaglio} regains their natural Strength.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} sente una forza quasi divina scorrere nelle proprie membra.",
+                                         "{bersaglio} feels an almost divine strength flow through their limbs.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_heatstrike(caster, bersaglio, testo):
     from world.equipment import arma_equipaggiata
     arma = arma_equipaggiata(bersaglio)
     if not arma:
-        caster.msg(f"{bersaglio.key} non impugna nessuna arma da colpire.")
+        caster.msg(T("{bersaglio} non impugna nessuna arma da colpire.",
+                     "{bersaglio} is not wielding any weapon to strike.").format(bersaglio=N(bersaglio)))
         return
-    arma.db.condizione = max(0, (arma.db.condizione or 100) - random.randint(15, 30))
-    caster.location.msg_contents(magia(f"{caster.key} dirige un getto di calore contro l'arma di {bersaglio.key}!"))
+    if not arma.db.indistruttibile:  # Permanenza (audit del 15 dicembre 2026, MAG-19)
+        arma.db.condizione = max(0, _condizione(arma) - random.randint(15, 30))
+    caster.location.msg_contents(magia(T("{attore} dirige un getto di calore contro l'arma di {bersaglio}!",
+                                         "{attore} directs a blast of heat at the weapon of {bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))))
     if not arma.db.nodrop and random.randint(1, 100) <= 25:
-        equip = bersaglio.db.equip or {}
-        for slot, oggetto in list(equip.items()):
-            if oggetto is arma:
-                equip[slot] = None
-        bersaglio.db.equip = equip
+        # Stesso difetto e stessa correzione di DISARM
+        # (world/mosse_speciali.py): lo slot svuotato a mano lasciava
+        # l'arma segnata come indossata.
+        from world.equipment import togli_se_indossato
+        togli_se_indossato(bersaglio, arma)
         arma.move_to(bersaglio.location, quiet=True)
-        caster.location.msg_contents(magia(f"{arma.key} cade a terra, troppo rovente per essere impugnata!"))
+        caster.location.msg_contents(magia(T("{arma} cade a terra, troppo rovente per essere impugnata!",
+                                             "{arma} falls to the ground, too hot to hold!").format(arma=N(arma))))
 
 
 def _effetto_incognito(caster, bersaglio, testo):
     if caster.db.maschera:
         caster.db.maschera = None
-        caster.location.msg_contents(magia(f"L'illusione attorno a {caster.key} svanisce."))
+        caster.db.maschera_en = None
+        caster.location.msg_contents(magia(T("L'illusione attorno a {attore} svanisce.",
+                                             "The illusion around {attore} fades.").format(attore=N(caster))))
         return
     caster.db.maschera = bersaglio.key
-    caster.msg(magia(f"Assumi l'aspetto di {bersaglio.key}, ovunque esso si trovi realmente."))
+    caster.db.maschera_en = nome_per(bersaglio, "en")
+    caster.msg(magia(T("Assumi l'aspetto di {bersaglio}, ovunque esso si trovi realmente.",
+                       "You take on the appearance of {bersaglio}, wherever they truly are.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_metamorphosis(caster, bersaglio, testo):
     # La fonte segnala esplicitamente questo incantesimo come disabilitato
     # ("THIS SPELL HAS BEEN TEMPORARILY DISABLED") - onorato come Lich/Metamorfosi.
-    caster.msg("Inizi a mutare forma, ma l'incantesimo si blocca a meta': questo potere resta oltre la tua portata per ora.")
+    caster.msg(T("Inizi a mutare forma, ma l'incantesimo si blocca a meta': questo potere "
+                 "resta oltre la tua portata per ora.",
+                 "You begin to change shape, but the spell stalls halfway: this power "
+                 "remains beyond your reach for now."))
 
 
 def _effetto_infravision(caster, bersaglio, testo):
@@ -2617,20 +3717,25 @@ def _effetto_infravision(caster, bersaglio, testo):
     # _effetto_darkness); ora che Oscurita' non tocca piu' "cieco",
     # curarlo qui sarebbe scorretto (Infravisione non e' una cura per
     # Accecamento, la fonte non lo suggerisce in nessun modo).
-    caster.msg(magia(f"{bersaglio.key} potra' vedere anche nell'oscurita' piu' totale."))
-    applica_stato(bersaglio, "vede_al_buio", 600, f"{bersaglio.key} non vede piu' al buio.")
+    caster.msg(magia(T("{bersaglio} potra' vedere anche nell'oscurita' piu' totale.",
+                       "{bersaglio} will be able to see even in the deepest darkness.").format(bersaglio=N(bersaglio))))
+    applica_stato(bersaglio, "vede_al_buio", 600, T("{bersaglio} non vede piu' al buio.",
+                                                    "{bersaglio} can no longer see in the dark.").format(bersaglio=N(bersaglio)))
 
 
 _MESSAGGI_ORACOLO = [
-    "'Cio' che cerchi giace dove l'ombra e' piu' lunga.'",
-    "'Non tutte le porte si aprono con una chiave.'",
-    "'Il tempo scorre diversamente per chi ha visto troppo.'",
-    "'Guarda oltre cio' che sembra, non cio' che e'.'",
+    T("'Cio' che cerchi giace dove l'ombra e' piu' lunga.'",
+      "'What you seek lies where the shadow is longest.'"),
+    T("'Non tutte le porte si aprono con una chiave.'", "'Not every door opens with a key.'"),
+    T("'Il tempo scorre diversamente per chi ha visto troppo.'",
+      "'Time flows differently for those who have seen too much.'"),
+    T("'Guarda oltre cio' che sembra, non cio' che e'.'", "'Look beyond what seems, not at what is.'"),
 ]
 
 
 def _effetto_lesser_oracle(caster, bersaglio, testo):
-    caster.msg(magia(f"Uno spirito oracolare appare per un istante, sussurrando: {random.choice(_MESSAGGI_ORACOLO)}"))
+    caster.msg(magia(T("Uno spirito oracolare appare per un istante, sussurrando: {v1}",
+                       "An oracular spirit appears for an instant, whispering: {v1}").format(v1=random.choice(_MESSAGGI_ORACOLO))))
 
 
 def _effetto_mage_light(caster, bersaglio, testo):
@@ -2643,25 +3748,32 @@ def _effetto_mage_light(caster, bersaglio, testo):
     # precedenza per "a very long-lasting source of light"
     # (helps/continual_light.txt) - nessuna fonte da' un numero esatto.
     applica_stato(caster.location, "luce_magica", 1800, None)
-    caster.msg(magia("Raccogli la luce attorno a te in una piccola sfera luminosa."))
+    caster.msg(magia(T("Raccogli la luce attorno a te in una piccola sfera luminosa.",
+                       "You gather the light around you into a small glowing sphere.")))
 
 
 def _effetto_zap(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(4, 8), "viene colpito/a da un fascio di energia viola")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(4, 8), T("viene colpito/a da un fascio di energia viola",
+                                                                      "is struck by a beam of violet energy"))
 
 
 def _effetto_magic_zapper(caster, bersaglio, testo):
-    _infliggi_danno_magico(caster, bersaglio, random.randint(20, 32), "viene crivellato/a da una raffica di energia")
+    _infliggi_danno_magico(caster, bersaglio, random.randint(20, 32), T("viene crivellato/a da una raffica di energia",
+                                                                        "is riddled by a volley of energy"))
 
 
 def _effetto_magical_campfire(caster, bersaglio, testo):
     ripristino = 15
     # il lanciatore puo' essere un NPC posseduto da uno Yithiano, senza
-    # mana ne' movimento: _ricarica ignora le riserve che non ha
+    # mana ne' movimento: _ricarica ignora le riserve che non ha.
+    # Audit del 15 dicembre 2026 (MAG-2): il Falo' rendeva anche 15 mana a
+    # fronte di un costo di 8-15: mana infinito, lancio dopo lancio. Ora
+    # ristora corpo e gambe, non la magia.
     _ricarica(caster, "hp", ripristino)
-    _ricarica(caster, "mana", ripristino)
     _ricarica(caster, "move", ripristino * 2)
-    caster.location.msg_contents(magia(f"{caster.key} accende un falo' arcano, recuperando immediatamente le forze."))
+    caster.location.msg_contents(magia(T("{attore} accende un falo' arcano, recuperando immediatamente le forze.",
+                                         "{attore} kindles an arcane campfire, instantly recovering their "
+                                         "strength.").format(attore=N(caster))))
 
 
 def _effetto_mana_shield(caster, bersaglio, testo):
@@ -2671,93 +3783,128 @@ def _effetto_mana_shield(caster, bersaglio, testo):
     # bonus_ca_temp e' condiviso da troppi altri incantesimi difensivi per
     # azzerarlo in sicurezza (vedi nota su Scudo Elementale piu' sopra) -
     # qui si somma semplicemente come qualunque altro buff.
-    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 15, 90, f"Lo Scudo di Mana di {bersaglio.key} svanisce.")
-    caster.location.msg_contents(magia(f"Una debole sfera di energia avvolge {bersaglio.key}."))
+    applica_buff_temporaneo(bersaglio, "bonus_ca_temp", 15, 90, T("Lo Scudo di Mana di {bersaglio} svanisce.",
+                                                                  "The Mana Shield of {bersaglio} fades.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("Una debole sfera di energia avvolge {bersaglio}.",
+                                         "A faint sphere of energy envelops {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_mana_storage(caster, bersaglio, testo):
     mana_totale = caster.db.mana or 0
     if mana_totale <= 0:
-        caster.msg("Non hai mana da immagazzinare.")
+        caster.msg(T("Non hai mana da immagazzinare.", "You have no mana to store."))
         return
     pillola_valore = max(1, mana_totale // 5)
     caster.db.mana = 0
     from evennia.utils import create
-    pillola = create.create_object("typeclasses.objects.Object", key="una pillola di mana", location=caster)
-    pillola.db.desc = "Una piccola pillola che pulsa di energia arcana repressa."
+    pillola = _crea("typeclasses.objects.Object", T("una pillola di mana", "a mana pill"), location=caster)
+    imposta_bilingue(pillola, "desc", T("Una piccola pillola che pulsa di energia arcana repressa.",
+                        "A small pill pulsing with pent-up arcane energy."))
     pillola.db.mana_ripristino = pillola_valore
-    caster.msg(magia(f"Consumi tutto il tuo mana per creare {pillola.key} (ripristinera' {pillola_valore} mana)."))
+    caster.msg(magia(T("Consumi tutto il tuo mana per creare {pillola} (ripristinera' "
+                       "{pillola_valore} mana).",
+                       "You consume all your mana to create {pillola} (it will restore "
+                       "{pillola_valore} mana).").format(pillola=N(pillola), pillola_valore=pillola_valore)))
 
 
 def _effetto_mana_transfer(caster, bersaglio, testo):
     quantita = min(caster.db.mana or 0, 20)
     if quantita <= 0:
-        caster.msg("Non hai mana da trasferire.")
+        caster.msg(T("Non hai mana da trasferire.", "You have no mana to transfer."))
         return
     if bersaglio.db.mana_max is None:
-        caster.msg(f"{bersaglio.key} non ha alcuna riserva di mana da colmare.")
+        caster.msg(T("{bersaglio} non ha alcuna riserva di mana da colmare.",
+                     "{bersaglio} has no mana reserve to fill.").format(bersaglio=N(bersaglio)))
         return
     caster.db.mana -= quantita
     _ricarica(bersaglio, "mana", quantita)
-    caster.location.msg_contents(magia(f"{caster.key} trasferisce parte del proprio mana a {bersaglio.key}."))
+    caster.location.msg_contents(magia(T("{attore} trasferisce parte del proprio mana a {bersaglio}.",
+                                         "{attore} transfers part of their mana to {bersaglio}.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
 
 def _effetto_material_anchor(caster, bersaglio, testo):
+    # Audit del 15 dicembre 2026 (MAG-10): come l'Ancora Psichica, niente
+    # ancore nelle stanze private. E il nome della stanza nella lingua di
+    # chi legge (MAG-17), non la chiave italiana.
+    if _stanza_privata(caster.location):
+        caster.msg(T("Non puoi ancorare questo luogo.", "You cannot anchor this place."))
+        return
     caster.db.ancora_materiale = caster.location
-    caster.msg(magia(f"Crei un'ancora materiale permanente in {caster.location.key}."))
+    caster.msg(magia(T("Crei un'ancora materiale permanente in {v1}.",
+                       "You create a permanent material anchor in {v1}.").format(v1=N(caster.location))))
 
 
 def _effetto_power_word(caster, bersaglio, testo):
     # Confermato dalla fonte: "By itself, it does nothing" - nessuna quest
     # di questo porting controlla ancora una parola/stanza specifica.
-    caster.msg(f"Pronunci '{testo}', ma per ora non succede nulla.")
+    caster.msg(T("Pronunci '{testo}', ma per ora non succede nulla.",
+                 "You pronounce '{testo}', but for now nothing happens.").format(testo=testo))
 
 
 def _effetto_primal_scream(caster, bersaglio, testo):
     danno = random.randint(18, 30)
-    caster.location.msg_contents(magia(f"{caster.key} emette un urlo arcano assordante!"))
-    _infliggi_danno_magico(caster, bersaglio, danno, "viene scosso/a dall'urlo")
+    caster.location.msg_contents(magia(T("{attore} emette un urlo arcano assordante!",
+                                         "{attore} lets out a deafening arcane scream!").format(attore=N(caster))))
+    _infliggi_danno_magico(caster, bersaglio, danno, T("viene scosso/a dall'urlo", "is shaken by the scream"))
 
 
 def _effetto_refresh(caster, bersaglio, testo):
     _ricarica(bersaglio, "move", random.randint(20, 40))
     from world.effetti import rimuovi_stato
     rimuovi_stato(bersaglio, "affaticato")
-    caster.location.msg_contents(magia(f"{bersaglio.key} si sente un po' piu' riposato/a."))
+    caster.location.msg_contents(magia(T("{bersaglio} si sente un po' piu' riposato/a.",
+                                         "{bersaglio} feels a little more rested.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_restore_limb(caster, bersaglio, testo):
-    _cura(caster, bersaglio, random.randint(15, 25), "Ripristina Arto")
+    _cura(caster, bersaglio, random.randint(15, 25), T("Ripristina Arto", "Restore Limb"))
 
 
 def _effetto_silence(caster, bersaglio, testo):
-    caster.location.msg_contents(magia(f"{caster.key} ammutolisce l'intera stanza!"))
+    caster.location.msg_contents(magia(T("{attore} ammutolisce l'intera stanza!",
+                                         "{attore} silences the entire room!").format(attore=N(caster))))
     for presente in list(caster.location.contents):
+        # Audit del 15 dicembre 2026 (MAG-16): risparmia newbie e intoccabili
+        # (il lanciatore resta coinvolto, come prima)
+        if presente is not caster and not _aggredibile_ad_area(caster, presente):
+            continue
         if getattr(presente, "vivo", False):
-            applica_stato(presente, "muto", 45, f"{presente.key} ritrova la voce.")
+            applica_stato(presente, "muto", 45, T("{presente} ritrova la voce.",
+                                                  "{presente} finds their voice again.").format(presente=N(presente)))
 
 
 def _effetto_slow(caster, bersaglio, testo):
-    applica_buff_temporaneo(bersaglio, "mod_temp_dex", -8, 60, f"{bersaglio.key} riprende la propria velocita' naturale.")
-    caster.location.msg_contents(magia(f"{bersaglio.key} rallenta innaturalmente."))
+    applica_buff_temporaneo(bersaglio, "mod_temp_dex", -8, 60, T("{bersaglio} riprende la propria velocita' naturale.",
+                                                                 "{bersaglio} regains their natural speed.").format(bersaglio=N(bersaglio)))
+    caster.location.msg_contents(magia(T("{bersaglio} rallenta innaturalmente.",
+                                         "{bersaglio} slows down unnaturally.").format(bersaglio=N(bersaglio))))
     if not bersaglio.db.combat_target and bersaglio is not caster:
         bersaglio.avvia_combattimento(caster)
 
 
 def _effetto_step_lightly(caster, bersaglio, testo):
     _ricarica(bersaglio, "move", random.randint(60, 100))
-    caster.location.msg_contents(magia(f"{bersaglio.key} si sente molto piu' riposato/a."))
+    caster.location.msg_contents(magia(T("{bersaglio} si sente molto piu' riposato/a.",
+                                         "{bersaglio} feels much more rested.").format(bersaglio=N(bersaglio))))
 
 
 def _effetto_true_invis(caster, bersaglio, testo):
     applica_stato(caster, "vera_invisibilita", 900, None)
-    rendi_invisibile(caster, 900, f"{caster.key} ridiventa visibile.")
-    caster.msg(magia("Ti dissolvi quasi completamente: nemmeno chi sa Rilevare l'Invisibile potra' vederti, nemmeno in combattimento."))
+    rendi_invisibile(caster, 900, T("{attore} ridiventa visibile.",
+                                    "{attore} becomes visible again.").format(attore=N(caster)))
+    caster.msg(magia(T("Ti dissolvi quasi completamente: nemmeno chi sa Rilevare l'Invisibile "
+                       "potra' vederti, nemmeno in combattimento.",
+                       "You dissolve almost completely: not even those who cast Detect Invis "
+                       "will see you, not even in combat.")))
 
 
 def _effetto_true_sight(caster, bersaglio, testo):
-    applica_stato(caster, "vede_attraverso_maschere", 300, "Non riesci piu' a vedere attraverso le illusioni.")
-    caster.msg(magia(f"I tuoi occhi si affinano: per un po' vedrai attraverso ogni illusione, inclusa quella di {bersaglio.key}."))
+    applica_stato(caster, "vede_attraverso_maschere", 300, T("Non riesci piu' a vedere attraverso le illusioni.",
+                                                             "You can no longer see through illusions."))
+    caster.msg(magia(T("I tuoi occhi si affinano: per un po' vedrai attraverso ogni illusione, "
+                       "inclusa quella di {bersaglio}.",
+                       "Your eyes sharpen: for a while you will see through every illusion, "
+                       "including that of {bersaglio}.").format(bersaglio=N(bersaglio))))
 
 
 _EFFETTI = {

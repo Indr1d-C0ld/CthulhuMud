@@ -1,13 +1,23 @@
 <div class="card">
-    <h4 class="card-header text-center">Statistiche del mondo</h4>
+    <h4 class="card-header text-center">{% T "Statistiche del mondo" "World Statistics" %}</h4>
 
     <div class="card-body py-0 px-0">
         <ul class="list-group">
-            <li class="list-group-item">{{num_accounts_registered}} account (+
-                {{num_characters}} personaggi)
+            {% with n_account=num_accounts_registered|conta personaggi=num_characters|conta stanze=num_rooms|conta uscite=num_exits|conta altri=num_others|conta %}
+            {% if en %}
+            <li class="list-group-item">{{ n_account }} account{{ n_account|pluralize }} (+
+                {{ personaggi }} character{{ personaggi|pluralize }})
             </li>
-            <li class="list-group-item">{{num_rooms}} stanze (+ {{num_exits}} uscite)</li>
-            <li class="list-group-item">{{num_others}} altri oggetti</li>
+            <li class="list-group-item">{{ stanze }} room{{ stanze|pluralize }} (+ {{ uscite }} exit{{ uscite|pluralize }})</li>
+            <li class="list-group-item">{{ altri }} other object{{ altri|pluralize }}</li>
+            {% else %}
+            <li class="list-group-item">{{ n_account }} account (+
+                {{ personaggi }} personaggi)
+            </li>
+            <li class="list-group-item">{{ stanze }} stanze (+ {{ uscite }} uscite)</li>
+            <li class="list-group-item">{{ altri }} altri oggetti</li>
+            {% endif %}
+            {% endwith %}
         </ul>
     </div>
 </div>

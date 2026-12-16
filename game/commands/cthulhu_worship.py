@@ -5,6 +5,7 @@ world/worship.py per la logica e le citazioni della fonte originale.
 
 from evennia.commands.default.muxcommand import MuxCommand
 
+from world.lingua import T
 from world.worship import DIVINITA, nome_divinita, adora, sacrifica, info_divinita
 
 
@@ -22,6 +23,19 @@ class CmdWorship(MuxCommand):
     accumulata con la divinita' precedente).
     """
 
+    help_en = """
+    choose or look up the god you worship
+
+    Usage:
+      worship
+      worship <god>
+      worship info <god>
+
+    Without arguments, lists the gods available and their
+    alignment. With a name, changes your faith (resetting the piety
+    you built up with your previous god).
+    """
+
     key = "worship"
     locks = "cmd:all()"
 
@@ -30,9 +44,10 @@ class CmdWorship(MuxCommand):
         args = self.args.strip() if self.args else ""
 
         if not args:
-            righe = ["Divinita' che si possono adorare:"]
+            righe = [T("Divinita' che si possono adorare:", "Gods you can worship:")]
             for did, dati in DIVINITA.items():
-                righe.append(f"  {dati['nome']} (allineamento {dati['allineamento']:+d})")
+                righe.append(T("  {nome} (allineamento {allineamento:+d})", "  {nome} (alignment {allineamento:+d})").format(
+                    nome=dati["nome"], allineamento=dati["allineamento"]))
             caller.msg("\n".join(righe))
             return
 
@@ -40,14 +55,14 @@ class CmdWorship(MuxCommand):
         if parti[0].lower() == "info" and len(parti) == 2:
             did = self._trova(parti[1])
             if not did:
-                caller.msg("Divinita' sconosciuta.")
+                caller.msg(T("Divinita' sconosciuta.", "Unknown god."))
                 return
             caller.msg(info_divinita(did))
             return
 
         did = self._trova(args)
         if not did:
-            caller.msg("Divinita' sconosciuta. Usa WORSHIP per vedere l'elenco.")
+            caller.msg(T("Divinita' sconosciuta. Usa WORSHIP per vedere l'elenco.", "Unknown god. Use WORSHIP to see the list."))
             return
         ok, messaggio = adora(caller, did)
         caller.msg(messaggio)
@@ -62,6 +77,8 @@ class CmdWorship(MuxCommand):
         return None
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): regole
+# confermate dalla fonte originale (helps/sacrifice.txt).
 class CmdSacrifice(MuxCommand):
     """
     sacrifica un oggetto alla divinita' che adori
@@ -70,10 +87,21 @@ class CmdSacrifice(MuxCommand):
       sacrifice <oggetto>
       sacrifice all
 
-    Confermato dalla fonte (helps/sacrifice.txt): non richiede un
-    altare, a differenza di OFFER. Oggetti piu' preziosi aumentano di
-    piu' la tua pieta' e hanno una piccola possibilita' di guadagnarti
-    una ricompensa, se la tua divinita' apprezza il gesto.
+    Non richiede un altare, a differenza di OFFER. Oggetti piu' preziosi
+    aumentano di piu' la tua pieta' e hanno una piccola possibilita' di
+    guadagnarti una ricompensa, se la tua divinita' apprezza il gesto.
+    """
+
+    help_en = """
+    sacrifice an object to the god you worship
+
+    Usage:
+      sacrifice <object>
+      sacrifice all
+
+    It does not require an altar, unlike OFFER. More valuable objects
+    raise your piety more and have a small chance of earning you a
+    reward, if your god appreciates the gesture.
     """
 
     key = "sacrifice"
@@ -83,14 +111,14 @@ class CmdSacrifice(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args:
-            caller.msg("Uso: sacrifice <oggetto> | sacrifice all")
+            caller.msg(T("Uso: sacrifice <oggetto> | sacrifice all", "Usage: sacrifice <object> | sacrifice all"))
             return
 
         testo = self.args.strip()
         if testo.lower() in ("all", "tutto"):
             oggetti = list(caller.contents)
             if not oggetti:
-                caller.msg("Non hai nulla da sacrificare.")
+                caller.msg(T("Non hai nulla da sacrificare.", "You have nothing to sacrifice."))
                 return
             for oggetto in oggetti:
                 ok, messaggio = sacrifica(caller, oggetto)
@@ -103,7 +131,7 @@ class CmdSacrifice(MuxCommand):
         oggetto = caller.search(testo, location=caller, quiet=True)
         oggetto = oggetto[0] if oggetto else None
         if not oggetto:
-            caller.msg(f"Non hai '{testo}'.")
+            caller.msg(T("Non hai '{testo}'.", "You don't have '{testo}'.").format(testo=testo))
             return
         ok, messaggio = sacrifica(caller, oggetto)
         caller.msg(messaggio)

@@ -22,6 +22,8 @@ from evennia.commands.cmdhandler import CMD_LOGINSTART
 from evennia.commands.default.muxcommand import MuxCommand
 from evennia.utils import class_from_module, gametime, utils
 
+from world.lingua import T, lingua_di
+
 CONNECTION_SCREEN_MODULE = settings.CONNECTION_SCREEN_MODULE
 
 
@@ -37,6 +39,19 @@ class CmdUnconnectedConnect(MuxCommand):
     ancora uno.
 
     Se il tuo nome contiene spazi, racchiudilo tra virgolette doppie.
+    """
+
+    help_en = """
+    connect to the game
+
+    Usage (at login screen):
+      connect accountname password
+      connect "account name" "pass word"
+
+    Use the create command to first create an account before logging in,
+    if you don't have one yet.
+
+    If your name contains spaces, put it in double quotes.
     """
 
     key = "connect"
@@ -72,7 +87,8 @@ class CmdUnconnectedConnect(MuxCommand):
                     return
 
         if len(parts) != 2:
-            session.msg("\n\r Uso (senza <>): connect <nome> <password>")
+            session.msg(T("\n\r Uso (senza <>): connect <nome> <password>",
+                          "\n\r Usage (without <>): connect <name> <password>"))
             return
 
         Account = class_from_module(settings.BASE_ACCOUNT_TYPECLASS)
@@ -86,9 +102,10 @@ class CmdUnconnectedConnect(MuxCommand):
             # "prevents all non-Immortals from connecting to the game".
             from evennia.server.models import ServerConfig
             if ServerConfig.objects.conf("wizlock", default=False) and not account.check_permstring("Builder"):
-                session.msg(
-                    "|RIl gioco e' temporaneamente chiuso a chiunque non sia dello staff (WIZLOCK).|n"
-                )
+                session.msg(T(
+                    "|RIl gioco e' temporaneamente chiuso a chiunque non sia dello staff (WIZLOCK).|n",
+                    "|RThe game is temporarily closed to anyone who is not staff (WIZLOCK).|n",
+                ))
                 return
             session.sessionhandler.login(session, account)
         else:
@@ -108,6 +125,18 @@ class CmdUnconnectedCreate(MuxCommand):
     Se il tuo nome contiene spazi, racchiudilo tra virgolette doppie.
     """
 
+    help_en = """
+    create a new account
+
+    Usage (at login screen):
+      create <accountname> <password>
+      create "account name" "pass word"
+
+    Creates a new account.
+
+    If your name contains spaces, put it in double quotes.
+    """
+
     key = "create"
     aliases = ["cre", "cr"]
     locks = "cmd:all()"
@@ -116,7 +145,7 @@ class CmdUnconnectedCreate(MuxCommand):
     def at_pre_cmd(self):
         """Verifica che la creazione di account sia abilitata."""
         if not settings.NEW_ACCOUNT_REGISTRATION_ENABLED:
-            self.msg("La registrazione e' al momento disabilitata.")
+            self.msg(T("La registrazione e' al momento disabilitata.", "Registration is currently disabled."))
             return True
 
         return super().at_pre_cmd()
@@ -135,9 +164,11 @@ class CmdUnconnectedCreate(MuxCommand):
         if len(parts) == 1:
             parts = parts[0].split(None, 1)
         if len(parts) != 2:
-            string = (
+            string = T(
                 "\n Uso (senza <>): create <nome> <password>"
-                "\nSe <nome> o <password> contengono spazi, racchiudili tra virgolette doppie."
+                "\nSe <nome> o <password> contengono spazi, racchiudili tra virgolette doppie.",
+                "\n Usage (without <>): create <name> <password>"
+                "\nIf <name> or <password> contains spaces, put them in double quotes.",
             )
             session.msg(string)
             return
@@ -147,34 +178,51 @@ class CmdUnconnectedCreate(MuxCommand):
         non_normalized_username = username
         username = Account.normalize_username(username)
         if non_normalized_username != username:
-            session.msg(
+            session.msg(T(
                 "Nota: il tuo nome utente e' stato normalizzato per togliere gli spazi e "
-                "rimuovere caratteri che potrebbero risultare visivamente ambigui."
-            )
+                "rimuovere caratteri che potrebbero risultare visivamente ambigui.",
+                "Note: your username was normalized to strip spaces and remove characters "
+                "that could be visually confusing.",
+            ))
 
-        answer = yield (
-            f"Vuoi creare un account '{username}' con password '{password}'."
-            "\nE' quello che intendevi? [S]/N?"
-        )
+        answer = yield T(
+            "Vuoi creare un account '{nome}' con password '{password}'."
+            "\nE' quello che intendevi? [S]/N?",
+            "You want to create an account '{nome}' with password '{password}'."
+            "\nIs this what you intended? [Y]/N?",
+        ).format(nome=username, password=password)
         if answer.lower() in ("n", "no"):
-            session.msg(
-                "Annullato. Se il tuo nome utente contiene spazi, racchiudilo tra virgolette."
-            )
+            session.msg(T(
+                "Annullato. Se il tuo nome utente contiene spazi, racchiudilo tra virgolette.",
+                "Aborted. If your username contains spaces, put it in quotes.",
+            ))
             return
 
         account, errors = Account.create(
             username=username, password=password, ip=address, session=session
         )
         if account:
+            # Audit del 15 dicembre 2026 (LIN-8): la lingua scelta alla
+            # schermata d'ingresso (LANGUAGE ENGLISH) diventa subito quella
+            # del nuovo account. Prima si perdeva: chi si ricollegava piu'
+            # tardi, da una connessione nuova, trovava il gioco in italiano.
+            scelta = getattr(session.ndb, "lingua", None)
+            if scelta:
+                from world.lingua import imposta_lingua_account
+
+                imposta_lingua_account(account, scelta)
             from world.notifiche import notifica_nuovo_account
             notifica_nuovo_account(username, address)
-            string = "E' stato creato un nuovo account '%s'. Benvenuto!"
+            string = T("E' stato creato un nuovo account '%s'. Benvenuto!",
+                       "A new account '%s' was created. Welcome!")
             if " " in username:
-                string += (
-                    "\n\nOra puoi accedere con il comando 'connect \"%s\" <la tua password>'."
+                string += T(
+                    "\n\nOra puoi accedere con il comando 'connect \"%s\" <la tua password>'.",
+                    "\n\nYou can now log in with the command 'connect \"%s\" <your password>'.",
                 )
             else:
-                string += "\n\nOra puoi accedere con il comando 'connect %s <la tua password>'."
+                string += T("\n\nOra puoi accedere con il comando 'connect %s <la tua password>'.",
+                            "\n\nYou can now log in with the command 'connect %s <your password>'.")
             session.msg(string % (username, username))
         else:
             session.msg("|R%s|n" % "\n".join(errors))
@@ -192,6 +240,17 @@ class CmdUnconnectedQuit(MuxCommand):
     ha gia' effettuato il login e' un po' piu' complessa.
     """
 
+    help_en = """
+    quit when in unlogged-in state
+
+    Usage:
+      quit
+
+    We maintain a different version of the quit command here for
+    unconnected accounts for the sake of simplicity. The logged-in
+    version is a bit more complicated.
+    """
+
     key = "quit"
     aliases = ["q", "qu"]
     locks = "cmd:all()"
@@ -199,7 +258,10 @@ class CmdUnconnectedQuit(MuxCommand):
     def func(self):
         """Chiude semplicemente la connessione."""
         session = self.caller
-        session.sessionhandler.disconnect(session, "Arrivederci! Disconnessione in corso.")
+        # Il motivo va al portale, non passa da data_out: si sceglie qui la
+        # lingua, come str normale.
+        session.sessionhandler.disconnect(
+            session, T("Arrivederci! Disconnessione in corso.", "Good bye! Disconnecting.").per(lingua_di(session)))
 
 
 class CmdUnconnectedLook(MuxCommand):
@@ -216,6 +278,18 @@ class CmdUnconnectedLook(MuxCommand):
     compito e' mostrare la schermata di connessione.
     """
 
+    help_en = """
+    look when in unlogged-in state
+
+    Usage:
+      look
+
+    This is an unconnected version of the look command for simplicity.
+
+    This is called by the server and kicks everything in gear. All it
+    does is display the connect screen.
+    """
+
     key = CMD_LOGINSTART
     aliases = ["look", "l"]
     locks = "cmd:all()"
@@ -224,12 +298,17 @@ class CmdUnconnectedLook(MuxCommand):
         """Mostra la schermata di connessione."""
 
         callables = utils.callables_from_module(CONNECTION_SCREEN_MODULE)
-        if "connection_screen" in callables:
+        if "schermata_connessione" in callables:
+            # Le due lingue: bilingue finche' la sessione non ha scelto.
+            connection_screen = callables["schermata_connessione"](
+                getattr(self.caller.ndb, "lingua", None))
+        elif "connection_screen" in callables:
             connection_screen = callables["connection_screen"]()
         else:
             connection_screen = utils.random_string_from_module(CONNECTION_SCREEN_MODULE)
             if not connection_screen:
-                connection_screen = "Nessuna schermata di connessione trovata. Contatta un admin."
+                connection_screen = T("Nessuna schermata di connessione trovata. Contatta un admin.",
+                                      "No connection screen found. Please contact an admin.")
         self.msg(connection_screen)
 
 
@@ -244,6 +323,16 @@ class CmdUnconnectedHelp(MuxCommand):
     semplicita'. Mostra un riquadro informativo.
     """
 
+    help_en = """
+    get help when in unconnected-in state
+
+    Usage:
+      help
+
+    This is an unconnected version of the help command, for simplicity.
+    It shows a pane of info.
+    """
+
     key = "help"
     aliases = ["h", "?"]
     locks = "cmd:all()"
@@ -251,7 +340,7 @@ class CmdUnconnectedHelp(MuxCommand):
     def func(self):
         """Mostra l'aiuto."""
 
-        string = """
+        string = T("""
 Non hai ancora effettuato il login al gioco. Comandi disponibili a questo punto:
 
   |wcreate|n - crea un nuovo account
@@ -268,10 +357,27 @@ Poi puoi connetterti al gioco: |wconnect Anna c67jHL8p|n
 
 Puoi usare il comando |wlook|n se vuoi rivedere la schermata di connessione.
 
-"""
+""", """
+You are not yet logged into the game. Commands available at this point:
+
+  |wcreate|n - create a new account
+  |wconnect|n - connect with an existing account
+  |wlook|n - show the connection screen again
+  |whelp|n - show this help
+  |wencoding|n - change the text encoding to match your client
+  |wscreenreader|n - make the server more suitable for use with screen readers
+  |wquit|n - abort the connection
+
+First create an account, e.g. with |wcreate Anna c67jHL8p|n
+(If your name contains spaces, use double quotes: |wcreate "Anna the Barbarian" c67jHL8p|n)
+Then you can connect to the game: |wconnect Anna c67jHL8p|n
+
+You can use the |wlook|n command if you want to see the connection screen again.
+
+""")
 
         if settings.STAFF_CONTACT_EMAIL:
-            string += "Per assistenza, contatta: %s" % settings.STAFF_CONTACT_EMAIL
+            string += T("Per assistenza, contatta: %s", "For support, please contact: %s") % settings.STAFF_CONTACT_EMAIL
         self.msg(string)
 
 
@@ -297,6 +403,28 @@ class CmdUnconnectedEncoding(MuxCommand):
     Se non indichi una codifica, verra' mostrata quella attuale.
     """
 
+    help_en = """
+    set which text encoding to use in unconnected-in state
+
+    Usage:
+      encoding/switches [<encoding>]
+
+    Switches:
+      clear - clear your custom encoding
+
+    This sets the text encoding for communicating with Evennia. This is
+    mostly an issue only if you want to use non-ASCII characters (i.e.
+    letters/symbols not found in English). If you see that your
+    characters look strange (or you get encoding errors), you should use
+    this command to set the server encoding to be the same used in your
+    client program.
+
+    Common encodings are utf-8 (default), latin-1, ISO-8859-1 etc.
+
+    If you don't submit an encoding, the current encoding will be
+    displayed instead.
+    """
+
     key = "encoding"
     aliases = "encode"
     locks = "cmd:all()"
@@ -311,11 +439,13 @@ class CmdUnconnectedEncoding(MuxCommand):
         if "clear" in self.switches:
             old_encoding = self.session.protocol_flags.get("ENCODING", None)
             if old_encoding:
-                string = "La tua codifica del testo personalizzata ('%s') e' stata cancellata." % (
+                string = T("La tua codifica del testo personalizzata ('%s') e' stata cancellata.",
+                           "Your custom text encoding ('%s') was cleared.") % (
                     old_encoding
                 )
             else:
-                string = "Non era impostata nessuna codifica personalizzata."
+                string = T("Non era impostata nessuna codifica personalizzata.",
+                           "No custom encoding was set.")
             self.session.protocol_flags["ENCODING"] = "utf-8"
             sync = True
         elif not self.args:
@@ -323,30 +453,35 @@ class CmdUnconnectedEncoding(MuxCommand):
             string = ""
             if pencoding:
                 string += (
-                    "Codifica predefinita: |g%s|n (cambiala con |wencoding <codifica>|n)"
+                    T("Codifica predefinita: |g%s|n (cambiala con |wencoding <codifica>|n)",
+                      "Default encoding: |g%s|n (change with |wencoding <encoding>|n)")
                     % pencoding
                 )
             encodings = settings.ENCODINGS
             if encodings:
                 string += (
-                    "\nCodifiche alternative del server (provate in quest'ordine):\n   |g%s|n"
+                    T("\nCodifiche alternative del server (provate in quest'ordine):\n   |g%s|n",
+                      "\nServer's alternative encodings (tested in this order):\n   |g%s|n")
                     % ", ".join(encodings)
                 )
             if not string:
-                string = "Nessuna codifica trovata."
+                string = T("Nessuna codifica trovata.", "No encodings found.")
         else:
             old_encoding = self.session.protocol_flags.get("ENCODING", None)
             encoding = self.args
             try:
                 codecs_lookup(encoding)
             except LookupError:
-                string = (
+                string = T(
                     "|rLa codifica '|w%s|r' non e' valida. Mantengo la codifica precedente"
-                    " '|w%s|r'.|n" % (encoding, old_encoding)
-                )
+                    " '|w%s|r'.|n",
+                    "|rThe encoding '|w%s|r' is invalid. Keeping the previous encoding"
+                    " '|w%s|r'.|n",
+                ) % (encoding, old_encoding)
             else:
                 self.session.protocol_flags["ENCODING"] = encoding
-                string = "La tua codifica del testo personalizzata e' cambiata da '|w%s|n' a '|w%s|n'." % (
+                string = T("La tua codifica del testo personalizzata e' cambiata da '|w%s|n' a '|w%s|n'.",
+                           "Your custom text encoding was changed from '|w%s|n' to '|w%s|n'.") % (
                     old_encoding,
                     encoding,
                 )
@@ -367,17 +502,30 @@ class CmdUnconnectedScreenreader(MuxCommand):
     login (una volta autenticato, usa option screenreader on).
     """
 
+    help_en = """
+    activate screenreader mode
+
+    Usage:
+        screenreader
+
+    Used to flip screenreader mode on and off before logging in (when
+    logged in, use option screenreader on).
+    """
+
     key = "screenreader"
 
     def func(self):
         """Inverte l'impostazione screenreader."""
         new_setting = not self.session.protocol_flags.get("SCREENREADER", False)
         self.session.protocol_flags["SCREENREADER"] = new_setting
-        string = "Modalita' screenreader %s." % ("attivata" if new_setting else "disattivata")
+        string = T("Modalita' screenreader %s.", "Screenreader mode %s.") % (
+            T("attivata", "turned on") if new_setting else T("disattivata", "turned off"))
         self.msg(string)
         self.session.sessionhandler.session_portal_sync(self.session)
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): lo scopo del
+# canale CHAT e' confermato dalla fonte originale (helps/ooc.txt).
 class CmdUnconnectedChat(MuxCommand):
     """
     parla con chiunque sia connesso, anche prima di autenticarti
@@ -385,10 +533,22 @@ class CmdUnconnectedChat(MuxCommand):
     Uso:
       chat <messaggio>
 
-    Confermato dalla fonte (helps/ooc.txt): il canale CHAT serve a
+    Il canale CHAT serve a
     rispondere alle domande di chi sta ancora decidendo se giocare, prima
     ancora di aver creato un account. Raggiunge chiunque sia connesso in
     quel momento, autenticato o no.
+    """
+
+    help_en = """
+    talk with anyone connected, even before logging in
+
+    Usage:
+      chat <message>
+
+    The CHAT channel is there to answer the questions of those who are
+    still deciding whether to play, before they have even created an
+    account. It reaches anyone connected at that moment, logged in or
+    not.
     """
 
     key = "chat"
@@ -396,19 +556,39 @@ class CmdUnconnectedChat(MuxCommand):
 
     def func(self):
         if not self.args.strip():
-            self.msg("Uso: chat <messaggio>")
+            self.msg(T("Uso: chat <messaggio>", "Usage: chat <message>"))
             return
         from world.chat_pre_login import invia_chat
-        invia_chat(self.session, self.args.strip())
+        errore = invia_chat(self.session, self.args.strip())
+        if errore:
+            self.msg(errore)
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): testo e codice
+# vengono da Evennia. La specifica MUDINFO sembra sparita dalla rete, ma e'
+# ancora usata da alcuni crawler; questa implementazione e' stata creata
+# guardando quelle di MUX2, TinyMUSH, Rhost e PennMUSH.
 class CmdUnconnectedInfo(MuxCommand):
     """
-    Fornisce l'output MUDINFO, cosi' i giochi Evennia possono essere
-    aggiunti a Mudconnector e Mudstats. Purtroppo la specifica MUDINFO
-    sembra essere sparita dalla rete, ma e' ancora usata da alcuni
-    crawler. Questa implementazione e' stata creata guardando quella di
-    MUX2, TinyMUSH, Rhost e PennMUSH.
+    mostra le informazioni MUDINFO del server
+
+    Uso:
+      info
+
+    Fornisce l'output MUDINFO (nome, attivo da, connessi, versione),
+    cosi' il gioco puo' essere aggiunto a elenchi di MUD come
+    Mudconnector e Mudstats.
+    """
+
+    help_en = """
+    show the server's MUDINFO information
+
+    Usage:
+      info
+
+    Provides MUDINFO output (name, uptime, connected, version), so that
+    the game can be added to MUD listings such as Mudconnector and
+    Mudstats.
     """
 
     key = "info"
@@ -416,7 +596,7 @@ class CmdUnconnectedInfo(MuxCommand):
 
     def func(self):
         self.msg(
-            "## BEGIN INFO 1.1\nName: %s\nUptime: %s\nConnected: %d\nVersion: Evennia %s\n## END"
+            "## BEGIN INFO 1.1\nName: %s\nUptime: %s\nConnected: %d\nVersion: Evennia %s\n## END"  # non tradurre: formato MUDINFO
             " INFO"
             % (
                 settings.SERVERNAME,

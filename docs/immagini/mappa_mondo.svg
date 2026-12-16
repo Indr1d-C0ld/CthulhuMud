@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" role="img" aria-label="Mappa delle aree di CthulhuMud ITA Redux: il mondo della veglia e le Dreamlands">
+  <defs>
+    <style>
+      .t  { font-family: "DejaVu Sans", "Segoe UI", Helvetica, Arial, sans-serif; }
+      .h  { font-size: 15px; font-weight: 700; fill: #e8ecf4; }
+      .s  { font-size: 12px; fill: #a9b4c8; }
+      .p  { font-size: 13px; font-weight: 700; letter-spacing: .12em; fill: #7f8db0; }
+      .n  { font-size: 11px; fill: #c9d2e3; }
+      .e  { stroke: #5b6b8f; stroke-width: 2; fill: none; }
+      .eg { stroke: #6f86c4; stroke-width: 3.5; fill: none; }
+    </style>
+    <linearGradient id="veglia" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2232"/><stop offset="1" stop-color="#141925"/>
+    </linearGradient>
+    <linearGradient id="sogno" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#231a33"/><stop offset="1" stop-color="#171223"/>
+    </linearGradient>
+    <marker id="freccia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b48ef0"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="560" rx="14" fill="#0e1118"/>
+
+  <!-- pannelli -->
+  <rect x="18" y="18" width="590" height="524" rx="12" fill="url(#veglia)" stroke="#2c3650"/>
+  <text class="t p" x="38" y="46">IL MONDO DELLA VEGLIA · 198 STANZE</text>
+  <!-- cifre del mondo ricostruito da zero, contate con world.dreamlands.in_dreamlands
+       e con i tag di zona (audit del 15 dicembre 2026, DOC-10); Limbo escluso -->
+  <rect x="650" y="18" width="312" height="428" rx="12" fill="url(#sogno)" stroke="#3d2d5a"/>
+  <text class="t p" x="670" y="46" style="fill:#a493c9">DREAMLANDS · 41 STANZE</text>
+  <rect x="650" y="458" width="312" height="84" rx="12" fill="url(#veglia)" stroke="#2c3650"/>
+
+  <!-- collegamenti, mondo della veglia -->
+  <path class="eg" d="M313,118 L313,200"/>
+  <path class="e"  d="M200,290 L130,380"/>
+  <path class="e"  d="M313,330 L313,392"/>
+  <path class="e"  d="M426,290 L496,380"/>
+  <path class="e"  d="M385,430 L432,430"/>
+  <path class="e"  d="M428,92 C530,92 560,220 520,380"/>
+
+  <!-- collegamenti, Dreamlands -->
+  <path class="e" d="M806,248 L806,186"/>
+  <path class="e" d="M760,286 L726,380"/>
+  <path class="e" d="M852,286 L886,380"/>
+  <path class="e" d="M806,306 L806,470"/>
+  <path class="e" d="M730,140 C690,180 690,330 706,380"/>
+  <path class="e" d="M882,140 C922,180 922,330 906,380"/>
+
+  <!-- il sogno -->
+  <path d="M612,262 C628,262 636,262 646,262" stroke="#b48ef0" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#freccia)"/>
+  <text class="t n" x="629" y="252" text-anchor="middle" style="fill:#c7aef5">DREAM</text>
+
+  <!-- nodi, veglia -->
+  <g class="t">
+    <rect x="198" y="64" width="230" height="54" rx="9" fill="#26324b" stroke="#6f86c4"/>
+    <text class="h" x="313" y="88" text-anchor="middle">Luoghi di partenza</text>
+    <text class="s" x="313" y="106" text-anchor="middle">10 stanze · recall, respawn, obitorio</text>
+
+    <rect x="168" y="200" width="290" height="130" rx="12" fill="#1f2c45" stroke="#6f86c4" stroke-width="1.5"/>
+    <text class="h" x="313" y="232" text-anchor="middle" style="font-size:20px">Arkham</text>
+    <text class="s" x="313" y="256" text-anchor="middle">36 vie · 72 edifici</text>
+    <text class="n" x="313" y="282" text-anchor="middle">Miskatonic University · Commissariato</text>
+    <text class="n" x="313" y="300" text-anchor="middle">Sinagoga · Societa' Storica · negozi e banche</text>
+
+    <rect x="40" y="380" width="180" height="62" rx="9" fill="#1c2638" stroke="#4d5f86"/>
+    <text class="h" x="130" y="406" text-anchor="middle">Relitto dello U-29</text>
+    <text class="s" x="130" y="426" text-anchor="middle">24 stanze, mare compreso</text>
+
+    <rect x="241" y="392" width="144" height="76" rx="9" fill="#1c2638" stroke="#4d5f86"/>
+    <text class="h" x="313" y="420" text-anchor="middle">Il Cairo</text>
+    <text class="s" x="313" y="440" text-anchor="middle">20 stanze</text>
+    <text class="n" x="313" y="457" text-anchor="middle">il Bazaar, la Sfinge</text>
+
+    <rect x="432" y="380" width="160" height="112" rx="9" fill="#1c2638" stroke="#4d5f86"/>
+    <text class="h" x="512" y="406" text-anchor="middle">Aree non umane</text>
+    <text class="s" x="512" y="426" text-anchor="middle">26 stanze</text>
+    <text class="n" x="512" y="448" text-anchor="middle">Y'ha-nthlei</text>
+    <text class="n" x="512" y="464" text-anchor="middle">la Nave Madre Mi-Go</text>
+    <text class="n" x="512" y="480" text-anchor="middle">Yuggoth</text>
+  </g>
+
+  <!-- nodi, Dreamlands -->
+  <g class="t">
+    <rect x="716" y="86" width="180" height="100" rx="9" fill="#2b2140" stroke="#8a6cc4"/>
+    <text class="h" x="806" y="110" text-anchor="middle">Luoghi di partenza</text>
+    <text class="s" x="806" y="128" text-anchor="middle">9 stanze</text>
+    <text class="n" x="806" y="150" text-anchor="middle">Riformatorio di Dylath-Leen</text>
+    <text class="n" x="806" y="166" text-anchor="middle">Gilda dei Cacciatori di Taglie</text>
+
+    <rect x="726" y="248" width="160" height="58" rx="9" fill="#33264d" stroke="#8a6cc4" stroke-width="1.5"/>
+    <text class="h" x="806" y="272" text-anchor="middle">Sentieri</text>
+    <text class="s" x="806" y="291" text-anchor="middle">6 stanze di raccordo</text>
+
+    <rect x="666" y="380" width="120" height="58" rx="9" fill="#2b2140" stroke="#6b5596"/>
+    <text class="h" x="726" y="405" text-anchor="middle">Ulthar</text>
+    <text class="s" x="726" y="424" text-anchor="middle">7 stanze</text>
+
+    <rect x="826" y="380" width="120" height="58" rx="9" fill="#2b2140" stroke="#6b5596"/>
+    <text class="h" x="886" y="398" text-anchor="middle">Villaggio</text>
+    <text class="h" x="886" y="414" text-anchor="middle">degli Zoog</text>
+    <text class="s" x="886" y="431" text-anchor="middle">19 stanze</text>
+
+    <rect x="700" y="470" width="212" height="62" rx="9" fill="#1c2638" stroke="#4d5f86"/>
+    <text class="h" x="806" y="494" text-anchor="middle">La Grande Biblioteca</text>
+    <text class="s" x="806" y="514" text-anchor="middle">10 stanze · gli Yithiani</text>
+  </g>
+
+  <text class="t n" x="38" y="528" style="fill:#6f7a92">Le linee sono uscite fra aree. Nelle Dreamlands si entra sognando (DREAM) o dalla Biblioteca.</text>
+</svg>

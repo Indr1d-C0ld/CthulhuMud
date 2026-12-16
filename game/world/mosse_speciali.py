@@ -27,6 +27,7 @@ until they stand back up"), agganciato in typeclasses/living.py
 import random
 
 from world.effetti import applica_stato
+from world.lingua import N, T
 
 
 DURATA_A_TERRA = 8         # secondi - "until they stand back up", nessuna cifra esatta data
@@ -45,9 +46,12 @@ def tenta_kick(attaccante, difensore):
     _avvia_se_non_in_corso(attaccante, difensore)
     chance = max(5, min(95, 30 + attaccante.skill_rating("kick") // 2))
     if random.uniform(0, 100) > chance:
-        applica_stato(attaccante, "sbilanciato", DURATA_SBILANCIATO, "Ritrovi l'equilibrio.")
+        applica_stato(attaccante, "sbilanciato", DURATA_SBILANCIATO,
+                      T("Ritrovi l'equilibrio.", "You regain your balance."))
         attaccante.location.msg_contents(
-            f"{attaccante.key} tenta un calcio a {difensore.key} ma perde l'equilibrio!"
+            T("{attaccante} tenta un calcio a {difensore} ma perde l'equilibrio!",
+              "{attaccante} tries to kick {difensore} but loses their balance!"),
+            mapping={"attaccante": attaccante, "difensore": difensore},
         )
         return False
 
@@ -57,7 +61,9 @@ def tenta_kick(attaccante, difensore):
     riduzione = (classe_armatura_totale(difensore) + (difensore.db.bonus_ca_temp or 0)) // 4
     danno = max(1, danno_grezzo - riduzione)
     attaccante.location.msg_contents(
-        f"{attaccante.key} sferra un calcio a {difensore.key} per {danno} danni!"
+        T("{attaccante} sferra un calcio a {difensore} per {danno} danni!",
+          "{attaccante} kicks {difensore} for {danno} damage!"),
+        mapping={"attaccante": attaccante, "difensore": difensore, "danno": danno},
     )
     morto = difensore.subisci_danno(danno)
     if morto:
@@ -78,12 +84,18 @@ def tenta_bash(attaccante, difensore):
     rapporto_stazza = stazza_attaccante / max(1, stazza_difensore)
     chance = max(5, min(95, 25 + attaccante.skill_rating("bash") // 2 + (rapporto_stazza - 1) * 20))
     if random.uniform(0, 100) > chance:
-        attaccante.location.msg_contents(f"{attaccante.key} tenta una spallata a {difensore.key} ma fallisce!")
+        attaccante.location.msg_contents(
+            T("{attaccante} tenta una spallata a {difensore} ma fallisce!",
+              "{attaccante} tries to bash {difensore} but fails!"),
+            mapping={"attaccante": attaccante, "difensore": difensore})
         return False
 
-    applica_stato(difensore, "a_terra", DURATA_A_TERRA, f"{difensore.key} si rialza in piedi.")
+    applica_stato(difensore, "a_terra", DURATA_A_TERRA,
+                  T("{nome} si rialza in piedi.", "{nome} gets back on their feet.").format(nome=N(difensore)))
     attaccante.location.msg_contents(
-        f"{attaccante.key} manda {difensore.key} in ginocchio con una spallata!"
+        T("{attaccante} manda {difensore} in ginocchio con una spallata!",
+          "{attaccante} bashes {difensore} to their knees!"),
+        mapping={"attaccante": attaccante, "difensore": difensore},
     )
     return True
 
@@ -97,12 +109,18 @@ def tenta_trip(attaccante, difensore):
     dex_difensore = difensore.valore_attributo("dex") if hasattr(difensore, "valore_attributo") else 10
     chance = max(5, min(95, 30 + attaccante.skill_rating("trip") // 2 + (dex_attaccante - dex_difensore) // 2))
     if random.uniform(0, 100) > chance:
-        attaccante.location.msg_contents(f"{attaccante.key} tenta uno sgambetto a {difensore.key} ma fallisce!")
+        attaccante.location.msg_contents(
+            T("{attaccante} tenta uno sgambetto a {difensore} ma fallisce!",
+              "{attaccante} tries to trip {difensore} but fails!"),
+            mapping={"attaccante": attaccante, "difensore": difensore})
         return False
 
-    applica_stato(difensore, "a_terra", DURATA_A_TERRA, f"{difensore.key} si rialza in piedi.")
+    applica_stato(difensore, "a_terra", DURATA_A_TERRA,
+                  T("{nome} si rialza in piedi.", "{nome} gets back on their feet.").format(nome=N(difensore)))
     attaccante.location.msg_contents(
-        f"{attaccante.key} fa cadere {difensore.key} a terra con uno sgambetto!"
+        T("{attaccante} fa cadere {difensore} a terra con uno sgambetto!",
+          "{attaccante} trips {difensore}, sending them to the ground!"),
+        mapping={"attaccante": attaccante, "difensore": difensore},
     )
     return True
 
@@ -118,10 +136,15 @@ def tenta_disarm(attaccante, difensore):
     _avvia_se_non_in_corso(attaccante, difensore)
     arma_difensore = arma_equipaggiata(difensore)
     if not arma_difensore:
-        attaccante.location.msg_contents(f"{difensore.key} non impugna nulla da disarmare.")
+        attaccante.location.msg_contents(
+            T("{difensore} non impugna nulla da disarmare.", "{difensore} is not wielding anything to disarm."),
+            mapping={"difensore": difensore})
         return False
     if arma_difensore.db.non_disarmabile:
-        attaccante.location.msg_contents(f"Non riesci a strappare {arma_difensore.key} dalle mani di {difensore.key}.")
+        attaccante.location.msg_contents(
+            T("Non riesci a strappare {arma} dalle mani di {difensore}.",
+              "You cannot wrench {arma} from the hands of {difensore}."),
+            mapping={"arma": arma_difensore, "difensore": difensore})
         return False
 
     skill_propria = attaccante.skill_rating(skill_arma(attaccante) or "hand_to_hand")
@@ -134,17 +157,25 @@ def tenta_disarm(attaccante, difensore):
         + (str_attaccante - str_difensore) // 2
     ))
     if random.uniform(0, 100) > chance:
-        attaccante.location.msg_contents(f"{attaccante.key} tenta di disarmare {difensore.key} ma non ci riesce!")
+        attaccante.location.msg_contents(
+            T("{attaccante} tenta di disarmare {difensore} ma non ci riesce!",
+              "{attaccante} tries to disarm {difensore} but fails!"),
+            mapping={"attaccante": attaccante, "difensore": difensore})
         return False
 
-    slot = next((s for s, o in (difensore.db.equip or {}).items() if o is arma_difensore), None)
-    if slot:
-        equip = difensore.db.equip
-        equip.pop(slot, None)
-        difensore.db.equip = equip
+    # Analisi del 13 dicembre 2026: qui si svuotava lo slot A MANO prima
+    # dello spostamento, e cosi' togli_se_indossato() - che lo fa da se'
+    # quando l'oggetto lascia il personaggio, e azzera anche il flag
+    # "indossato" - non trovava piu' lo slot e lasciava l'arma segnata
+    # come indossata. Chi la raccoglieva non la vedeva nell'inventario e
+    # non poteva metterla nell'armadietto. Ora si usa la funzione comune.
+    from world.equipment import togli_se_indossato
+    togli_se_indossato(difensore, arma_difensore)
     arma_difensore.move_to(difensore.location, quiet=True)
     attaccante.location.msg_contents(
-        f"{attaccante.key} disarma {difensore.key}: {arma_difensore.key} cade a terra!"
+        T("{attaccante} disarma {difensore}: {arma} cade a terra!",
+          "{attaccante} disarms {difensore}: {arma} falls to the ground!"),
+        mapping={"attaccante": attaccante, "difensore": difensore, "arma": arma_difensore},
     )
     return True
 
@@ -159,12 +190,18 @@ def tenta_dirt_kicking(attaccante, difensore):
     dex_difensore = difensore.valore_attributo("dex") if hasattr(difensore, "valore_attributo") else 10
     chance = max(5, min(95, 30 + attaccante.skill_rating("dirt_kicking") // 2 + (dex_attaccante - dex_difensore) // 2))
     if random.uniform(0, 100) > chance:
-        attaccante.location.msg_contents(f"{attaccante.key} tira della terra verso {difensore.key} ma lo/la manca!")
+        attaccante.location.msg_contents(
+            T("{attaccante} tira della terra verso {difensore} ma lo/la manca!",
+              "{attaccante} kicks dirt at {difensore} but misses!"),
+            mapping={"attaccante": attaccante, "difensore": difensore})
         return False
 
-    applica_stato(difensore, "cieco", DURATA_CIECO_DIRT, "Riesci finalmente a ripulirti gli occhi.")
+    applica_stato(difensore, "cieco", DURATA_CIECO_DIRT,
+                  T("Riesci finalmente a ripulirti gli occhi.", "You finally manage to clear your eyes."))
     attaccante.location.msg_contents(
-        f"{attaccante.key} tira una manciata di terra negli occhi di {difensore.key}!"
+        T("{attaccante} tira una manciata di terra negli occhi di {difensore}!",
+          "{attaccante} kicks a handful of dirt into the eyes of {difensore}!"),
+        mapping={"attaccante": attaccante, "difensore": difensore},
     )
     return True
 
@@ -180,7 +217,10 @@ def tenta_backstab(attaccante, difensore):
 
     _avvia_se_non_in_corso(attaccante, difensore)
     if random.uniform(0, 100) > attaccante.calcola_hit_chance(difensore):
-        attaccante.location.msg_contents(f"{attaccante.key} tenta di pugnalare alle spalle {difensore.key} ma fallisce!")
+        attaccante.location.msg_contents(
+            T("{attaccante} tenta di pugnalare alle spalle {difensore} ma fallisce!",
+              "{attaccante} tries to backstab {difensore} but fails!"),
+            mapping={"attaccante": attaccante, "difensore": difensore})
         return False
 
     moltiplicatore = 1 + attaccante.skill_rating("backstab") / 50 + attaccante.livello_per_equip() / 20
@@ -188,7 +228,9 @@ def tenta_backstab(attaccante, difensore):
     riduzione = (classe_armatura_totale(difensore) + (difensore.db.bonus_ca_temp or 0)) // 4
     danno = max(1, danno_grezzo - riduzione)
     attaccante.location.msg_contents(
-        f"{attaccante.key} pugnala alle spalle {difensore.key} per {danno} danni!"
+        T("{attaccante} pugnala alle spalle {difensore} per {danno} danni!",
+          "{attaccante} backstabs {difensore} for {danno} damage!"),
+        mapping={"attaccante": attaccante, "difensore": difensore, "danno": danno},
     )
     morto = difensore.subisci_danno(danno)
     if morto:

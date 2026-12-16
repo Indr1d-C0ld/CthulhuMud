@@ -52,7 +52,16 @@ tutti confermati dalla fonte (helps/sanity.txt, psychology.txt):
 
 import random
 
-from world.colori import orrore
+from world.colori import ORRORE_MAGIA, RESET
+from world.lingua import N, T
+
+# Non world.colori.orrore(): la sua f-string ridurrebbe un testo bilingue
+# alla lingua attiva (chi ha dato il comando), anche nei messaggi alla
+# stanza e in quelli che arrivano fuori dai comandi.
+
+
+def _orrore(testo):
+    return ORRORE_MAGIA + testo + RESET
 
 SOGLIA_ERRATICO = 30      # sotto questa sanity, rischio di azioni erratiche
 SOGLIA_GRAVE = 10         # sotto questa, il rischio raddoppia
@@ -84,9 +93,11 @@ def perdi_sanita(personaggio, quantita, fonte=None, tipo=None):
     personaggio.db.resistenze_paura = resistenze
 
     if fonte:
-        personaggio.msg(orrore(f"La vista di {fonte} ti scuote nel profondo."))
+        personaggio.msg(_orrore(T("La vista di {fonte} ti scuote nel profondo.",
+                                   "The sight of {fonte} shakes you to the core.").format(fonte=fonte)))
     if (personaggio.db.sanity or 0) <= SOGLIA_GRAVE:
-        personaggio.msg(orrore("La tua mente vacilla sull'orlo del baratro."))
+        personaggio.msg(_orrore(T("La tua mente vacilla sull'orlo del baratro.",
+                                   "Your mind teeters on the brink of the abyss.")))
 
 
 def sanita_da_train_attributo(personaggio, attr):
@@ -130,17 +141,26 @@ def azione_erratica_possibile(personaggio):
 def applica_azione_erratica(personaggio, azione):
     """Esegue l'azione erratica scelta da azione_erratica_possibile."""
     if azione == "borbotta":
-        personaggio.location.msg_contents(orrore(f"{personaggio.key} borbotta qualcosa di incomprensibile."))
+        personaggio.location.msg_contents(
+            _orrore(T("{nome} borbotta qualcosa di incomprensibile.", "{nome} mutters something unintelligible.")),
+            mapping={"nome": personaggio})
     elif azione == "ride":
-        personaggio.location.msg_contents(orrore(f"{personaggio.key} scoppia in una risata isterica."))
+        personaggio.location.msg_contents(
+            _orrore(T("{nome} scoppia in una risata isterica.", "{nome} bursts into hysterical laughter.")),
+            mapping={"nome": personaggio})
     elif azione == "piange":
-        personaggio.location.msg_contents(orrore(f"{personaggio.key} scoppia improvvisamente in lacrime."))
+        personaggio.location.msg_contents(
+            _orrore(T("{nome} scoppia improvvisamente in lacrime.", "{nome} suddenly bursts into tears.")),
+            mapping={"nome": personaggio})
     elif azione == "vaga":
         stanza = personaggio.location
-        uscite = stanza.exits if stanza else []
+        # Analisi del 13 dicembre 2026: anche la follia passava attraverso
+        # le porte chiuse. Si vaga solo per le uscite aperte.
+        uscite = [u for u in stanza.exits if not u.db.chiusa] if stanza else []
         if uscite:
             uscita = random.choice(uscite)
-            personaggio.msg(orrore(f"Vaghi senza meta e finisci per andare verso {uscita.key}."))
+            personaggio.msg(_orrore(T("Vaghi senza meta e finisci per andare verso {uscita}.",
+                                       "You wander aimlessly and end up heading {uscita}.").format(uscita=N(uscita))))
             personaggio.move_to(uscita.destination, quiet=True)
     elif azione == "attacca_a_caso":
         stanza = personaggio.location
@@ -151,16 +171,20 @@ def applica_azione_erratica(personaggio, azione):
         if candidati:
             bersaglio = random.choice(candidati)
             personaggio.location.msg_contents(
-                orrore(f"{personaggio.key}, sopraffatto/a dalla follia, attacca {bersaglio.key} senza motivo!")
+                _orrore(T("{nome}, sopraffatto/a dalla follia, attacca {bersaglio} senza motivo!",
+                          "{nome}, overcome by madness, attacks {bersaglio} for no reason!")),
+                mapping={"nome": personaggio, "bersaglio": bersaglio},
             )
             personaggio.avvia_combattimento(bersaglio)
     elif azione == "fugge":
         from world.combat import tenta_fuga
-        personaggio.msg(orrore("Un panico improvviso ti spinge a fuggire, anche se stai vincendo."))
+        personaggio.msg(_orrore(T("Un panico improvviso ti spinge a fuggire, anche se stai vincendo.",
+                                   "A sudden panic drives you to flee, even though you are winning.")))
         tenta_fuga(personaggio)
     elif azione == "non_fugge":
         personaggio.db.wimpy_soglia_ignorata_temp = True
-        personaggio.msg(orrore("Qualcosa dentro di te rifiuta di fuggire, qualunque cosa succeda."))
+        personaggio.msg(_orrore(T("Qualcosa dentro di te rifiuta di fuggire, qualunque cosa succeda.",
+                                   "Something within you refuses to flee, whatever happens.")))
 
 
 def terapia_disponibile(stanza):
@@ -171,29 +195,50 @@ def terapia_disponibile(stanza):
 
 
 TRATTAMENTI_THERAPY = {
-    "base": ("una seduta di base", 20, 15),
-    "intensiva": ("una seduta intensiva", 60, 40),
-    "completa": ("una seduta completa", 150, 100),
+    "base": (T("una seduta di base", "a basic session"), 20, 15),
+    "intensiva": (T("una seduta intensiva", "an intensive session"), 60, 40),
+    "completa": (T("una seduta completa", "a full session"), 150, 100),
 }
+
+# Il nome del trattamento che scrive chi gioca in inglese (THERAPY basic).
+TRATTAMENTI_INGLESE = {"base": "basic", "intensiva": "intensive", "completa": "full"}
+
+
+def trova_trattamento(testo):
+    """La chiave di un trattamento dal nome italiano o inglese."""
+    testo = (testo or "").strip().lower()
+    if testo in TRATTAMENTI_THERAPY:
+        return testo
+    for tid, nome_en in TRATTAMENTI_INGLESE.items():
+        if testo == nome_en:
+            return tid
+    return None
 
 
 def esegui_therapy(personaggio, terapeuta, trattamento_id):
     """THERAPY <trattamento>: a pagamento, non garantita."""
-    trattamento = TRATTAMENTI_THERAPY.get(trattamento_id)
+    trattamento = TRATTAMENTI_THERAPY.get(trova_trattamento(trattamento_id))
     if not trattamento:
-        return False, "Trattamento sconosciuto. Usa THERAPY per vedere la lista."
+        return False, T("Trattamento sconosciuto. Usa THERAPY per vedere la lista.",
+                        "Unknown treatment. Use THERAPY to see the list.")
     nome, costo, recupero_max = trattamento
     oro = personaggio.db.gold or 0
     if oro < costo:
-        return False, f"{nome.capitalize()} costa {costo} oro: non ne hai abbastanza."
+        return False, T("{nome} costa {costo} oro: non ne hai abbastanza.",
+                         "{nome} costs {costo} gold: you don't have enough.").format(
+            nome=nome.capitalize(), costo=costo)
 
     personaggio.db.gold = oro - costo
     if random.randint(1, 100) <= 20:
-        return False, f"{terapeuta.key} fa del proprio meglio, ma {nome} non sortisce alcun effetto."
+        return False, T("{terapeuta} fa del proprio meglio, ma {nome} non sortisce alcun effetto.",
+                         "{terapeuta} does their best, but {nome} has no effect.").format(
+            terapeuta=N(terapeuta), nome=nome)
 
     recupero = random.randint(recupero_max // 2, recupero_max)
     personaggio.db.sanity = min(personaggio.db.sanity_max or 100, (personaggio.db.sanity or 0) + recupero)
-    return True, f"{terapeuta.key} ti somministra {nome}: recuperi {recupero} sanity."
+    return True, T("{terapeuta} ti somministra {nome}: recuperi {recupero} sanity.",
+                   "{terapeuta} gives you {nome}: you recover {recupero} sanity.").format(
+        terapeuta=N(terapeuta), nome=nome, recupero=recupero)
 
 
 def esegui_psychology(guaritore, bersaglio):
@@ -206,18 +251,27 @@ def esegui_psychology(guaritore, bersaglio):
     PSYCHOLOGY (a differenza dello spell casting): qui non se ne inventa
     una non documentata."""
     if guaritore.skill_rating("self_discipline") <= 0 and guaritore.skill_rating("psychology") <= 0:
-        return False, "Non conosci la skill Psicologia."
+        return False, T("Non conosci la skill Psicologia.", "You don't know the Psychology skill.")
+    # Audit del 15 dicembre 2026 (CMB-21): su un PNG senza sanita' (un
+    # mostro) la seduta gliene assegnava una, sotto la soglia grave: da li'
+    # perdeva il 15% dei round in azioni erratiche. Valeva anche su uscite
+    # e oggetti. Solo chi ha davvero una sanita'.
+    if bersaglio is None or getattr(getattr(bersaglio, "db", None), "sanity", None) is None:
+        return False, T("{nome} non ha una mente che tu possa aiutare.",
+                        "{nome} has no mind you can help.").format(nome=N(bersaglio) if bersaglio else "?")
     if guaritore.db.sessione_psicologia_in_corso:
-        return False, "Stai gia' conducendo una seduta di psicologia."
+        return False, T("Stai gia' conducendo una seduta di psicologia.", "You are already conducting a psychology session.")
     if (guaritore.db.move or 0) < COSTO_PSYCHOLOGY_MOVIMENTO:
-        return False, "Non hai abbastanza movimento per una seduta di psicologia."
+        return False, T("Non hai abbastanza movimento per una seduta di psicologia.",
+                        "You don't have enough movement for a psychology session.")
 
     guaritore.db.move -= COSTO_PSYCHOLOGY_MOVIMENTO
     guaritore.db.sessione_psicologia_in_corso = {"bersaglio": bersaglio}
 
     from evennia.utils import delay
     delay(DURATA_PSYCHOLOGY_SECONDI, _completa_psychology, guaritore)
-    return True, f"Cominci una seduta di psicologia con {bersaglio.key}..."
+    return True, T("Cominci una seduta di psicologia con {nome}...",
+                   "You begin a psychology session with {nome}...").format(nome=N(bersaglio))
 
 
 def _completa_psychology(guaritore):
@@ -229,8 +283,9 @@ def _completa_psychology(guaritore):
         return
     guaritore.db.sessione_psicologia_in_corso = None
     bersaglio = dati["bersaglio"]
-    if not bersaglio.pk:
-        guaritore.msg("Il bersaglio della tua seduta di psicologia non e' piu' disponibile.")
+    if not bersaglio or not bersaglio.pk or bersaglio.db.sanity is None:
+        guaritore.msg(T("Il bersaglio della tua seduta di psicologia non e' piu' disponibile.",
+                        "The subject of your psychology session is no longer available."))
         return
 
     rating = max(guaritore.skill_rating("psychology"), guaritore.skill_rating("self_discipline"))
@@ -242,12 +297,15 @@ def _completa_psychology(guaritore):
     if random.randint(1, 100) > percentuale_successo:
         contraccolpo = random.randint(2, 8)
         guaritore.db.sanity = max(0, sanity_guaritore - contraccolpo)
-        guaritore.msg(
-            f"Il tentativo di aiutare {bersaglio.key} ti si ritorce contro: "
-            f"perdi {contraccolpo} sanity."
-        )
+        guaritore.msg(T(
+            "Il tentativo di aiutare {nome} ti si ritorce contro: "
+            "perdi {contraccolpo} sanity.",
+            "Your attempt to help {nome} backfires on you: "
+            "you lose {contraccolpo} sanity.",
+        ).format(nome=N(bersaglio), contraccolpo=contraccolpo))
         return
 
     recupero = random.randint(5, 15)
     bersaglio.db.sanity = min(bersaglio.db.sanity_max or 100, sanity_bersaglio + recupero)
-    guaritore.msg(f"Aiuti {bersaglio.key} a recuperare {recupero} sanity.")
+    guaritore.msg(T("Aiuti {nome} a recuperare {recupero} sanity.",
+                     "You help {nome} recover {recupero} sanity.").format(nome=N(bersaglio), recupero=recupero))

@@ -8,7 +8,7 @@ Type=oneshot
 RemainAfterExit=yes
 User=randolph
 Group=randolph
-WorkingDirectory=/data/claude/CthulhuMud/game
+WorkingDirectory=/home/randolph/Claude/balthasar-cthulhumud/game
 # INDISPENSABILE: `evennia start` lancia i processi tramite `twistd`, che
 # vive dentro il venv e NON si trova nel PATH minimo che systemd assegna
 # ai servizi (/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin). Senza
@@ -17,13 +17,39 @@ WorkingDirectory=/data/claude/CthulhuMud/game
 # e il gioco non riparte al boot. Difetto scoperto eseguendo il primo vero
 # riavvio a freddo durante l'audit: fino a quel momento si erano sempre
 # usati dei `reload` su processi gia' avviati a mano, che non passano da qui.
-Environment="PATH=/data/claude/CthulhuMud/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-Environment="VIRTUAL_ENV=/data/claude/CthulhuMud/venv"
-ExecStart=/data/claude/CthulhuMud/venv/bin/evennia start
-ExecStop=/data/claude/CthulhuMud/venv/bin/evennia stop
-ExecReload=/data/claude/CthulhuMud/venv/bin/evennia reload
+Environment="PATH=/home/randolph/Claude/balthasar-cthulhumud/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="VIRTUAL_ENV=/home/randolph/Claude/balthasar-cthulhumud/venv"
+ExecStart=/home/randolph/Claude/balthasar-cthulhumud/venv/bin/evennia start
+ExecStop=/home/randolph/Claude/balthasar-cthulhumud/venv/bin/evennia stop
+ExecReload=/home/randolph/Claude/balthasar-cthulhumud/venv/bin/evennia reload
 TimeoutStartSec=120
 TimeoutStopSec=60
+# Audit del 15 dicembre 2026 (SIS-3, AGG-1, SIS-7). Il limite predefinito
+# di 1024 file aperti si esauriva con mille connessioni telnet mute, e
+# telnet e sito diventavano irraggiungibili; ora ci sono anche i limiti per
+# indirizzo nel Portal (server/conf/telnet.py), ma il margine serve ai
+# giocatori veri. Il tetto di memoria tiene un guasto del gioco dentro il
+# suo servizio, invece di portare l'OOM killer sul resto di Balthasar
+# (in esercizio Server e Portal stanno sotto i 250 MB in tutto).
+LimitNOFILE=8192
+MemoryHigh=768M
+MemoryMax=1G
+# Isolamento (audit del 15 dicembre 2026, SIS-7): il gioco vede solo la
+# sua cartella in /home e scrive solo li'; il resto del sistema e' in sola
+# lettura, /tmp e' suo, e nessun processo figlio puo' acquisire privilegi.
+# Prima girava con tutti i permessi dell'utente, e leggeva i file degli
+# altri progetti in ~/Claude.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/randolph/Claude/balthasar-cthulhumud
+ReadWritePaths=/home/randolph/Claude/balthasar-cthulhumud
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+UMask=0027
 
 [Install]
 WantedBy=multi-user.target

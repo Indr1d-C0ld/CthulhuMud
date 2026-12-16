@@ -33,6 +33,8 @@ uniforme per ogni creatura presente nella stanza.
 
 import random
 
+from world.lingua import N, T, imposta_bilingue, imposta_inglese, unisci
+
 LIVELLO_MASSIMO_CRISTALLO = 100
 PROBABILITA_ASSORBIMENTO_PER_TICK = 15  # % per ogni altra creatura presente
 ASSORBIMENTO_MIN, ASSORBIMENTO_MAX = 1, 3
@@ -53,17 +55,46 @@ def avvia_cristalli_focus():
     return create.create_script("typeclasses.scripts.CristalliFocusScript")
 
 
-def crea_cristallo(location, key="un cristallo focus"):
+NOME_CRISTALLO = T("un cristallo focus", "a focus crystal")
+ALIAS_CRISTALLO_EN = ("focus crystal", "crystal")  # non tradurre
+DESC_CRISTALLO = T(
+    "Un cristallo violaceo dalle facce irregolari, che pulsa debolmente come se "
+    "respirasse. Tenerlo in mano da' la strana sensazione di essere osservati "
+    "dall'interno della propria stessa mente.",
+    "A violet crystal with jagged, irregular facets that pulses faintly, as if it "
+    "were breathing. Holding it gives you the strange feeling of being watched "
+    "from inside your own mind.",
+)
+
+
+def _allinea_cristallo(cristallo):
+    """Nome, alias e descrizione inglesi di un cristallo (idempotente):
+    il nome solo se e' quello di serie."""
+    imposta_bilingue(cristallo, "desc", DESC_CRISTALLO)
+    if cristallo.key == NOME_CRISTALLO.per("it"):
+        imposta_inglese(cristallo, nome=NOME_CRISTALLO.per("en"), alias=ALIAS_CRISTALLO_EN)
+
+
+def crea_cristallo(location, key="un cristallo focus"):  # non tradurre (chiave; l'inglese da _allinea_cristallo)
     from evennia.utils import create
     cristallo = create.create_object("typeclasses.objects.Object", key=key, location=location)
-    cristallo.db.desc = (
-        "Un cristallo violaceo dalle facce irregolari, che pulsa debolmente come se "
-        "respirasse. Tenerlo in mano da' la strana sensazione di essere osservati "
-        "dall'interno della propria stessa mente."
-    )
     cristallo.db.tipo_oggetto = "cristallo_focus"
     cristallo.db.cristallo_skill = {}
+    _allinea_cristallo(cristallo)
     return cristallo
+
+
+def allinea_inglese():
+    """Nome e descrizione inglesi dei cristalli gia' nel mondo (anche
+    negli inventari). La chiama COSTRUISCIMONDO; idempotente."""
+    from evennia.objects.models import ObjectDB
+
+    contati = 0
+    for o in ObjectDB.objects.get_by_attribute(key="tipo_oggetto"):
+        if e_cristallo(o):
+            _allinea_cristallo(o)
+            contati += 1
+    return contati
 
 
 def e_cristallo(oggetto):
@@ -76,10 +107,16 @@ def tick_assorbimento_cristalli():
     una skill casuale da ogni altra creatura vivente nella stessa stanza."""
     from evennia.objects.models import ObjectDB
 
-    # Filtrare per attributo via query SQL sarebbe fragile (dipende dal
-    # formato di serializzazione interno di Evennia): piu' sicuro (anche se
-    # meno efficiente su un mondo enorme) iterare e controllare in Python.
-    cristalli = [o for o in ObjectDB.objects.all() if e_cristallo(o)]
+    # Analisi del 13 dicembre 2026: qui si scorreva OGNI oggetto del
+    # database, con un accesso agli attributi per ciascuno, ogni 60
+    # secondi. get_by_attribute() filtra in SQL sulla CHIAVE
+    # dell'attributo, che non dipende dalla serializzazione del valore
+    # (il timore che aveva fatto scegliere la scansione completa); il
+    # valore si controlla poi in Python, solo sui pochi oggetti trovati.
+    cristalli = [
+        o for o in ObjectDB.objects.get_by_attribute(key="tipo_oggetto")
+        if e_cristallo(o)
+    ]
 
     for cristallo in cristalli:
         titolare = cristallo.location
@@ -111,19 +148,22 @@ def tick_assorbimento_cristalli():
 def descrivi_cristallo(cristallo):
     contenuto = cristallo.db.cristallo_skill or {}
     if not contenuto:
-        return "Il cristallo e' silenzioso: non ha ancora assorbito nulla."
+        return T("Il cristallo e' silenzioso: non ha ancora assorbito nulla.",
+                 "The crystal is silent: it has not absorbed anything yet.")
     from world.skills import nome_skill
-    righe = ["Il cristallo pulsa con frammenti di conoscenza altrui:"]
+    righe = [T("Il cristallo pulsa con frammenti di conoscenza altrui:",
+               "The crystal pulses with fragments of other minds' knowledge:")]
     for sid, livello in sorted(contenuto.items(), key=lambda x: -x[1]):
-        righe.append(f"  {nome_skill(sid)}: {livello}")
-    return "\n".join(righe)
+        righe.append("  " + nome_skill(sid) + f": {livello}")
+    return unisci("\n", righe)
 
 
 def usa_cristallo(personaggio, cristallo):
     """USE <cristallo>. Ritorna (ok: bool, messaggio: str)."""
     contenuto = dict(cristallo.db.cristallo_skill or {})
     if not contenuto:
-        return False, f"{cristallo.key} e' silenzioso: non c'e' nulla da assorbire."
+        return False, T("{cristallo} e' silenzioso: non c'e' nulla da assorbire.",
+                        "{cristallo} is silent: there is nothing to absorb.").format(cristallo=N(cristallo))
 
     e_yithiano = personaggio.db.race == "yithian"
     skill_attuali = dict(personaggio.db.skills or {})
@@ -144,11 +184,15 @@ def usa_cristallo(personaggio, cristallo):
     cristallo.db.cristallo_skill = {k: v for k, v in contenuto.items() if v > 0}
 
     if not guadagni:
-        penalita = "" if e_yithiano else " (le tue origini non-Yithiane rendono il cristallo quasi inerte per te)"
-        return True, f"Il cristallo pulsa, ma non riesci ad assorbire nulla di utile stavolta{penalita}."
+        penalita = "" if e_yithiano else T(" (le tue origini non-Yithiane rendono il cristallo quasi inerte per te)",
+                                            " (your non-Yithian origins make the crystal almost inert for you)")
+        return True, T("Il cristallo pulsa, ma non riesci ad assorbire nulla di utile stavolta{penalita}.",
+                       "The crystal pulses, but this time you fail to absorb anything useful{penalita}.").format(penalita=penalita)
 
     from world.skills import nome_skill
-    righe = ["Frammenti di conoscenza altrui si riversano nella tua mente:"]
+    righe = [T("Frammenti di conoscenza altrui si riversano nella tua mente:",
+               "Fragments of other minds' knowledge pour into your own:")]
     for sid, delta in guadagni.items():
-        righe.append(f"  {nome_skill(sid)} +{delta} (ora {skill_attuali[sid]}%)")
-    return True, "\n".join(righe)
+        righe.append("  " + T("{nome} +{delta} (ora {rating}%)", "{nome} +{delta} (now {rating}%)").format(
+            nome=nome_skill(sid), delta=delta, rating=skill_attuali[sid]))
+    return True, unisci("\n", righe)

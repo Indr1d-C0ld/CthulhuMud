@@ -18,12 +18,15 @@ Un trigger e' un semplice dizionario su `npc.db.triggers`:
         "condizione": {...} | None,                # opzionale, vedi _valuta_condizione
         "solo_se_vittima": bool,                   # scatta solo se l'NPC e' ctx.victim
         "dice": "testo con {attore}",              # cosa dice/fa l'NPC
+        "dice_en": "text with {attore}",           # lo stesso in inglese (facoltativo)
         "blocca": bool,                             # solo per "challenge": nega l'azione
     }
 """
 
 from dataclasses import dataclass, field
 from typing import Any
+
+from world.lingua import N, T
 
 
 @dataclass
@@ -81,9 +84,14 @@ def _trigger_corrisponde(trig, ctx, npc):
 def _esegui_dice(trig, ctx, npc):
     dice = trig.get("dice")
     if dice and npc.location:
-        attore = ctx.actor.key if ctx.actor else "qualcuno"
-        testo = dice.format(attore=attore)
-        npc.location.msg_contents(f'{npc.key} dice, "{testo}"')
+        # la battuta e' un dato del trigger: "dice" in italiano, "dice_en"
+        # in inglese (se manca, chi gioca in inglese la legge in italiano)
+        attore = N(ctx.actor) if ctx.actor else T("qualcuno", "someone")
+        testo = T(dice, trig.get("dice_en") or dice).format(attore=attore)  # non tradurre: dati del trigger
+        npc.location.msg_contents(
+            T('{npc} dice, "{testo}"', '{npc} says, "{testo}"'),
+            mapping={"npc": npc, "testo": testo},
+        )
 
 
 def _candidati_stanza(ctx):

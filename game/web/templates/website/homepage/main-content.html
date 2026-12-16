@@ -2,6 +2,18 @@
 <img src="{% static "website/images/banner_cthulhumud.webp" %}" alt="CthulhuMud Redux"
     class="img-fluid mb-3" style="max-width:100%;border-radius:6px;" />
 
+{% if en %}
+<p class="lead">A faithful and ever-growing port of CthulhuMUD, the classic Lovecraftian MUD,
+    built on the Evennia engine, playable in English and in Italian.</p>
+
+<p>
+    Step into the shoes of an investigator, an occultist or something even less human, in a
+    world where forbidden knowledge comes at a price and sanity is a resource that wears away,
+    not just a number on a sheet. Explore Arkham and Cairo, cross the Dreamlands, choose a god
+    to devote yourself to, or become something undead yourself: Lich, Vampire or Werewolf, with
+    everything that entails.
+</p>
+{% else %}
 <p class="lead">Un porting italiano, fedele e in continua espansione, dello storico MUD lovecraftiano
     CthulhuMUD, costruito sul motore Evennia.</p>
 
@@ -12,16 +24,17 @@
     Dreamlands, scegli un dio a cui votarti, o diventa tu stesso qualcosa di non-morto: Lich,
     Vampiro o Licantropo, con tutto cio&apos; che questo comporta.
 </p>
+{% endif %}
 
 {% if webclient_enabled %}
-<p><a href="{% url 'webclient:index' %}" class="playbutton">Gioca dal browser!</a></p>
+<p><a href="{% url 'webclient:index' %}" class="playbutton">{% T "Gioca dal browser!" "Play in your browser!" %}</a></p>
 {% endif %}
 
 {% if telnet_enabled %}
 <p>
-    Telnet: <strong>{{ server_hostname }}</strong>, porta
+    Telnet: <strong>{{ server_hostname }}</strong>, {% T "porta" "port" %}
     {% for port in telnet_ports %}
-    {% if not forloop.first and forloop.last %} oppure
+    {% if not forloop.first and forloop.last %} {% T "oppure" "or" %}
     {% elif forloop.counter != 1 %},
     {% endif %}
     <strong>{{ port }}</strong>
@@ -30,9 +43,9 @@
 {% endif %}
 {% if telnet_ssl_enabled %}
 <p>
-    Telnet (SSL): <strong>{{ server_hostname }}</strong>, porta
+    Telnet (SSL): <strong>{{ server_hostname }}</strong>, {% T "porta" "port" %}
     {% for port in telnet_ssl_ports %}
-    {% if not forloop.first and forloop.last %} oppure
+    {% if not forloop.first and forloop.last %} {% T "oppure" "or" %}
     {% elif forloop.counter != 1 %},
     {% endif %}
     <strong>{{ port }}</strong>
@@ -41,9 +54,9 @@
 {% endif %}
 {% if ssh_enabled %}
 <p>
-    SSH: <strong>{{ server_hostname }}</strong>, porta
+    SSH: <strong>{{ server_hostname }}</strong>, {% T "porta" "port" %}
     {% for port in ssh_ports %}
-    {% if not forloop.first and forloop.last %} oppure
+    {% if not forloop.first and forloop.last %} {% T "oppure" "or" %}
     {% elif forloop.counter != 1 %},
     {% endif %}
     <strong>{{ port }}</strong>
@@ -51,8 +64,24 @@
 </p>
 {% endif %}
 
+{% if en %}
+<p>
+    Don't have an account yet? You can create one right here (top right,
+    &quot;Register&quot;) or, once connected via telnet or from the browser, with the command
+    <code>create &lt;username&gt; &lt;password&gt;</code>.
+</p>
+<p>
+    The game speaks English and Italian: from telnet or Mudlet, type <code>language english</code>
+    at the login screen; in game, <code>language</code> shows and changes your choice.
+</p>
+{% else %}
 <p>
     Non hai ancora un account? Puoi crearne uno direttamente da qui (in alto a destra,
     &quot;Registrati&quot;) oppure, una volta connesso via telnet o dal browser, con il comando
     <code>create &lt;nomeutente&gt; &lt;password&gt;</code>.
 </p>
+<p>
+    Il gioco parla italiano e inglese: in gioco il comando <code>lingua</code> mostra e cambia
+    la tua scelta.
+</p>
+{% endif %}

@@ -9,6 +9,8 @@ self-service, infedele alla fonte).
 
 from evennia.commands.default.muxcommand import MuxCommand
 
+from world.lingua import T, unisci
+
 from world.societies import (
     SOCIETA, nome_societa, NOMI_RANGO, SCALA_RANGHI,
     RANGO_INVITATO, RANGO_MEMBRO, RANGO_CONSIGLIO, RANGO_LEADER,
@@ -16,9 +18,26 @@ from world.societies import (
 )
 
 
+_SCONOSCIUTO = T("sconosciuto", "unknown")
+_INATTIVO = T("attualmente inattivo", "currently inactive")
+
+
+def _nomi_societa(dati):
+    """Il nome di una societa' in minuscolo, in tutte le lingue che ha
+    (world/societies.py puo' darlo come str o come T bilingue)."""
+    nome = dati["nome"]
+    if hasattr(nome, "per"):
+        return sorted({nome.per("it").lower(), nome.per("en").lower()})
+    return [str(nome).lower()]
+
+
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): l'appartenenza
+# a piu' societa' insieme e' confermata dalla fonte originale; la
+# fondazione di un clan e i suoi potenziamenti (nell'originale approvati
+# dallo staff Immortal) sono descritti in world/societies.py.
 class CmdClan(MuxCommand):
     """
-    gestisce l'appartenenza e il ruolo nelle societa'/clan
+    gestisci l'appartenenza e il ruolo nelle societa'/clan
 
     Uso:
       clan
@@ -28,15 +47,53 @@ class CmdClan(MuxCommand):
       clan research <personaggio>
       clan tell <societa> <messaggio>
       clan invite <personaggio> <societa>    (richiede rango consiglio+)
+      clan join <societa>                    (accetta un invito)
       clan promote <personaggio> <societa>   (richiede rango leader)
       clan demote <personaggio> <societa>    (richiede rango leader)
       clan expel <personaggio> <societa>     (richiede rango leader)
-      clan leave <societa>
+      clan handover <personaggio> <societa>  (il leader passa la guida)
+      clan leave <societa>                   (anche: rifiuta un invito)
 
-    Un personaggio puo' appartenere a piu' societa' contemporaneamente
-    (confermato dalla fonte). Fondare un nuovo clan o acquistarne i
-    potenziamenti non e' un comando in gioco: nell'originale richiede
-    l'approvazione dello staff Immortal (vedi world/societies.py).
+    Un invito diventa appartenenza solo quando l'invitato lo accetta con
+    CLAN JOIN. Il leader promuove fino a membro del consiglio; la guida
+    si passa con CLAN HANDOVER (il vecchio leader diventa membro del
+    consiglio). Non si degrada ne' si espelle chi ha un rango pari o
+    superiore al proprio, e il leader non puo' lasciare la societa'
+    finche' ci sono altri membri: prima passa la guida.
+
+    Un personaggio puo' appartenere a piu' societa' contemporaneamente.
+    Fondare un nuovo clan o acquistarne i potenziamenti non e' un comando
+    in gioco: richiede l'approvazione dello staff Immortal.
+    """
+
+    help_en = """
+    manage membership and rank in societies/clans
+
+    Usage:
+      clan
+      clan list
+      clan info <society>
+      clan members <society>
+      clan research <character>
+      clan tell <society> <message>
+      clan invite <character> <society>    (needs council rank or higher)
+      clan join <society>                  (accept an invitation)
+      clan promote <character> <society>   (needs leader rank)
+      clan demote <character> <society>    (needs leader rank)
+      clan expel <character> <society>     (needs leader rank)
+      clan handover <character> <society>  (the leader hands over)
+      clan leave <society>                 (also: decline an invitation)
+
+    An invitation becomes membership only when the invited character
+    accepts it with CLAN JOIN. The leader promotes up to council member;
+    leadership is handed over with CLAN HANDOVER (the old leader becomes
+    a council member). Nobody can demote or expel someone of equal or
+    higher rank, and the leader cannot leave the society while it has
+    other members: hand over leadership first.
+
+    A character can belong to several societies at once. Founding a new
+    clan or buying its upgrades is not an in-game command: it requires
+    the approval of the Immortal staff.
     """
 
     key = "clan"
@@ -62,6 +119,10 @@ class CmdClan(MuxCommand):
             self._tell(caller, resto)
         elif sotto == "invite":
             self._invita(caller, resto)
+        elif sotto == "join":
+            self._accetta(caller, resto)
+        elif sotto == "handover":
+            self._passa_guida(caller, resto)
         elif sotto == "promote":
             self._promuovi(caller, resto)
         elif sotto == "demote":
@@ -73,102 +134,122 @@ class CmdClan(MuxCommand):
         elif sotto == "induct" and caller.check_permstring("Builder"):
             self._induct(caller, resto)
         else:
-            caller.msg(
+            caller.msg(T(
                 "Uso: clan | clan list | clan info/members <societa> | clan research <personaggio> | "
-                "clan tell <societa> <messaggio> | clan invite/promote/demote/expel <personaggio> <societa> | "
-                "clan leave <societa>"
-            )
+                "clan tell <societa> <messaggio> | clan invite/promote/demote/expel/handover <personaggio> <societa> | "
+                "clan join/leave <societa>",
+                "Usage: clan | clan list | clan info/members <society> | clan research <character> | "
+                "clan tell <society> <message> | clan invite/promote/demote/expel/handover <character> <society> | "
+                "clan join/leave <society>",
+            ))
 
     def _mio_stato(self, caller):
         ranghi = societa_di(caller)
         if not ranghi:
-            caller.msg("Non fai parte di nessuna societa'/clan.")
+            caller.msg(T("Non fai parte di nessuna societa'/clan.", "You are not in any society/clan."))
             return
-        righe = ["Fai parte di:"]
+        righe = [T("Fai parte di:", "You belong to:")]
         for sid, rango in ranghi.items():
-            righe.append(f"  {nome_societa(sid)} - {NOMI_RANGO.get(rango, 'sconosciuto')}")
-        caller.msg("\n".join(righe))
+            righe.append(unisci("", ["  ", nome_societa(sid), " - ", NOMI_RANGO.get(rango, _SCONOSCIUTO)]))
+        caller.msg(unisci("\n", righe))
 
     def _lista(self, caller):
-        righe = ["Societa'/clan pubblici conosciuti:"]
+        righe = [T("Societa'/clan pubblici conosciuti:", "Known public societies/clans:")]
         for sid, dati in SOCIETA.items():
             reale = leader_reale(sid)
-            leader = reale.key if reale else (dati["leader"] or "attualmente inattivo")
-            righe.append(f"  {dati['nome']} - guidato da {leader}")
+            leader = reale.key if reale else (dati["leader"] or _INATTIVO)
+            righe.append(T("  {societa} - guidato da {leader}", "  {societa} - led by {leader}").format(
+                societa=dati["nome"], leader=leader))
         righe.append("")
-        righe.append("(Esistono anche clan segreti, non elencati pubblicamente.)")
-        caller.msg("\n".join(righe))
+        righe.append(T("(Esistono anche clan segreti, non elencati pubblicamente.)",
+                       "(Secret clans also exist, not publicly listed.)"))
+        caller.msg(unisci("\n", righe))
 
     def _info(self, caller, nome):
         sid = self._trova(nome)
         if not sid:
-            caller.msg("Societa' sconosciuta.")
+            caller.msg(T("Societa' sconosciuta.", "Unknown society."))
             return
         dati = SOCIETA[sid]
         reale = leader_reale(sid)
-        leader = reale.key if reale else (dati["leader"] or "attualmente inattivo")
-        caller.msg(f"|w{dati['nome']}|n\n\n{dati['descrizione']}\n\nGuidato da: {leader}")
+        leader = reale.key if reale else (dati["leader"] or _INATTIVO)
+        caller.msg(T("|w{nome}|n\n\n{descrizione}\n\nGuidato da: {leader}",
+                     "|w{nome}|n\n\n{descrizione}\n\nLed by: {leader}").format(
+            nome=dati["nome"], descrizione=dati["descrizione"], leader=leader))
 
     def _members(self, caller, nome):
         sid = self._trova(nome)
         if not sid:
-            caller.msg("Uso: clan members <societa>")
+            caller.msg(T("Uso: clan members <societa>", "Usage: clan members <society>"))
             return
         membri = membri_di(sid)
         if not membri:
-            caller.msg(f"{nome_societa(sid)} non ha ancora membri registrati in gioco.")
+            caller.msg(T("{societa} non ha ancora membri registrati in gioco.",
+                         "{societa} has no members registered in the game yet.").format(
+                societa=nome_societa(sid)))
             return
-        righe = [f"Membri di {nome_societa(sid)}:"]
+        righe = [T("Membri di {societa}:", "Members of {societa}:").format(societa=nome_societa(sid))]
         for m in sorted(membri, key=lambda p: -rango_in(p, sid)):
-            righe.append(f"  {m.key} - {NOMI_RANGO.get(rango_in(m, sid), '?')}")
-        caller.msg("\n".join(righe))
+            righe.append(unisci("", ["  ", m.key, " - ", NOMI_RANGO.get(rango_in(m, sid), "?")]))
+        caller.msg(unisci("\n", righe))
 
     def _research(self, caller, nome):
         if not nome.strip():
-            caller.msg("Uso: clan research <personaggio>")
+            caller.msg(T("Uso: clan research <personaggio>", "Usage: clan research <character>"))
             return
         bersaglio = caller.search(nome.strip(), quiet=True, global_search=True)
         bersaglio = bersaglio[0] if bersaglio else None
         if not bersaglio:
-            caller.msg(f"Non trovi '{nome.strip()}'.")
+            caller.msg(T("Non trovi '{nome}'.", "You can't find '{nome}'.").format(nome=nome.strip()))
             return
         ranghi = societa_di(bersaglio)
         if not ranghi:
-            caller.msg(f"{bersaglio.key} non risulta far parte di nessuna societa' pubblica conosciuta.")
+            caller.msg(T("{nome} non risulta far parte di nessuna societa' pubblica conosciuta.",
+                         "{nome} does not appear to belong to any known public society.").format(
+                nome=bersaglio.key))
             return
-        righe = [f"{bersaglio.key} fa parte di:"]
+        righe = [T("{nome} fa parte di:", "{nome} belongs to:").format(nome=bersaglio.key)]
         for sid, rango in ranghi.items():
-            righe.append(f"  {nome_societa(sid)} - {NOMI_RANGO.get(rango, 'sconosciuto')}")
-        caller.msg("\n".join(righe))
+            righe.append(unisci("", ["  ", nome_societa(sid), " - ", NOMI_RANGO.get(rango, _SCONOSCIUTO)]))
+        caller.msg(unisci("\n", righe))
 
     def _tell(self, caller, resto):
         parti = resto.split(None, 1) if resto else []
         if len(parti) != 2:
-            caller.msg("Uso: clan tell <societa> <messaggio>")
+            caller.msg(T("Uso: clan tell <societa> <messaggio>", "Usage: clan tell <society> <message>"))
             return
         sid = self._trova(parti[0])
         if not sid or not ha_rango(caller, sid, RANGO_MEMBRO):
-            caller.msg("Non fai parte di quella societa'.")
+            caller.msg(T("Non fai parte di quella societa'.", "You are not a member of that society."))
             return
         messaggio = parti[1]
         destinatari = [m for m in membri_di(sid) if m.sessions.count() > 0]
+        # il nome della societa' arriva nella lingua di ciascun membro;
+        # cio' che scrive il giocatore no
+        riga = unisci("", ["|c[", nome_societa(sid), "] ", caller.key, ": ", messaggio, "|n"])
         for m in destinatari:
-            m.msg(f"|c[{nome_societa(sid)}] {caller.key}: {messaggio}|n")
+            m.msg(riga)
         if caller not in destinatari:
-            caller.msg(f"|c[{nome_societa(sid)}] {caller.key}: {messaggio}|n")
+            caller.msg(riga)
 
     def _trova(self, nome):
         nome = nome.strip().lower()
+        # Audit del 15 dicembre 2026 (ECO-8): la stringa vuota «compare»
+        # in ogni nome, e CLAN LEAVE senza argomento agiva sulla prima
+        # societa' dell'elenco.
+        if not nome:
+            return None
         if nome in SOCIETA:
             return nome
         for sid, dati in SOCIETA.items():
-            if nome == dati["nome"].lower() or nome in dati["nome"].lower():
-                return sid
+            for nome_soc in _nomi_societa(dati):
+                if nome == nome_soc or nome in nome_soc:
+                    return sid
         # ricerca piu' permissiva: tutte le parole della query compaiono
-        # nell'id interno o nel nome italiano, in qualunque ordine
+        # nell'id interno o nel nome (italiano o inglese), in qualunque ordine
         parole = nome.replace("_", " ").split()
         for sid, dati in SOCIETA.items():
-            bersaglio = f"{sid.replace('_', ' ')} {dati['nome'].lower()}"
+            bersaglio = " ".join([sid.replace("_", " ")] + _nomi_societa(dati))
             if all(parola in bersaglio for parola in parole):
                 return sid
         return None
@@ -176,107 +257,235 @@ class CmdClan(MuxCommand):
     def _invita(self, caller, resto):
         parti = resto.rsplit(None, 1) if resto else []
         if len(parti) != 2:
-            caller.msg("Uso: clan invite <personaggio> <societa>")
+            caller.msg(T("Uso: clan invite <personaggio> <societa>", "Usage: clan invite <character> <society>"))
             return
         sid = self._trova(parti[1])
         if not sid:
-            caller.msg("Societa' sconosciuta.")
+            caller.msg(T("Societa' sconosciuta.", "Unknown society."))
             return
         if not ha_rango(caller, sid, RANGO_CONSIGLIO):
-            caller.msg("Solo un membro del consiglio o il leader possono invitare.")
+            caller.msg(T("Solo un membro del consiglio o il leader possono invitare.",
+                         "Only a council member or the leader can invite."))
             return
         bersaglio = caller.search(parti[0], quiet=True, global_search=True)
         bersaglio = bersaglio[0] if bersaglio else None
         if not bersaglio:
-            caller.msg(f"Non trovi '{parti[0]}'.")
+            caller.msg(T("Non trovi '{nome}'.", "You can't find '{nome}'.").format(nome=parti[0]))
             return
-        unisciti(bersaglio, sid, rango=RANGO_INVITATO)
-        caller.msg(f"Inviti {bersaglio.key} a {nome_societa(sid)}.")
-        bersaglio.msg(f"{caller.key} ti invita a unirti a {nome_societa(sid)}.")
+        # Analisi del 13 dicembre 2026: la ricerca accettava qualunque
+        # oggetto, stanze comprese, e l'invito sovrascriveva il rango
+        # attuale senza guardarlo. Un consigliere poteva cosi' riportare a
+        # "invitato" il leader o un altro consigliere.
+        if not bersaglio.is_typeclass("typeclasses.characters.Character", exact=False):
+            caller.msg(T("Si possono invitare solo personaggi giocanti.", "Only player characters can be invited."))
+            return
+        inviti = dict(bersaglio.db.inviti_societa or {})
+        if rango_in(bersaglio, sid) >= RANGO_INVITATO or sid in inviti:
+            caller.msg(T("{nome} fa gia' parte di {societa}, o e' gia' stato/a invitato/a.",
+                         "{nome} already belongs to {societa}, or has already been invited.").format(
+                nome=bersaglio.key, societa=nome_societa(sid)))
+            return
+        # Audit del 15 dicembre 2026 (ECO-8): l'invito assegnava subito un
+        # rango, senza il consenso dell'invitato. Ora resta un invito
+        # (db.inviti_societa) finche' l'invitato non scrive CLAN JOIN.
+        inviti[sid] = caller.key
+        bersaglio.db.inviti_societa = inviti
+        caller.msg(T("Inviti {nome} a {societa}.", "You invite {nome} to {societa}.").format(
+            nome=bersaglio.key, societa=nome_societa(sid)))
+        bersaglio.msg(T("{nome} ti invita a unirti a {societa}: accetta con CLAN JOIN, rifiuta con CLAN LEAVE.",
+                        "{nome} invites you to join {societa}: accept with CLAN JOIN, decline with CLAN LEAVE.").format(
+            nome=caller.key, societa=nome_societa(sid)))
+
+    def _accetta(self, caller, nome):
+        """CLAN JOIN <societa>: accetta un invito ricevuto."""
+        sid = self._trova(nome)
+        if not sid:
+            caller.msg(T("Uso: clan join <societa>", "Usage: clan join <society>"))
+            return
+        inviti = dict(caller.db.inviti_societa or {})
+        # un vecchio invito salvato come rango «invitato» vale come invito
+        if sid not in inviti and rango_in(caller, sid) != RANGO_INVITATO:
+            if rango_in(caller, sid) > RANGO_INVITATO:
+                caller.msg(T("Fai gia' parte di {societa}.", "You already belong to {societa}.").format(
+                    societa=nome_societa(sid)))
+            else:
+                caller.msg(T("Nessuno ti ha invitato/a in {societa}.", "Nobody has invited you to {societa}.").format(
+                    societa=nome_societa(sid)))
+            return
+        inviti.pop(sid, None)
+        caller.db.inviti_societa = inviti
+        ok, messaggio = unisciti(caller, sid, rango=RANGO_MEMBRO)
+        caller.msg(messaggio)
+
+    def _passa_guida(self, caller, resto):
+        """CLAN HANDOVER <personaggio> <societa>: il leader passa la guida
+        a un altro membro e diventa membro del consiglio. Audit del 15
+        dicembre 2026 (ECO-8): prima si promuoveva chiunque a leader, e un
+        clan finiva con due leader (o nessuno)."""
+        parti = resto.rsplit(None, 1) if resto else []
+        if len(parti) != 2:
+            caller.msg(T("Uso: clan handover <personaggio> <societa>", "Usage: clan handover <character> <society>"))
+            return
+        sid = self._trova(parti[1])
+        if not sid:
+            caller.msg(T("Societa' sconosciuta.", "Unknown society."))
+            return
+        if not ha_rango(caller, sid, RANGO_LEADER):
+            caller.msg(T("Solo il leader puo' passare la guida.", "Only the leader can hand over leadership."))
+            return
+        bersaglio = self._membro(caller, parti[0], sid)
+        if not bersaglio:
+            return
+        if bersaglio is caller:
+            caller.msg(T("Sei gia' tu il leader.", "You are already the leader."))
+            return
+        if rango_in(bersaglio, sid) < RANGO_MEMBRO:
+            caller.msg(T("{nome} deve prima diventare membro.", "{nome} must become a member first.").format(
+                nome=bersaglio.key))
+            return
+        unisciti(bersaglio, sid, rango=RANGO_LEADER)
+        unisciti(caller, sid, rango=RANGO_CONSIGLIO)
+        caller.msg(T("Passi la guida di {societa} a {nome}: ora sei membro del consiglio.",
+                     "You hand over the leadership of {societa} to {nome}: you are now a council member.").format(
+            nome=bersaglio.key, societa=nome_societa(sid)))
+        bersaglio.msg(T("{nome} ti passa la guida di {societa}: ora sei il leader.",
+                        "{nome} hands over the leadership of {societa} to you: you are now the leader.").format(
+            nome=caller.key, societa=nome_societa(sid)))
+
+    def _membro(self, caller, nome, sid):
+        """Il personaggio `nome`, se fa parte della societa'; altrimenti
+        avvisa e ritorna None."""
+        bersaglio = caller.search(nome, quiet=True, global_search=True)
+        bersaglio = bersaglio[0] if bersaglio else None
+        if not bersaglio or rango_in(bersaglio, sid) <= 0:
+            caller.msg(T("Quel personaggio non fa parte di quella societa'.", "That character is not a member of that society."))
+            return None
+        return bersaglio
+
+    def _sotto_di_me(self, caller, bersaglio, sid):
+        """Vero se `bersaglio` ha un rango inferiore a quello di chi agisce
+        (che non sia se stesso); altrimenti avvisa. Audit del 15 dicembre
+        2026 (ECO-8): demote ed expel valevano anche su se stessi e su un
+        altro leader."""
+        if bersaglio is caller:
+            caller.msg(T("Non puoi farlo su te stesso/a: per uscire usa CLAN LEAVE.",
+                         "You cannot do that to yourself: to leave, use CLAN LEAVE."))
+            return False
+        if rango_in(bersaglio, sid) >= rango_in(caller, sid):
+            caller.msg(T("{nome} ha un rango pari o superiore al tuo.", "{nome} has a rank equal to or higher than yours.").format(
+                nome=bersaglio.key))
+            return False
+        return True
 
     def _promuovi(self, caller, resto):
         parti = resto.rsplit(None, 1) if resto else []
         if len(parti) != 2:
-            caller.msg("Uso: clan promote <personaggio> <societa>")
+            caller.msg(T("Uso: clan promote <personaggio> <societa>", "Usage: clan promote <character> <society>"))
             return
         sid = self._trova(parti[1])
         if not sid:
-            caller.msg("Societa' sconosciuta.")
+            caller.msg(T("Societa' sconosciuta.", "Unknown society."))
             return
         if not ha_rango(caller, sid, RANGO_LEADER):
-            caller.msg("Solo il leader puo' promuovere.")
+            caller.msg(T("Solo il leader puo' promuovere.", "Only the leader can promote."))
             return
-        bersaglio = caller.search(parti[0], quiet=True, global_search=True)
-        bersaglio = bersaglio[0] if bersaglio else None
-        if not bersaglio or rango_in(bersaglio, sid) <= 0:
-            caller.msg("Quel personaggio non fa parte di quella societa'.")
+        bersaglio = self._membro(caller, parti[0], sid)
+        if not bersaglio:
             return
         rango_attuale = rango_in(bersaglio, sid)
         indice = SCALA_RANGHI.index(rango_attuale) if rango_attuale in SCALA_RANGHI else -1
-        if indice >= len(SCALA_RANGHI) - 1:
-            caller.msg(f"{bersaglio.key} e' gia' al rango massimo.")
+        # Audit del 15 dicembre 2026 (ECO-8): la promozione arriva fino al
+        # consiglio; la guida si passa con CLAN HANDOVER.
+        if indice + 1 >= SCALA_RANGHI.index(RANGO_LEADER):
+            caller.msg(T("{nome} e' gia' al rango piu' alto che puoi dare: per passare la guida usa CLAN HANDOVER.",
+                         "{nome} already has the highest rank you can grant: to hand over leadership use CLAN HANDOVER.").format(
+                nome=bersaglio.key))
             return
         nuovo_rango = SCALA_RANGHI[indice + 1]
         unisciti(bersaglio, sid, rango=nuovo_rango)
-        caller.msg(f"Promuovi {bersaglio.key} a {NOMI_RANGO[nuovo_rango]}.")
-        bersaglio.msg(f"{caller.key} ti promuove a {NOMI_RANGO[nuovo_rango]} in {nome_societa(sid)}.")
+        caller.msg(T("Promuovi {nome} a {rango}.", "You promote {nome} to {rango}.").format(
+            nome=bersaglio.key, rango=NOMI_RANGO[nuovo_rango]))
+        bersaglio.msg(T("{nome} ti promuove a {rango} in {societa}.",
+                        "{nome} promotes you to {rango} in {societa}.").format(
+            nome=caller.key, rango=NOMI_RANGO[nuovo_rango], societa=nome_societa(sid)))
 
     def _degrada(self, caller, resto):
         parti = resto.rsplit(None, 1) if resto else []
         if len(parti) != 2:
-            caller.msg("Uso: clan demote <personaggio> <societa>")
+            caller.msg(T("Uso: clan demote <personaggio> <societa>", "Usage: clan demote <character> <society>"))
             return
         sid = self._trova(parti[1])
         if not sid:
-            caller.msg("Societa' sconosciuta.")
+            caller.msg(T("Societa' sconosciuta.", "Unknown society."))
             return
         if not ha_rango(caller, sid, RANGO_LEADER):
-            caller.msg("Solo il leader puo' degradare.")
+            caller.msg(T("Solo il leader puo' degradare.", "Only the leader can demote."))
             return
-        bersaglio = caller.search(parti[0], quiet=True, global_search=True)
-        bersaglio = bersaglio[0] if bersaglio else None
-        if not bersaglio or rango_in(bersaglio, sid) <= 0:
-            caller.msg("Quel personaggio non fa parte di quella societa'.")
+        bersaglio = self._membro(caller, parti[0], sid)
+        if not bersaglio or not self._sotto_di_me(caller, bersaglio, sid):
             return
         rango_attuale = rango_in(bersaglio, sid)
         indice = SCALA_RANGHI.index(rango_attuale) if rango_attuale in SCALA_RANGHI else 0
         if indice <= 0:
             lascia(bersaglio, sid)
-            caller.msg(f"Espelli {bersaglio.key} da {nome_societa(sid)}.")
-            bersaglio.msg(f"{caller.key} ti espelle da {nome_societa(sid)}.")
+            self._msg_espulsione(caller, bersaglio, sid)
             return
         nuovo_rango = SCALA_RANGHI[indice - 1]
         unisciti(bersaglio, sid, rango=nuovo_rango)
-        caller.msg(f"Degradi {bersaglio.key} a {NOMI_RANGO[nuovo_rango]} in {nome_societa(sid)}.")
-        bersaglio.msg(f"{caller.key} ti degrada a {NOMI_RANGO[nuovo_rango]} in {nome_societa(sid)}.")
+        caller.msg(T("Degradi {nome} a {rango} in {societa}.", "You demote {nome} to {rango} in {societa}.").format(
+            nome=bersaglio.key, rango=NOMI_RANGO[nuovo_rango], societa=nome_societa(sid)))
+        bersaglio.msg(T("{nome} ti degrada a {rango} in {societa}.",
+                        "{nome} demotes you to {rango} in {societa}.").format(
+            nome=caller.key, rango=NOMI_RANGO[nuovo_rango], societa=nome_societa(sid)))
+
+    @staticmethod
+    def _msg_espulsione(caller, bersaglio, sid):
+        caller.msg(T("Espelli {nome} da {societa}.", "You expel {nome} from {societa}.").format(
+            nome=bersaglio.key, societa=nome_societa(sid)))
+        bersaglio.msg(T("{nome} ti espelle da {societa}.", "{nome} expels you from {societa}.").format(
+            nome=caller.key, societa=nome_societa(sid)))
 
     def _espelli(self, caller, resto):
         # helps/societies.txt: SOCIETY EXPEL <character> <sid> - prima
         # esisteva solo come effetto collaterale di demote ripetuto.
         parti = resto.rsplit(None, 1) if resto else []
         if len(parti) != 2:
-            caller.msg("Uso: clan expel <personaggio> <societa>")
+            caller.msg(T("Uso: clan expel <personaggio> <societa>", "Usage: clan expel <character> <society>"))
             return
         sid = self._trova(parti[1])
         if not sid:
-            caller.msg("Societa' sconosciuta.")
+            caller.msg(T("Societa' sconosciuta.", "Unknown society."))
             return
         if not ha_rango(caller, sid, RANGO_LEADER):
-            caller.msg("Solo il leader puo' espellere.")
+            caller.msg(T("Solo il leader puo' espellere.", "Only the leader can expel."))
             return
-        bersaglio = caller.search(parti[0], quiet=True, global_search=True)
-        bersaglio = bersaglio[0] if bersaglio else None
-        if not bersaglio or rango_in(bersaglio, sid) <= 0:
-            caller.msg("Quel personaggio non fa parte di quella societa'.")
+        bersaglio = self._membro(caller, parti[0], sid)
+        if not bersaglio or not self._sotto_di_me(caller, bersaglio, sid):
             return
         lascia(bersaglio, sid)
-        caller.msg(f"Espelli {bersaglio.key} da {nome_societa(sid)}.")
-        bersaglio.msg(f"{caller.key} ti espelle da {nome_societa(sid)}.")
+        self._msg_espulsione(caller, bersaglio, sid)
 
     def _lascia(self, caller, nome):
         sid = self._trova(nome)
         if not sid:
-            caller.msg("Uso: clan leave <societa>")
+            caller.msg(T("Uso: clan leave <societa>", "Usage: clan leave <society>"))
+            return
+        inviti = dict(caller.db.inviti_societa or {})
+        if sid in inviti and rango_in(caller, sid) <= 0:
+            inviti.pop(sid)
+            caller.db.inviti_societa = inviti
+            caller.msg(T("Rifiuti l'invito in {societa}.", "You decline the invitation to {societa}.").format(
+                societa=nome_societa(sid)))
+            return
+        # Audit del 15 dicembre 2026 (ECO-8): un leader che se ne andava
+        # lasciava il clan senza guida (nessuno poteva piu' promuovere ne'
+        # invitare senza lo staff).
+        altri = [m for m in membri_di(sid) if m is not caller]
+        if (rango_in(caller, sid) >= RANGO_LEADER and altri
+                and not any(rango_in(m, sid) >= RANGO_LEADER for m in altri)):
+            caller.msg(T("Sei il leader: prima di lasciare {societa} passa la guida con CLAN HANDOVER.",
+                         "You are the leader: before leaving {societa} hand over leadership with CLAN HANDOVER.").format(
+                societa=nome_societa(sid)))
             return
         ok, messaggio = lascia(caller, sid)
         caller.msg(messaggio)
@@ -288,16 +497,17 @@ class CmdClan(MuxCommand):
         modo era chiamare unisciti() manualmente via @py."""
         parti = resto.split() if resto else []
         if len(parti) not in (2, 3):
-            caller.msg("Uso: clan induct <personaggio> <societa> [invited|member|council|leader]")
+            caller.msg(T("Uso: clan induct <personaggio> <societa> [invited||member||council||leader]",
+                         "Usage: clan induct <character> <society> [invited||member||council||leader]"))
             return
         bersaglio = caller.search(parti[0], quiet=True, global_search=True)
         bersaglio = bersaglio[0] if bersaglio else None
         if not bersaglio:
-            caller.msg(f"Non trovi '{parti[0]}'.")
+            caller.msg(T("Non trovi '{nome}'.", "You can't find '{nome}'.").format(nome=parti[0]))
             return
         sid = self._trova(parti[1])
         if not sid:
-            caller.msg("Societa' sconosciuta.")
+            caller.msg(T("Societa' sconosciuta.", "Unknown society."))
             return
         mappa_rango = {
             "invited": RANGO_INVITATO, "invitato": RANGO_INVITATO,
@@ -309,8 +519,12 @@ class CmdClan(MuxCommand):
         if len(parti) == 3:
             rango = mappa_rango.get(parti[2].lower())
             if not rango:
-                caller.msg("Rango sconosciuto: usa invited/member/council/leader.")
+                caller.msg(T("Rango sconosciuto: usa invited/member/council/leader.",
+                             "Unknown rank: use invited/member/council/leader."))
                 return
         unisciti(bersaglio, sid, rango=rango)
-        caller.msg(f"{bersaglio.key} e' ora {NOMI_RANGO[rango]} di {nome_societa(sid)}.")
-        bersaglio.msg(f"|gSei stato/a accolto/a in {nome_societa(sid)} come {NOMI_RANGO[rango]}.|n")
+        caller.msg(T("{nome} e' ora {rango} di {societa}.", "{nome} is now {rango} of {societa}.").format(
+            nome=bersaglio.key, rango=NOMI_RANGO[rango], societa=nome_societa(sid)))
+        bersaglio.msg(T("|gSei stato/a accolto/a in {societa} come {rango}.|n",
+                        "|gYou have been inducted into {societa} as {rango}.|n").format(
+            societa=nome_societa(sid), rango=NOMI_RANGO[rango]))

@@ -46,6 +46,8 @@ colpire per ogni altro membro del gruppo vivo presente nella stanza
 (world/gruppo.py:bonus_gruppo_colpire), scelta di design dichiarata.
 """
 
+from world.lingua import N, T
+
 
 def _leader_di(personaggio):
     """Ritorna il leader del gruppo di personaggio (se stesso, se e'
@@ -82,7 +84,34 @@ def bonus_gruppo_colpire(personaggio):
     return 2 * len(alleati_presenti)
 
 
-def sposta_seguaci_giocatori(personaggio):
+def _segue_a_piedi(seguace, sorgente, destinazione):
+    """Audit del 15 dicembre 2026 (CMB-10): FOLLOW portava i seguaci
+    ovunque andasse il capo (morte, richiamo, sogno, teletrasporto, GOTO
+    dello staff), anche se erano altrove, in combattimento o addormentati,
+    e rimetteva nel mondo i personaggi scollegati come corpi inerti. Si
+    segue solo chi cammina: il seguace dev'essere nella stanza di partenza,
+    collegato, libero e sveglio, e fra le due stanze ci dev'essere
+    un'uscita aperta (lo stesso criterio geografico dell'inseguimento dei
+    mostri, typeclasses/rooms.py:at_object_leave)."""
+    if sorgente is None or destinazione is None or seguace.location != sorgente:
+        return False
+    try:
+        if not seguace.sessions.count():
+            return False
+    except Exception:
+        return False
+    if getattr(seguace, "in_combattimento", False) or seguace.db.frozen:
+        return False
+    from world.posizione import IN_PIEDI
+    if (seguace.db.posizione or IN_PIEDI) != IN_PIEDI or (seguace.db.stati or {}).get("addormentato"):
+        return False
+    return any(
+        uscita.destination == destinazione and not uscita.db.chiusa
+        for uscita in sorgente.exits
+    )
+
+
+def sposta_seguaci_giocatori(personaggio, sorgente=None):
     """Da chiamare quando personaggio cambia stanza: chi lo segue con
     FOLLOW lo segue automaticamente.
 
@@ -96,7 +125,9 @@ def sposta_seguaci_giocatori(personaggio):
     """
     seguaci = [s for s in (personaggio.db.seguaci_giocatori or []) if s is not None and s.pk]
     for seguace in seguaci:
-        if seguace.location != personaggio.location:
+        if seguace.location != personaggio.location and _segue_a_piedi(
+                seguace, sorgente, personaggio.location):
+            seguace.msg(T("Segui {nome}.", "You follow {nome}.").format(nome=N(personaggio)))
             seguace.move_to(personaggio.location, quiet=True, move_type="follow")
     if seguaci != (personaggio.db.seguaci_giocatori or []):
         personaggio.db.seguaci_giocatori = seguaci
@@ -106,26 +137,27 @@ def tenta_follow(personaggio, testo):
     """FOLLOW <bersaglio> / FOLLOW se stesso (per smettere). Ritorna
     (ok, messaggio)."""
     if not testo:
-        return False, "Uso: follow <personaggio>"
+        return False, T("Uso: follow <personaggio>", "Usage: follow <character>")
     testo = testo.strip().lower()
     if testo in ("me", "self", personaggio.key.lower()):
         vecchio = personaggio.db.seguendo
         if not vecchio or not vecchio.pk:
-            return False, "Non stai seguendo nessuno."
+            return False, T("Non stai seguendo nessuno.", "You are not following anyone.")
         seguaci = [s for s in (vecchio.db.seguaci_giocatori or []) if s is not personaggio]
         vecchio.db.seguaci_giocatori = seguaci
         personaggio.db.seguendo = None
-        return True, f"Smetti di seguire {vecchio.key}."
+        return True, T("Smetti di seguire {nome}.", "You stop following {nome}.").format(nome=N(vecchio))
 
     bersaglio = personaggio.search(testo)
     if not bersaglio:
         return False, None
     if bersaglio is personaggio:
-        return False, "Non puoi seguire te stesso/a."
+        return False, T("Non puoi seguire te stesso/a.", "You can't follow yourself.")
     if not hasattr(bersaglio, "db") or not hasattr(bersaglio, "livello_per_equip"):
-        return False, f"Non puoi seguire {bersaglio.key}."
+        return False, T("Non puoi seguire {nome}.", "You can't follow {nome}.").format(nome=N(bersaglio))
     if bersaglio.db.non_accetta_seguaci:
-        return False, f"{bersaglio.key} non accetta nuovi seguaci al momento."
+        return False, T("{nome} non accetta nuovi seguaci al momento.",
+                        "{nome} is not accepting new followers right now.").format(nome=N(bersaglio))
 
     vecchio = personaggio.db.seguendo
     if vecchio and vecchio.pk:
@@ -136,7 +168,7 @@ def tenta_follow(personaggio, testo):
         seguaci.append(personaggio)
     bersaglio.db.seguaci_giocatori = seguaci
     personaggio.db.seguendo = bersaglio
-    return True, f"Ora segui {bersaglio.key}."
+    return True, T("Ora segui {nome}.", "You now follow {nome}.").format(nome=N(bersaglio))
 
 
 def tenta_nofollow(personaggio, testo):
@@ -148,21 +180,25 @@ def tenta_nofollow(personaggio, testo):
         if personaggio.db.non_accetta_seguaci:
             for seguace in list(personaggio.db.seguaci_giocatori or []):
                 seguace.db.seguendo = None
-                seguace.msg(f"{personaggio.key} non accetta piu' seguaci: smetti di seguirlo/a.")
+                seguace.msg(T("{nome} non accetta piu' seguaci: smetti di seguirlo/a.",
+                              "{nome} no longer accepts followers: you stop following.").format(
+                    nome=N(personaggio)))
             personaggio.db.seguaci_giocatori = []
-            return True, "Non accetti piu' nuovi seguaci (i seguaci attuali sono stati congedati)."
-        return True, "Torni ad accettare seguaci."
+            return True, T("Non accetti piu' nuovi seguaci (i seguaci attuali sono stati congedati).",
+                           "You no longer accept new followers (your current followers were dismissed).")
+        return True, T("Torni ad accettare seguaci.", "You accept followers again.")
 
     bersaglio = personaggio.search(testo)
     if not bersaglio:
         return False, None
     seguaci = personaggio.db.seguaci_giocatori or []
     if bersaglio not in seguaci:
-        return False, f"{bersaglio.key} non ti sta seguendo."
+        return False, T("{nome} non ti sta seguendo.", "{nome} is not following you.").format(nome=N(bersaglio))
     personaggio.db.seguaci_giocatori = [s for s in seguaci if s is not bersaglio]
     bersaglio.db.seguendo = None
-    bersaglio.msg(f"{personaggio.key} ti allontana: smetti di seguirlo/a.")
-    return True, f"Allontani {bersaglio.key}."
+    bersaglio.msg(T("{nome} ti allontana: smetti di seguirlo/a.",
+                    "{nome} sends you away: you stop following.").format(nome=N(personaggio)))
+    return True, T("Allontani {nome}.", "You send {nome} away.").format(nome=N(bersaglio))
 
 
 def _rimuovi_dal_gruppo(membro):
@@ -179,10 +215,10 @@ def tenta_group(personaggio, testo):
     if not testo:
         gruppo = membri_gruppo(personaggio)
         if not gruppo:
-            return True, "Non fai parte di nessun gruppo."
-        righe = ["Il tuo gruppo:"]
+            return True, T("Non fai parte di nessun gruppo.", "You are not in any group.")
+        righe = [T("Il tuo gruppo:", "Your group:")]
         for membro in gruppo:
-            righe.append(f"  {membro.key} - HP {membro.db.hp}/{membro.db.hp_max}, Mana {membro.db.mana}/{membro.db.mana_max}")
+            righe.append(f"  {membro.key} - HP {membro.db.hp}/{membro.db.hp_max}, Mana {membro.db.mana}/{membro.db.mana_max}")  # non tradurre: uguale nelle due lingue
         return True, "\n".join(righe)
 
     bersaglio = personaggio.search(testo)
@@ -192,38 +228,46 @@ def tenta_group(personaggio, testo):
     # sono io il leader? (o lo divento ora, se ho gia' qualcuno che mi segue)
     leader = personaggio if not personaggio.db.leader_gruppo else None
     if not leader:
-        return False, "Solo il leader di un gruppo puo' aggiungere o espellere membri."
+        return False, T("Solo il leader di un gruppo puo' aggiungere o espellere membri.",
+                        "Only the leader of a group can add or remove members.")
 
     if bersaglio.db.leader_gruppo is personaggio:
         _rimuovi_dal_gruppo(bersaglio)
-        bersaglio.msg(f"{personaggio.key} ti espelle dal gruppo.")
-        return True, f"Espelli {bersaglio.key} dal gruppo."
+        bersaglio.msg(T("{nome} ti espelle dal gruppo.", "{nome} removes you from the group.").format(
+            nome=N(personaggio)))
+        return True, T("Espelli {nome} dal gruppo.", "You remove {nome} from the group.").format(
+            nome=N(bersaglio))
 
     if bersaglio not in (personaggio.db.seguaci_giocatori or []):
-        return False, f"{bersaglio.key} deve prima seguirti (FOLLOW) per unirsi al tuo gruppo."
+        return False, T("{nome} deve prima seguirti (FOLLOW) per unirsi al tuo gruppo.",
+                        "{nome} must follow you first (FOLLOW) to join your group.").format(nome=N(bersaglio))
     if bersaglio.db.leader_gruppo:
-        return False, f"{bersaglio.key} fa gia' parte di un altro gruppo."
+        return False, T("{nome} fa gia' parte di un altro gruppo.",
+                        "{nome} is already in another group.").format(nome=N(bersaglio))
 
     membri = personaggio.db.membri_gruppo or []
     membri.append(bersaglio)
     personaggio.db.membri_gruppo = membri
     bersaglio.db.leader_gruppo = personaggio
-    bersaglio.msg(f"{personaggio.key} ti aggiunge al gruppo.")
-    return True, f"{bersaglio.key} si unisce al tuo gruppo."
+    bersaglio.msg(T("{nome} ti aggiunge al gruppo.", "{nome} adds you to the group.").format(
+        nome=N(personaggio)))
+    return True, T("{nome} si unisce al tuo gruppo.", "{nome} joins your group.").format(nome=N(bersaglio))
 
 
 def gtell(personaggio, testo):
     """GTELL <messaggio>: comunica con tutto il gruppo. Ritorna
     (ok, messaggio)."""
     if not testo:
-        return False, "Uso: gtell <messaggio>"
+        return False, T("Uso: gtell <messaggio>", "Usage: gtell <message>")
     gruppo = membri_gruppo(personaggio)
     if not gruppo:
-        return False, "Non fai parte di nessun gruppo."
+        return False, T("Non fai parte di nessun gruppo.", "You are not in any group.")
     for membro in gruppo:
         if membro is not personaggio:
-            membro.msg(f"|c[gruppo] {personaggio.key}:|n {testo}")
-    return True, f"|c[gruppo] tu:|n {testo}"
+            # cio' che scrive il giocatore (testo) non si traduce
+            membro.msg(T("|c[gruppo] {nome}:|n {testo}", "|c[group] {nome}:|n {testo}").format(
+                nome=personaggio.key, testo=testo))
+    return True, T("|c[gruppo] tu:|n {testo}", "|c[group] you:|n {testo}").format(testo=testo)
 
 
 def dividi_oro(personaggio):
@@ -232,30 +276,46 @@ def dividi_oro(personaggio):
     Ritorna (ok, messaggio)."""
     gruppo = [m for m in membri_gruppo(personaggio) if m.location == personaggio.location]
     if len(gruppo) <= 1:
-        return False, "Non hai nessun compagno di gruppo qui con cui dividere l'oro."
+        return False, T("Non hai nessun compagno di gruppo qui con cui dividere l'oro.",
+                        "You have no group mates here to split the gold with.")
     oro = personaggio.db.gold or 0
     if oro <= 0:
-        return False, "Non hai oro da dividere."
+        return False, T("Non hai oro da dividere.", "You have no gold to split.")
     quota = oro // len(gruppo)
     if quota <= 0:
-        return False, "Hai troppo poco oro per dividerlo tra tutti."
+        return False, T("Hai troppo poco oro per dividerlo tra tutti.",
+                        "You have too little gold to split among everyone.")
     personaggio.db.gold = oro - quota * (len(gruppo) - 1)
     for membro in gruppo:
         if membro is not personaggio:
             membro.db.gold = (membro.db.gold or 0) + quota
-            membro.msg(f"{personaggio.key} divide il bottino: ricevi {quota} oro.")
-    return True, f"Dividi {quota} oro a testa tra i {len(gruppo)} membri del gruppo presenti."
+            membro.msg(T("{nome} divide il bottino: ricevi {quota} oro.",
+                         "{nome} splits the loot: you receive {quota} gold.").format(
+                nome=personaggio.key, quota=quota))
+    return True, T("Dividi {quota} oro a testa tra i {n} membri del gruppo presenti.",
+                   "You split {quota} gold each among the {n} group members present.").format(
+        quota=quota, n=len(gruppo))
 
 
-def condividi_xp_gruppo(uccisore, xp):
+def condividi_xp_gruppo(uccisore, xp, vittima=None):
     """Se uccisore e' in un gruppo, l'XP viene divisa tra i membri
     presenti nella stessa stanza (uccisore incluso) invece di andare
     tutta a lui - confermato qualitativamente dalla fonte ("share the
     experience from killing"), formula di divisione non specificata:
-    scelta di design esplicita (divisione equa)."""
+    scelta di design esplicita (divisione equa).
+
+    Audit del 15 dicembre 2026 (CMB-5): l'XP da dividere era quella di chi
+    dava il colpo finale. Con un compagno di livello 0 a finire il mostro,
+    un personaggio di livello 100 prendeva 997 XP invece di 95, e il
+    compagno saliva di tre livelli senza rischi. Se si conosce la vittima,
+    la base e' l'XP che ne ricaverebbe il membro piu' forte presente (la
+    piu' bassa, world.esperienza.xp_da_uccisione), divisa fra tutti."""
     gruppo = [m for m in membri_gruppo(uccisore) if m.location == uccisore.location]
     if len(gruppo) <= 1:
         return {uccisore: xp}
+    if vittima is not None:
+        from world.esperienza import xp_da_uccisione
+        xp = min([xp] + [xp_da_uccisione(m, vittima) for m in gruppo if m is not uccisore])
     quota = max(1, xp // len(gruppo))
     return {membro: quota for membro in gruppo}
 
@@ -273,5 +333,7 @@ def assist_automatico(vittima, attaccante):
             and getattr(membro, "vivo", False)
             and not membro.db.combat_target
         ):
-            membro.location.msg_contents(f"{membro.key} si lancia in aiuto di {vittima.key}!")
+            membro.location.msg_contents(
+                T("{membro} si lancia in aiuto di {vittima}!", "{membro} rushes to {vittima}'s aid!"),
+                mapping={"membro": membro, "vittima": vittima})
             membro.avvia_combattimento(attaccante)

@@ -34,4 +34,28 @@ class ServerSession(BaseServerSession):
     through their session(s).
     """
 
-    pass
+    def data_in(self, **kwargs):
+        """Le due lingue (world/lingua.py): ogni ingresso dal client (il
+        testo dei comandi, ma anche il login via GMCP, le altre funzioni
+        OOB e il client web) gira nella lingua di chi lo manda, e alla
+        fine la lingua attiva torna quella di prima (l'italiano).
+
+        Audit del 15 dicembre 2026 (LIN-1): solo l'inputfunc `text`
+        impostava e ripristinava la lingua; dopo un `Core.Login` via GMCP
+        la lingua del giocatore restava attiva per tutti."""
+        from world.lingua import con_lingua, lingua_di
+
+        with con_lingua(lingua_di(self)):
+            return super().data_in(**kwargs)
+
+    def data_out(self, **kwargs):
+        """Le due lingue (world/lingua.py): ogni Testo bilingue che arriva
+        fin qui esce nella lingua di chi sta dall'altra parte di questa
+        sessione. E' l'ultimo punto prima del client: da qui passano i
+        messaggi di oggetti, personaggi, account e sessioni."""
+        from world.lingua import contiene_testo, lingua_di, nel_testo
+
+        if any(contiene_testo(v) for v in kwargs.values()):
+            lingua = lingua_di(self)
+            kwargs = {k: nel_testo(v, lingua) for k, v in kwargs.items()}
+        return super().data_out(**kwargs)

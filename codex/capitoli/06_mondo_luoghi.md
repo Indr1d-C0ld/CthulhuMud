@@ -10,7 +10,7 @@ Il mondo di gioco è ambientato negli anni '20 del XX secolo. Ad oggi le zone ef
   - **Ulthar**, la città dei gatti (5 vie, la piazza-fontana, il tempio, la Fucina di Maro);
   - **Zoog Village**, il villaggio degli Zoog nel Bosco Incantato (19 location nominate);
   - un **connettivo regionale** di sentieri che collega le due zone e un tratto di Dylath-Leen (il crocevia, i sentieri verso Ulthar/il Bosco/il fiume Skai, e due punti di passaggio - Nir e Hatheg - nominati ma non ancora esplorabili).
-- **Il relitto dello U-29** ("Nightmare Submarine"), un piccolo dungeon autoconclusivo di 23 stanze al largo della costa di Arkham.
+- **Il relitto dello U-29** ("Nightmare Submarine"), un piccolo dungeon autoconclusivo di 23 stanze al largo della costa di Arkham, più il mare aperto da cui ci si arriva.
 - **L'Ufficio della Gilda dei Cacciatori di Taglie** a Dylath-Leen.
 
 A queste si aggiungono quattro **aree di partenza non umane** — Y'ha-nthlei dei Profondi, la Nave Madre Mi-Go, la Struttura di Addestramento su Yuggoth e la Grande Biblioteca Yithiana — descritte più sotto nella sezione dedicata. A differenza di Arkham, Cairo, Ulthar, Zoog Village e del sommergibile, per queste quattro il sito originale non pubblica alcuna mappa: sono quindi una **scelta di design di questo porting**, costruita direttamente sui racconti di Lovecraft.
@@ -131,7 +131,7 @@ Nessuno dei sette ha un orario indicato dalla fonte: restano sempre visitabili.
 | Il Grand Hotel di Arkham | 452 Via Jenkin Nord |
 | Hotel Miskatonic | 742 Via Pickman Ovest |
 
-Ognuno dei quattro alberghi del gioco (i tre di Arkham più l'Anubis Hotel del Cairo) ospita un NPC albergatore di ambientazione (senza inventario in vendita: la fonte non descrive un vero commercio in albergo) e il comando `ALLOGGIA` (`commands/cthulhu_inn.py`) permette di affittare una camera — meccanica di design costruita per dare un uso concreto agli edifici-albergo, in assenza di una descrizione meccanica dettagliata nella fonte.
+Ognuno dei quattro alberghi del gioco (i tre di Arkham più l'Anubis Hotel del Cairo) ospita un NPC albergatore di ambientazione (senza inventario in vendita: la fonte non descrive un vero commercio in albergo) e il comando `ALLOGGIA` (in inglese `LODGE`, `commands/cthulhu_inn.py`) permette di affittare una camera — meccanica di design costruita per dare un uso concreto agli edifici-albergo, in assenza di una descrizione meccanica dettagliata nella fonte.
 
 ### Luoghi all'aperto (3)
 
@@ -227,7 +227,7 @@ con un bonus di +20 se il personaggio è sotto l'effetto dell'incantesimo **Tran
 
 ### Come uscire: il comando WAKE
 
-`WAKE` (alias `SVEGLIATI`/`SVEGLIA`) riporta il personaggio dalle Dreamlands alla propria stanza di RECALL nel mondo reale. Funziona anche su un altro personaggio addormentato nelle Dreamlands, correggendo un bug reale della prima implementazione (la logica di risveglio viveva solo dentro l'auto-risveglio). Fuori dalle Dreamlands, `WAKE` senza bersaglio equivale invece a rialzarsi in piedi (fa parte del sistema REST/SLEEP/STAND, vedi il capitolo su movimento e posizione).
+`WAKE` (alias `SVEGLIATI`/`SVEGLIA`) riporta il personaggio dalle Dreamlands alla propria stanza di RECALL nel mondo reale. Funziona anche su un altro personaggio addormentato nelle Dreamlands, correggendo un bug reale della prima implementazione (la logica di risveglio viveva solo dentro l'auto-risveglio). Fuori dalle Dreamlands, `WAKE` senza bersaglio equivale invece a rialzarsi in piedi (fa parte del sistema REST/SLEEP/STAND, vedi il capitolo su movimento e posizione). Né `DREAM` né `WAKE` dalle Dreamlands si possono usare nel mezzo di un combattimento (dal 16 dicembre 2026: erano una fuga gratuita e un richiamo da qualunque punto del mondo).
 
 **Morire nelle Dreamlands.** Il porting non introduce alcuna regola speciale: il comportamento di morte standard del gioco (il cadavere resta dove si muore, il respawn riporta sempre alla propria stanza RESPAWN nel mondo reale) produce già naturalmente l'effetto desiderato — morire in sogno lascia cadavere e oggetti nelle Dreamlands, irraggiungibili finché non ci si torna a sognare.
 

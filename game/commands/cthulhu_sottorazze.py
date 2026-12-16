@@ -10,15 +10,60 @@ import random
 
 from evennia.commands.default.muxcommand import MuxCommand
 from world.colori import orrore, pericolo
+from world.lingua import N, T, imposta_bilingue, unisci
 
 PROBABILITA_FUGA_GROWL = 40  # non specificato dalla fonte
+# Audit del 15 dicembre 2026 (CMB-12, CMB-33): GROWL, MESMERIZE e MAJESTY
+# erano gratuiti e ripetibili all'infinito. Costi minimi (scelta di design,
+# la fonte non da' cifre):
+COSTO_LUMEN_GROWL = 5        # lumen per ogni WERE GROWL
+COSTO_SANGUE_MESMERIZE = 5   # sangue per ogni VAMPIRE MESMERIZE
+SANGUE_MINIMO_MAESTA = 5     # sangue minimo da spendere in VAMPIRE MAJESTY
 
 from world.sottorazze import (
     NOMI_SOTTORAZZA, diventa_sottorazza, induce, moltiplicatore_generazione,
     spendi_pool, applica_buff_temporaneo, fase_lunare, luna_piena, lineage_di,
     guadagna_pool, vittima_vulnerabile_a_drenaggio, probabilita_dominate,
-    were_puo_trasformarsi_a_volonta, tenta_bite,
+    were_puo_trasformarsi_a_volonta, tenta_bite, accetta_induzione,
 )
+
+# Audit del 15 dicembre 2026 (CMB-4): "lich enhance 0", "were regen 0" e
+# simili davano il potenziamento senza spendere nulla.
+SPESA_MINIMA = T("Devi spendere almeno 1.", "You must spend at least 1.")
+
+
+def _quantita(testo):
+    """La quantita' scritta dal giocatore, o None. Audit del 15 dicembre
+    2026 (CMB-17): `isdigit()` vale anche per «²», che poi `int()` rifiuta
+    con un traceback; world/numeri.py accetta solo le cifre 0-9."""
+    from world.numeri import intero
+    return intero(testo or "", massimo=10 ** 6)
+
+
+def _azzera_se_senza_script(personaggio, campo):
+    """Un flag rimasto vero senza il suo script di scadenza (dati salvati
+    prima della correzione CMB-25) non deve diventare il "valore di prima"
+    da ripristinare, o resterebbe vero per sempre."""
+    if not [s for s in personaggio.scripts.get(f"buff_{campo}") if s.is_active]:
+        setattr(personaggio.db, campo, 0)
+
+
+def _spaventabile(presente, caller):
+    """Un PNG che GROWL e MAJESTY possono spaventare. Audit del 15 dicembre
+    2026 (CMB-12): GROWL cacciava via istruttori e mercanti intoccabili, che
+    poi non tornavano piu' al loro posto. Ora solo creature ostili, non
+    intoccabili, non di guardia (sentinella) e piu' deboli di chi ringhia."""
+    from world.esperienza import livello_effettivo
+    from world.pk import e_intoccabile
+    return (
+        presente is not caller
+        and presente.is_typeclass("typeclasses.npcs.NPC", exact=False)
+        and getattr(presente, "vivo", False)
+        and not e_intoccabile(presente)
+        and not presente.db.sentinella
+        and presente.db.ostile
+        and livello_effettivo(presente) < livello_effettivo(caller)
+    )
 
 
 class CmdSubrace(MuxCommand):
@@ -34,6 +79,18 @@ class CmdSubrace(MuxCommand):
     soli con LICH BESTOW / VAMPIRE EMBRACE / WERE BITE).
     """
 
+    help_en = """
+    (staff) grant a permanent subrace to a character
+
+    Usage:
+      subrace <character> <lich/vampire/were>
+
+    No page of the original source describes a ritual or a quest for
+    becoming a member of a subrace for the FIRST time: here it is an
+    action reserved to the staff (players then spread on their own
+    with LICH BESTOW / VAMPIRE EMBRACE / WERE BITE).
+    """
+
     key = "subrace"
     locks = "cmd:perm(Builder)"
 
@@ -41,7 +98,8 @@ class CmdSubrace(MuxCommand):
         caller = self.caller
         parti = self.args.split(None, 1) if self.args else []
         if len(parti) != 2 or parti[1].lower() not in NOMI_SOTTORAZZA:
-            caller.msg("Uso: subrace <personaggio> <lich|vampire|were>")
+            caller.msg(T("Uso: subrace <personaggio> <lich||vampire||were>",
+                         "Usage: subrace <character> <lich||vampire||were>"))
             return
         bersaglio = caller.search(parti[0])
         if not bersaglio:
@@ -51,12 +109,16 @@ class CmdSubrace(MuxCommand):
         if ok:
             bersaglio.msg(
                 orrore(
-                    f"Sei diventato/a {NOMI_SOTTORAZZA[parti[1].lower()]}: un cambiamento "
-                    "permanente, senza ritorno."
+                    T("Sei diventato/a {sottorazza}: un cambiamento "
+                      "permanente, senza ritorno.",
+                      "You have become a {sottorazza}: a permanent "
+                      "change, with no way back.").format(sottorazza=NOMI_SOTTORAZZA[parti[1].lower()])
                 )
             )
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): portata
+# dell'elenco confermata dalla fonte originale (helps/lineage.txt).
 class CmdLineage(MuxCommand):
     """
     mostra razza, sottorazza, generazione e ascendenza di tutti i connessi
@@ -64,9 +126,20 @@ class CmdLineage(MuxCommand):
     Uso:
       lineage
 
-    Confermato dalla fonte (helps/lineage.txt): mostra TUTTI i
-    personaggi attualmente connessi, non solo chi e' nella tua stanza.
-    Chi ha attivato PRIVACY non compare nell'elenco di nessun altro.
+    Mostra TUTTI i personaggi attualmente connessi, non solo chi e'
+    nella tua stanza. Chi ha attivato PRIVACY non compare nell'elenco di
+    nessun altro.
+    """
+
+    help_en = """
+    show the race, subrace, generation and ancestry of everyone connected
+
+    Usage:
+      lineage
+
+    It shows ALL the characters currently connected, not only those in
+    your room. Whoever has turned on PRIVACY does not appear in anyone
+    else's list.
     """
 
     key = "lineage"
@@ -81,13 +154,15 @@ class CmdLineage(MuxCommand):
             if o.sessions.count() > 0 and not o.db.privacy_lineage
         ]
         if not personaggi:
-            caller.msg("Non c'e' nessuno da mostrare al momento.")
+            caller.msg(T("Non c'e' nessuno da mostrare al momento.", "There is no one to show right now."))
             return
-        righe = ["|wLignaggio dei personaggi connessi:|n"]
-        righe += [f"  {lineage_di(p)}" for p in personaggi]
+        righe = [T("|wLignaggio dei personaggi connessi:|n", "|wLineage of the connected characters:|n")]
+        righe += ["  " + lineage_di(p) for p in personaggi]
         caller.msg("\n".join(righe))
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): comando
+# confermato dalla fonte originale (helps/lineage.txt).
 class CmdPrivacy(MuxCommand):
     """
     alterna se compari nell'elenco di LINEAGE altrui
@@ -95,8 +170,20 @@ class CmdPrivacy(MuxCommand):
     Uso:
       privacy
 
-    Confermato dalla fonte (helps/lineage.txt): se non vuoi che queste
-    informazioni siano mostrate, usa il comando PRIVACY per nasconderle.
+    Se non vuoi che razza, sottorazza, generazione e ascendenza siano
+    mostrate agli altri con LINEAGE, usa PRIVACY per nasconderle; usalo
+    di nuovo per tornare visibile.
+    """
+
+    help_en = """
+    toggle whether you appear in other people's LINEAGE list
+
+    Usage:
+      privacy
+
+    If you don't want your race, subrace, generation and ancestry shown
+    to others through LINEAGE, use PRIVACY to hide them; use it again to
+    become visible.
     """
 
     key = "privacy"
@@ -106,8 +193,11 @@ class CmdPrivacy(MuxCommand):
     def func(self):
         caller = self.caller
         caller.db.privacy_lineage = not caller.db.privacy_lineage
-        stato = "attiva" if caller.db.privacy_lineage else "disattivata"
-        caller.msg(f"Privacy ora {stato}: {'non comparirai' if caller.db.privacy_lineage else 'comparirai'} in LINEAGE.")
+        stato = T("attiva", "on") if caller.db.privacy_lineage else T("disattivata", "off")
+        comparirai = (T("non comparirai", "you won't appear") if caller.db.privacy_lineage
+                      else T("comparirai", "you will appear"))
+        caller.msg(T("Privacy ora {stato}: {comparirai} in LINEAGE.",
+                     "Privacy now {stato}: {comparirai} in LINEAGE.").format(stato=stato, comparirai=comparirai))
 
 
 class CmdLich(MuxCommand):
@@ -122,6 +212,29 @@ class CmdLich(MuxCommand):
       lich strike <vittima> <quantita>
       lich enhance <quantita>
       lich bestow <vittima>
+      lich accept
+
+    BESTOW offre il tuo lignaggio a un altro Lich presente, solo se lo
+    avvicina alla 1a generazione: diventa effettivo quando lui/lei lo
+    accetta con LICH ACCEPT (entro due minuti).
+    """
+
+    help_en = """
+    Lich commands
+
+    Usage:
+      lich
+      lich touch <victim>
+      lich dominate <npc>
+      lich empower <amount>
+      lich strike <victim> <amount>
+      lich enhance <amount>
+      lich bestow <victim>
+      lich accept
+
+    BESTOW offers your lineage to another Lich in the room, only if it
+    brings them closer to the 1st generation: it takes effect when they
+    accept it with LICH ACCEPT (within two minutes).
     """
 
     key = "lich"
@@ -130,14 +243,18 @@ class CmdLich(MuxCommand):
     def func(self):
         caller = self.caller
         if caller.db.sottorazza != "lich":
-            caller.msg("Non sei un Lich.")
+            caller.msg(T("Non sei un Lich.", "You are not a Lich."))
             return
         parti = self.args.split(None, 1) if self.args else []
         if not parti:
             caller.msg(
-                f"Sei un Lich di generazione {caller.db.generazione}. "
-                f"Potere: {caller.db.pool_sottorazza or 0}.\n"
-                "Uso: lich touch/dominate/empower/strike/enhance/bestow ..."
+                T("Sei un Lich di generazione {generazione}. "
+                  "Potere: {pool}.\n"
+                  "Uso: lich touch/dominate/empower/strike/enhance/bestow ...",
+                  "You are a Lich of generation {generazione}. "
+                  "Power: {pool}.\n"
+                  "Usage: lich touch/dominate/empower/strike/enhance/bestow ...").format(
+                    generazione=caller.db.generazione, pool=caller.db.pool_sottorazza or 0)
             )
             return
         sotto, resto = parti[0].lower(), (parti[1] if len(parti) > 1 else "")
@@ -154,60 +271,77 @@ class CmdLich(MuxCommand):
             self._enhance(caller, resto)
         elif sotto == "bestow":
             self._bestow(caller, resto)
+        elif sotto in ("accept", "accetta"):
+            caller.msg(accetta_induzione(caller, "lich")[1])
         else:
-            caller.msg("Sottocomando sconosciuto.")
+            caller.msg(T("Sottocomando sconosciuto.", "Unknown subcommand."))
 
     def _touch(self, caller, nome):
         vittima = caller.search(nome, quiet=True)
         vittima = vittima[0] if vittima else None
         if not vittima:
-            caller.msg(f"Non vedi '{nome}' qui.")
+            caller.msg(T("Non vedi '{nome}' qui.", "You don't see '{nome}' here.").format(nome=nome))
+            return
+        # Audit del 15 dicembre 2026 (CMB-3): drenare il mana di chi dorme
+        # e' un'aggressione, e non consultava le regole PK (un newbie
+        # addormentato si poteva svuotare).
+        from world.pk import aggredisci
+        if not aggredisci(caller, vittima):
             return
         if vittima.db.sottorazza in ("lich", "vampire"):
-            caller.msg(f"{vittima.key} e' gia' non-morto/a: non ha mana da offrirti in questo modo.")
+            caller.msg(T("{vittima} e' gia' non-morto/a: non ha mana da offrirti in questo modo.",
+                         "{vittima} is already undead: it has no mana to offer you this way.").format(vittima=N(vittima)))
             return
         if not vittima_vulnerabile_a_drenaggio(vittima):
-            caller.msg(f"{vittima.key} e' sveglio/a: puoi drenare mana solo da una vittima addormentata.")
+            caller.msg(T("{vittima} e' sveglio/a: puoi drenare mana solo da una vittima addormentata.",
+                         "{vittima} is awake: you can only drain mana from a sleeping victim.").format(vittima=N(vittima)))
             return
         mana = vittima.db.mana or 0
         if mana <= 0:
-            caller.msg(f"{vittima.key} non ha mana da offrire.")
+            caller.msg(T("{vittima} non ha mana da offrire.", "{vittima} has no mana to offer.").format(vittima=N(vittima)))
             return
         drenato = min(mana, int(10 * moltiplicatore_generazione(caller)))
         vittima.db.mana = mana - drenato
         guadagno = guadagna_pool(caller, drenato)
-        caller.msg(f"Drenati {drenato} mana da {vittima.key} (potere ora {caller.db.pool_sottorazza}, +{guadagno}).")
+        caller.msg(T("Drenati {drenato} mana da {vittima} (potere ora {pool}, +{guadagno}).",
+                     "You drain {drenato} mana from {vittima} (power now {pool}, +{guadagno}).").format(
+            drenato=drenato, vittima=N(vittima), pool=caller.db.pool_sottorazza, guadagno=guadagno))
 
     def _dominate(self, caller, nome):
         npc = caller.search(nome, quiet=True)
         npc = npc[0] if npc else None
         if not npc or not npc.is_typeclass("typeclasses.npcs.NPC", exact=False):
-            caller.msg("Bersaglio non valido.")
+            caller.msg(T("Bersaglio non valido.", "Invalid target."))
             return
         from world.pk import e_intoccabile, messaggio_intoccabile
         if e_intoccabile(npc):
             caller.msg(messaggio_intoccabile(npc))
             return
         if not npc.db.non_morto:
-            caller.msg(f"{npc.key} non e' un non-morto.")
+            caller.msg(T("{npc} non e' un non-morto.", "{npc} is not undead.").format(npc=N(npc)))
             return
         if npc.db.ostile:
-            caller.msg(f"{npc.key} e' troppo ostile per essere dominato.")
+            caller.msg(T("{npc} e' troppo ostile per essere dominato.",
+                         "{npc} is too hostile to be dominated.").format(npc=N(npc)))
             return
         percentuale = probabilita_dominate(caller, npc)
         if random.randint(1, 100) > percentuale:
-            caller.msg(f"{npc.key} resiste alla tua volonta' di dominarlo.")
+            caller.msg(T("{npc} resiste alla tua volonta' di dominarlo.",
+                         "{npc} resists your will to dominate it.").format(npc=N(npc)))
             return
         npc.db.dominato_da = caller.key
-        caller.msg(f"{npc.key} si inchina alla tua volonta'.")
+        caller.msg(T("{npc} si inchina alla tua volonta'.", "{npc} bows to your will.").format(npc=N(npc)))
 
     def _empower(self, caller, testo):
-        if not testo.strip().isdigit():
-            caller.msg("Uso: lich empower <quantita>")
+        if _quantita(testo) is None:
+            caller.msg(T("Uso: lich empower <quantita>", "Usage: lich empower <amount>"))
             return
-        quantita = int(testo.strip())
+        quantita = _quantita(testo)
+        if quantita <= 0:
+            caller.msg(SPESA_MINIMA)
+            return
         if not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza potere.")
+            caller.msg(T("Non hai abbastanza potere.", "You don't have enough power."))
             return
         durata = 20 + quantita
         bonus = max(1, int(quantita * moltiplicatore_generazione(caller) // 2))
@@ -217,31 +351,52 @@ class CmdLich(MuxCommand):
         # (vedi typeclasses/living.py:calcola_hit_chance).
         applica_buff_temporaneo(
             caller, "bonus_incantesimi", bonus, durata,
-            messaggio_scadenza="Il potere che avvolgeva i tuoi incantesimi svanisce.",
+            messaggio_scadenza=T("Il potere che avvolgeva i tuoi incantesimi svanisce.",
+                                 "The power that wrapped your spells fades away."),
         )
         applica_buff_temporaneo(caller, "lich_empower_no_armi", 1, durata)
         caller.msg(
-            f"I tuoi incantesimi si potenziano per {durata} secondi "
-            "(non puoi impugnare armi finche' l'effetto e' attivo)."
+            T("I tuoi incantesimi si potenziano per {durata} secondi "
+              "(non puoi impugnare armi finche' l'effetto e' attivo).",
+              "Your spells are empowered for {durata} seconds "
+              "(you can't wield weapons while the effect lasts).").format(durata=durata)
         )
 
     def _strike(self, caller, resto):
         parti = resto.rsplit(None, 1)
-        if len(parti) != 2 or not parti[1].isdigit():
-            caller.msg("Uso: lich strike <vittima> <quantita>")
+        if len(parti) != 2 or _quantita(parti[1]) is None:
+            caller.msg(T("Uso: lich strike <vittima> <quantita>", "Usage: lich strike <victim> <amount>"))
             return
         vittima = caller.search(parti[0], quiet=True)
         vittima = vittima[0] if vittima else None
         if not vittima:
-            caller.msg(f"Non vedi '{parti[0]}' qui.")
+            caller.msg(T("Non vedi '{nome}' qui.", "You don't see '{nome}' here.").format(nome=parti[0]))
             return
-        quantita = int(parti[1])
+        # Analisi del 13 dicembre 2026: la ricerca trova anche oggetti,
+        # uscite e il Lich stesso. Su un bersaglio non vivente
+        # subisci_danno() non esiste e il comando si schiantava DOPO aver
+        # gia' speso il potere; e nessuna regola PK veniva consultata.
+        if vittima is caller or not hasattr(vittima, "subisci_danno"):
+            caller.msg(T("Puoi scagliare il tuo potere solo contro un'altra creatura vivente.",
+                         "You can only hurl your power at another living creature."))
+            return
+        from world.pk import puo_aggredire
+        ok, messaggio = puo_aggredire(caller, vittima)
+        if not ok:
+            caller.msg(messaggio)
+            return
+        quantita = _quantita(parti[1])
+        if quantita <= 0:
+            caller.msg(T("Uso: lich strike <vittima> <quantita>", "Usage: lich strike <victim> <amount>"))
+            return
         if not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza potere.")
+            caller.msg(T("Non hai abbastanza potere.", "You don't have enough power."))
             return
         danno = int(quantita * moltiplicatore_generazione(caller))
         caller.location.msg_contents(
-            pericolo(f"{caller.key} scaglia potere grezzo contro {vittima.key} per {danno} danni!")
+            pericolo(T("{attore} scaglia potere grezzo contro {vittima} per {danno} danni!",
+                       "{attore} hurls raw power at {vittima} for {danno} damage!")),
+            mapping={"attore": caller, "vittima": vittima, "danno": danno},
         )
         morto = vittima.subisci_danno(danno)
         if morto:
@@ -249,12 +404,15 @@ class CmdLich(MuxCommand):
             gestisci_morte(vittima, caller)
 
     def _enhance(self, caller, testo):
-        if not testo.strip().isdigit():
-            caller.msg("Uso: lich enhance <quantita>")
+        if _quantita(testo) is None:
+            caller.msg(T("Uso: lich enhance <quantita>", "Usage: lich enhance <amount>"))
             return
-        quantita = int(testo.strip())
+        quantita = _quantita(testo)
+        if quantita <= 0:
+            caller.msg(SPESA_MINIMA)
+            return
         if not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza potere.")
+            caller.msg(T("Non hai abbastanza potere.", "You don't have enough power."))
             return
         durata = 20 + quantita
         bonus = max(1, int(quantita * moltiplicatore_generazione(caller) // 3))
@@ -263,15 +421,18 @@ class CmdLich(MuxCommand):
         # stessi: qui si usano mod_temp_int/mod_temp_wis, gia' letti
         # da Character.valore_attributo() per altri incantesimi.
         applica_buff_temporaneo(caller, "mod_temp_int", bonus, durata,
-                                 messaggio_scadenza="La tua mente torna alla sua acutezza normale.")
+                                 messaggio_scadenza=T("La tua mente torna alla sua acutezza normale.",
+                                                      "Your mind returns to its normal sharpness."))
         applica_buff_temporaneo(caller, "mod_temp_wis", bonus, durata)
-        caller.msg(f"La tua mente si acuisce per {durata} secondi (+{bonus} INT, +{bonus} WIS).")
+        caller.msg(T("La tua mente si acuisce per {durata} secondi (+{bonus} INT, +{bonus} WIS).",
+                     "Your mind sharpens for {durata} seconds (+{bonus} INT, +{bonus} WIS).").format(
+            durata=durata, bonus=bonus))
 
     def _bestow(self, caller, nome):
         vittima = caller.search(nome, quiet=True)
         vittima = vittima[0] if vittima else None
         if not vittima:
-            caller.msg(f"Non vedi '{nome}' qui.")
+            caller.msg(T("Non vedi '{nome}' qui.", "You don't see '{nome}' here.").format(nome=nome))
             return
         ok, messaggio = induce(caller, vittima, "lich")
         caller.msg(messaggio)
@@ -290,6 +451,34 @@ class CmdVampire(MuxCommand):
       vampire majesty <sangue>
       vampire mistform <sangue>
       vampire embrace <vittima>
+      vampire accept
+
+    EMBRACE offre il tuo lignaggio a un altro Vampiro presente, solo se
+    lo avvicina alla 1a generazione: diventa effettivo quando lui/lei lo
+    accetta con VAMPIRE ACCEPT (entro due minuti). MESMERIZE, MAJESTY e
+    MISTFORM costano sangue; MESMERIZE e MAJESTY non valgono su chi e'
+    intoccabile.
+    """
+
+    help_en = """
+    Vampire commands
+
+    Usage:
+      vampire
+      vampire suck <victim>
+      vampire fangs
+      vampire mesmerize <npc> <command>
+      vampire enhance <blood>
+      vampire majesty <blood>
+      vampire mistform <blood>
+      vampire embrace <victim>
+      vampire accept
+
+    EMBRACE offers your lineage to another Vampire in the room, only if
+    it brings them closer to the 1st generation: it takes effect when
+    they accept it with VAMPIRE ACCEPT (within two minutes). MESMERIZE,
+    MAJESTY and MISTFORM cost blood; MESMERIZE and MAJESTY do not work on
+    untouchable characters.
     """
 
     key = "vampire"
@@ -298,14 +487,18 @@ class CmdVampire(MuxCommand):
     def func(self):
         caller = self.caller
         if caller.db.sottorazza != "vampire":
-            caller.msg("Non sei un Vampiro.")
+            caller.msg(T("Non sei un Vampiro.", "You are not a Vampire."))
             return
         parti = self.args.split(None, 1) if self.args else []
         if not parti:
             caller.msg(
-                f"Sei un Vampiro di generazione {caller.db.generazione}. "
-                f"Sangue: {caller.db.pool_sottorazza or 0}.\n"
-                "Uso: vampire suck/fangs/mesmerize/enhance/majesty/mistform/embrace ..."
+                T("Sei un Vampiro di generazione {generazione}. "
+                  "Sangue: {pool}.\n"
+                  "Uso: vampire suck/fangs/mesmerize/enhance/majesty/mistform/embrace ...",
+                  "You are a Vampire of generation {generazione}. "
+                  "Blood: {pool}.\n"
+                  "Usage: vampire suck/fangs/mesmerize/enhance/majesty/mistform/embrace ...").format(
+                    generazione=caller.db.generazione, pool=caller.db.pool_sottorazza or 0)
             )
             return
         sotto, resto = parti[0].lower(), (parti[1] if len(parti) > 1 else "")
@@ -324,38 +517,62 @@ class CmdVampire(MuxCommand):
             self._mistform(caller, resto)
         elif sotto == "embrace":
             self._embrace(caller, resto)
+        elif sotto in ("accept", "accetta"):
+            caller.msg(accetta_induzione(caller, "vampire")[1])
         else:
-            caller.msg("Sottocomando sconosciuto.")
+            caller.msg(T("Sottocomando sconosciuto.", "Unknown subcommand."))
 
     def _suck(self, caller, nome):
         vittima = caller.search(nome, quiet=True)
         vittima = vittima[0] if vittima else None
         if not vittima:
-            caller.msg(f"Non vedi '{nome}' qui.")
+            caller.msg(T("Non vedi '{nome}' qui.", "You don't see '{nome}' here.").format(nome=nome))
+            return
+        if vittima is caller or not hasattr(vittima, "subisci_danno"):
+            caller.msg(T("Puoi succhiare sangue solo da un'altra creatura vivente.",
+                         "You can only suck blood from another living creature."))
+            return
+        # Analisi del 13 dicembre 2026: il morso fa danno vero, ma non
+        # consultava le regole sulle uccisioni fra giocatori.
+        from world.pk import puo_aggredire
+        ok, messaggio = puo_aggredire(caller, vittima)
+        if not ok:
+            caller.msg(messaggio)
             return
         if not vittima_vulnerabile_a_drenaggio(vittima):
-            caller.msg(f"{vittima.key} e' sveglio/a: puoi succhiare sangue solo da una vittima addormentata.")
+            caller.msg(T("{vittima} e' sveglio/a: puoi succhiare sangue solo da una vittima addormentata.",
+                         "{vittima} is awake: you can only suck blood from a sleeping victim.").format(vittima=N(vittima)))
             return
         divario = max(0, (vittima.livello_per_equip() if hasattr(vittima, "livello_per_equip") else 1)
                       - caller.livello_per_equip())
         prelievo = 10 + divario
         danno = max(1, prelievo // 5)
-        vittima.subisci_danno(danno)
+        morto = vittima.subisci_danno(danno)
         guadagno = guadagna_pool(caller, prelievo)
-        caller.location.msg_contents(pericolo(f"{caller.key} affonda i denti in {vittima.key}."))
-        caller.msg(f"Sangue ora: {caller.db.pool_sottorazza} (+{guadagno}).")
+        caller.location.msg_contents(
+            pericolo(T("{attore} affonda i denti in {vittima}.", "{attore} sinks their teeth into {vittima}.")),
+            mapping={"attore": caller, "vittima": vittima})
+        caller.msg(T("Sangue ora: {pool} (+{guadagno}).", "Blood now: {pool} (+{guadagno}).").format(
+            pool=caller.db.pool_sottorazza, guadagno=guadagno))
+        # Analisi del 13 dicembre 2026: il morso poteva portare la vittima
+        # a 0 HP senza che la sua morte venisse mai gestita.
+        if morto:
+            from world.combat import gestisci_morte
+            gestisci_morte(vittima, caller)
 
     def _fangs(self, caller):
         caller.db.zanne_visibili = not caller.db.zanne_visibili
         if caller.db.zanne_visibili:
-            caller.location.msg_contents(orrore(f"{caller.key} scopre due zanne affilate."))
+            caller.location.msg_contents(orrore(T("{attore} scopre due zanne affilate.", "{attore} bares two sharp fangs.")),
+                                         mapping={"attore": caller})
         else:
-            caller.location.msg_contents(orrore(f"{caller.key} nasconde le zanne."))
+            caller.location.msg_contents(orrore(T("{attore} nasconde le zanne.", "{attore} hides their fangs.")),
+                                         mapping={"attore": caller})
 
     def _mesmerize(self, caller, resto):
         parti = resto.split(None, 1)
         if len(parti) != 2:
-            caller.msg("Uso: vampire mesmerize <npc> <comando>")
+            caller.msg(T("Uso: vampire mesmerize <npc> <comando>", "Usage: vampire mesmerize <npc> <command>"))
             return
         bersaglio = caller.search(parti[0], quiet=True)
         bersaglio = bersaglio[0] if bersaglio else None
@@ -363,36 +580,66 @@ class CmdVampire(MuxCommand):
         # comandi non distruttivi - scelta di design piu' prudente
         # della fonte, che teoricamente lo permetteva anche tra vampiri
         if not bersaglio or not bersaglio.is_typeclass("typeclasses.npcs.NPC", exact=False):
-            caller.msg("Puoi ammaliare solo un NPC (per sicurezza, mai un altro giocatore).")
+            caller.msg(T("Puoi ammaliare solo un NPC (per sicurezza, mai un altro giocatore).",
+                         "You can only mesmerize an NPC (for safety, never another player)."))
             return
-        comando_sicuro = parti[1].split()[0].lower()
+        # Audit del 15 dicembre 2026 (CMB-33): gratis, su chiunque (anche
+        # istruttori e mercanti), con codici colore e senza che la stanza
+        # sapesse chi faceva parlare il PNG.
+        from world.pk import e_intoccabile
+        if e_intoccabile(bersaglio):
+            caller.msg(T("La volonta' di {npc} non si piega al tuo sguardo.",
+                         "{npc}'s will does not bend to your gaze.").format(npc=N(bersaglio)))
+            return
+        from evennia.utils.ansi import strip_ansi
+        comando = strip_ansi(parti[1]).replace("|", "")
+        comando_sicuro = (comando.split() or [""])[0].lower()
         if comando_sicuro not in ("say", "pose", "look", "dire", "posa", "guarda"):
-            caller.msg("Puoi far fare all'NPC solo azioni innocue (say/pose/look).")
+            caller.msg(T("Puoi far fare all'NPC solo azioni innocue (say/pose/look).",
+                         "You can only make the NPC do harmless things (say/pose/look)."))
             return
-        bersaglio.execute_cmd(parti[1])
-        caller.msg(f"Ammalii {bersaglio.key}.")
+        if not spendi_pool(caller, COSTO_SANGUE_MESMERIZE):
+            caller.msg(T("Ti serve almeno {costo} di sangue.", "You need at least {costo} blood.").format(
+                costo=COSTO_SANGUE_MESMERIZE))
+            return
+        caller.location.msg_contents(
+            orrore(T("{attore} fissa {npc} negli occhi, e lo sguardo di {npc} si svuota.",
+                     "{attore} stares into {npc}'s eyes, and {npc}'s gaze goes blank.")),
+            mapping={"attore": caller, "npc": bersaglio})
+        bersaglio.execute_cmd(comando)
+        caller.msg(T("Ammalii {npc}.", "You mesmerize {npc}.").format(npc=N(bersaglio)))
 
     def _enhance(self, caller, testo):
-        if not testo.strip().isdigit():
-            caller.msg("Uso: vampire enhance <sangue>")
+        if _quantita(testo) is None:
+            caller.msg(T("Uso: vampire enhance <sangue>", "Usage: vampire enhance <blood>"))
             return
-        quantita = int(testo.strip())
+        quantita = _quantita(testo)
+        if quantita <= 0:
+            caller.msg(SPESA_MINIMA)
+            return
         if not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza sangue.")
+            caller.msg(T("Non hai abbastanza sangue.", "You don't have enough blood."))
             return
         durata = 20 + quantita
         bonus = int(quantita * moltiplicatore_generazione(caller) // 5)
         applica_buff_temporaneo(caller, "bonus_colpire", bonus, durata,
-                                messaggio_scadenza="Il vigore del sangue ti abbandona.")
-        caller.msg(f"Forza e saggezza crescono in te per {durata} secondi.")
+                                messaggio_scadenza=T("Il vigore del sangue ti abbandona.",
+                                                     "The vigor of the blood leaves you."))
+        caller.msg(T("Forza e saggezza crescono in te per {durata} secondi.",
+                     "Strength and wisdom swell within you for {durata} seconds.").format(durata=durata))
 
     def _majesty(self, caller, testo):
-        if not testo.strip().isdigit():
-            caller.msg("Uso: vampire majesty <sangue>")
+        if _quantita(testo) is None:
+            caller.msg(T("Uso: vampire majesty <sangue>", "Usage: vampire majesty <blood>"))
             return
-        quantita = int(testo.strip())
+        quantita = _quantita(testo)
+        if quantita < SANGUE_MINIMO_MAESTA:
+            # Audit del 15 dicembre 2026 (CMB-33)
+            caller.msg(T("Devi spendere almeno {n} di sangue.", "You must spend at least {n} blood.").format(
+                n=SANGUE_MINIMO_MAESTA))
+            return
         if not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza sangue.")
+            caller.msg(T("Non hai abbastanza sangue.", "You don't have enough blood."))
             return
         durata = 15 + quantita
         # helps/vampires.txt: "granting protection and frightening some
@@ -400,56 +647,54 @@ class CmdVampire(MuxCommand):
         # world/equipment.py:classe_armatura_totale (prima un campo
         # mai controllato da nessuno).
         applica_buff_temporaneo(caller, "classe_armatura_maesta", quantita // 3, durata,
-                                messaggio_scadenza="L'aura maestosa attorno a te svanisce.")
+                                messaggio_scadenza=T("L'aura maestosa attorno a te svanisce.",
+                                                     "The majestic aura around you fades."))
         caller.location.msg_contents(
-            orrore(f"{caller.key} si avvolge in un'aura maestosa e terribile.")
+            orrore(T("{attore} si avvolge in un'aura maestosa e terribile.",
+                     "{attore} is wreathed in a majestic and terrible aura.")),
+            mapping={"attore": caller},
         )
-        from world.esperienza import livello_effettivo
         spaventati = []
         for presente in list(caller.location.contents):
-            if (
-                presente is not caller
-                and presente.is_typeclass("typeclasses.npcs.NPC", exact=False)
-                and getattr(presente, "vivo", False)
-                and livello_effettivo(presente) < livello_effettivo(caller)
-            ):
+            if _spaventabile(presente, caller):
                 if presente.db.combat_target is caller:
                     presente.ferma_combattimento()
                 spaventati.append(presente)
         if spaventati:
             caller.location.msg_contents(
-                orrore(f"{', '.join(p.key for p in spaventati)} indietreggia/no, terrorizzato/i.")
+                orrore(T("{spaventati} indietreggia/no, terrorizzato/i.", "{spaventati} shrink back in terror.").format(
+                    spaventati=unisci(", ", [N(p) for p in spaventati])))
             )
 
     def _mistform(self, caller, testo):
-        if not testo.strip().isdigit():
-            caller.msg("Uso: vampire mistform <sangue>")
+        if _quantita(testo) is None:
+            caller.msg(T("Uso: vampire mistform <sangue>", "Usage: vampire mistform <blood>"))
             return
-        quantita = int(testo.strip())
+        quantita = _quantita(testo)
+        if quantita <= 0:
+            caller.msg(SPESA_MINIMA)
+            return
         if not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza sangue.")
+            caller.msg(T("Non hai abbastanza sangue.", "You don't have enough blood."))
             return
         durata = 10 + quantita * 2
-        caller.db.forma_nebbia = True
-        caller.location.msg_contents(orrore(f"{caller.key} si dissolve in una nube di nebbia rossastra."))
-        script = caller.scripts.add(
-            "typeclasses.scripts.SottorazzaBuffExpireScript", key="buff_forma_nebbia"
-        )
-        script.db.campo = "forma_nebbia"
-        script.db.valore_precedente = False
-        script.db.messaggio_scadenza = "Riprendi forma corporea."
-        # Fase K, ventiseiesima tornata: assegnare .interval come
-        # attributo non riarma il timer di uno script gia' avviato da
-        # .add() - va richiamato .start() esplicitamente (bug reale
-        # scoperto testando dal vivo, vedi world/sottorazze.py:
-        # applica_buff_temporaneo per lo stesso fix e la spiegazione).
-        script.start(interval=durata, force_restart=True)
+        caller.location.msg_contents(orrore(T("{attore} si dissolve in una nube di nebbia rossastra.",
+                                              "{attore} dissolves into a cloud of reddish mist.")),
+                                     mapping={"attore": caller})
+        # Audit del 15 dicembre 2026 (CMB-25): uno script nuovo a ogni uso,
+        # senza togliere il precedente: il primo a scadere toglieva la forma
+        # di nebbia a meta' del rinnovo. applica_buff_temporaneo tiene un
+        # solo script per campo e ne fa ripartire la durata.
+        _azzera_se_senza_script(caller, "forma_nebbia")
+        applica_buff_temporaneo(caller, "forma_nebbia", 1, durata,
+                                messaggio_scadenza=T("Riprendi forma corporea.",
+                                                     "You take on corporeal form again."))
 
     def _embrace(self, caller, nome):
         vittima = caller.search(nome, quiet=True)
         vittima = vittima[0] if vittima else None
         if not vittima:
-            caller.msg(f"Non vedi '{nome}' qui.")
+            caller.msg(T("Non vedi '{nome}' qui.", "You don't see '{nome}' here.").format(nome=nome))
             return
         ok, messaggio = induce(caller, vittima, "vampire")
         caller.msg(messaggio)
@@ -470,6 +715,34 @@ class CmdWere(MuxCommand):
       were heal [lumen]
       were regen <lumen>
       were sense
+      were accept
+
+    BITE offre il tuo lignaggio a un altro Licantropo presente, solo se
+    lo avvicina alla 1a generazione: diventa effettivo quando lui/lei lo
+    accetta con WERE ACCEPT (entro due minuti). GROWL costa lumen e fa
+    fuggire solo le creature ostili piu' deboli, dentro la loro zona.
+    """
+
+    help_en = """
+    Werewolf commands
+
+    Usage:
+      were
+      were change
+      were rage <lumen>
+      were growl
+      were desc <short|long|desc> <text>
+      were bite <victim>
+      were fury <lumen>
+      were heal [lumen]
+      were regen <lumen>
+      were sense
+      were accept
+
+    BITE offers your lineage to another Werewolf in the room, only if it
+    brings them closer to the 1st generation: it takes effect when they
+    accept it with WERE ACCEPT (within two minutes). GROWL costs lumen
+    and only scares away weaker hostile creatures, within their own zone.
     """
 
     key = "were"
@@ -478,15 +751,19 @@ class CmdWere(MuxCommand):
     def func(self):
         caller = self.caller
         if caller.db.sottorazza != "were":
-            caller.msg("Non sei un Licantropo.")
+            caller.msg(T("Non sei un Licantropo.", "You are not a Werewolf."))
             return
         parti = self.args.split(None, 1) if self.args else []
         if not parti:
-            forma = "animale" if caller.db.in_forma_animale else "umana"
+            forma = T("animale", "animal") if caller.db.in_forma_animale else T("umana", "human")
             caller.msg(
-                f"Sei un Licantropo di generazione {caller.db.generazione}, forma {forma}. "
-                f"Lumen: {caller.db.pool_sottorazza or 0}.\n"
-                "Uso: were change/rage/growl/desc/bite/fury/heal/regen/sense ..."
+                T("Sei un Licantropo di generazione {generazione}, forma {forma}. "
+                  "Lumen: {pool}.\n"
+                  "Uso: were change/rage/growl/desc/bite/fury/heal/regen/sense ...",
+                  "You are a Werewolf of generation {generazione}, in {forma} form. "
+                  "Lumen: {pool}.\n"
+                  "Usage: were change/rage/growl/desc/bite/fury/heal/regen/sense ...").format(
+                    generazione=caller.db.generazione, forma=forma, pool=caller.db.pool_sottorazza or 0)
             )
             return
         sotto, resto = parti[0].lower(), (parti[1] if len(parti) > 1 else "")
@@ -509,81 +786,107 @@ class CmdWere(MuxCommand):
             self._regen(caller, resto)
         elif sotto == "sense":
             self._sense(caller)
+        elif sotto in ("accept", "accetta"):
+            caller.msg(accetta_induzione(caller, "were")[1])
         else:
-            caller.msg("Sottocomando sconosciuto.")
+            caller.msg(T("Sottocomando sconosciuto.", "Unknown subcommand."))
 
     def _change(self, caller):
         if caller.db.in_forma_animale:
             if luna_piena() or caller.db.in_rabbia:
-                caller.msg("Qualcosa in te rifiuta di tornare umano finche' questo dura.")
+                caller.msg(T("Qualcosa in te rifiuta di tornare umano finche' questo dura.",
+                             "Something inside you refuses to turn human again while this lasts."))
                 return
             caller.db.in_forma_animale = False
             if caller.db.maschera:
                 caller.db.maschera = None
-            caller.location.msg_contents(orrore(f"{caller.key} torna alla propria forma umana."))
+            caller.attributes.remove("maschera_en")
+            caller.location.msg_contents(orrore(T("{attore} torna alla propria forma umana.",
+                                                  "{attore} returns to human form.")),
+                                         mapping={"attore": N(caller)})
         else:
             if not were_puo_trasformarsi_a_volonta(caller) and not luna_piena():
                 # helps/weres.txt: "more experienced and powerful weres
                 # can perform this change at will" - implica che gli
                 # altri debbano aspettare la luna piena.
-                caller.msg(
+                caller.msg(T(
                     "Non sei ancora abbastanza esperto/a per trasformarti a volonta': "
-                    "solo la luna piena potra' costringerti a cambiare."
-                )
+                    "solo la luna piena potra' costringerti a cambiare.",
+                    "You are not yet experienced enough to change at will: "
+                    "only the full moon can force the change upon you.",
+                ))
                 return
             caller.db.in_forma_animale = True
             descrizioni = caller.db.were_desc or {}
-            caller.db.maschera = descrizioni.get("breve", "una bestia selvaggia")
-            caller.location.msg_contents(orrore(f"{caller.key} si trasforma in una bestia selvaggia!"))
+            # la maschera in due attributi gemelli (maschera, maschera_en):
+            # quella scritta dal giocatore vale per tutte e due le lingue
+            breve = descrizioni.get("breve")
+            imposta_bilingue(caller, "maschera", T(breve, breve) if breve else
+                             T("una bestia selvaggia", "a savage beast"))
+            caller.location.msg_contents(orrore(T("{attore} si trasforma in una bestia selvaggia!",
+                                                  "{attore} transforms into a savage beast!")),
+                                         mapping={"attore": N(caller)})
 
     def _rage(self, caller, testo):
         if not caller.db.in_forma_animale:
-            caller.msg("Devi essere in forma animale.")
+            caller.msg(T("Devi essere in forma animale.", "You must be in animal form."))
             return
-        quantita = int(testo) if testo.strip().isdigit() else 0
-        if quantita and not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza lumen.")
+        # Audit del 15 dicembre 2026 (CMB-4): senza numero la furia era
+        # gratis, e rinnovandola si sommava all'infinito. Ora costa almeno 1.
+        if (_quantita(testo) or 0) <= 0:
+            caller.msg(T("Uso: were rage <lumen> (almeno 1)", "Usage: were rage <lumen> (at least 1)"))
+            return
+        quantita = _quantita(testo)
+        if not spendi_pool(caller, quantita):
+            caller.msg(T("Non hai abbastanza lumen.", "You don't have enough lumen."))
             return
         durata = 15 + quantita
-        caller.db.in_rabbia = True
         # helps/were.txt: "This increase is applied to your DR and HR"
         # (Damage Roll e Hit Roll) - prima solo l'HR (bonus_colpire) era
         # davvero applicato.
         applica_buff_temporaneo(caller, "bonus_colpire", 10 + quantita // 2, durata,
-                                messaggio_scadenza="La furia dentro di te si placa.")
+                                messaggio_scadenza=T("La furia dentro di te si placa.",
+                                                     "The fury inside you subsides."))
         applica_buff_temporaneo(caller, "bonus_danno_temp", 5 + quantita // 3, durata)
-        script = caller.scripts.add(
-            "typeclasses.scripts.SottorazzaBuffExpireScript", key="buff_in_rabbia"
-        )
-        script.db.campo = "in_rabbia"
-        script.db.valore_precedente = False
-        script.start(interval=durata, force_restart=True)
-        caller.location.msg_contents(orrore(f"{caller.key} entra in una furia frenetica!"))
+        # Audit del 15 dicembre 2026 (CMB-25): vedi _mistform.
+        _azzera_se_senza_script(caller, "in_rabbia")
+        applica_buff_temporaneo(caller, "in_rabbia", 1, durata)
+        caller.location.msg_contents(orrore(T("{attore} entra in una furia frenetica!",
+                                              "{attore} flies into a frenzied rage!")),
+                                     mapping={"attore": caller})
 
     def _growl(self, caller):
         if not caller.db.in_forma_animale:
-            caller.msg("Devi essere in forma animale per ringhiare in modo credibile.")
+            caller.msg(T("Devi essere in forma animale per ringhiare in modo credibile.",
+                         "You must be in animal form to growl convincingly."))
             return
-        caller.location.msg_contents(orrore(f"{caller.key} ringhia minacciosamente!"))
+        # Audit del 15 dicembre 2026 (CMB-12): un costo in lumen
+        if not spendi_pool(caller, COSTO_LUMEN_GROWL):
+            caller.msg(T("Ti servono {costo} lumen per ringhiare cosi'.",
+                         "You need {costo} lumen to growl like that.").format(costo=COSTO_LUMEN_GROWL))
+            return
+        caller.location.msg_contents(orrore(T("{attore} ringhia minacciosamente!", "{attore} growls menacingly!")),
+                                     mapping={"attore": caller})
         # helps/were.txt: "Anyone nearby who hears your growling may
         # panic and run away in fear." Nessuna probabilita' esatta dalla
         # fonte: qui solo gli NPC piu' deboli del licantropo rischiano
         # di fuggire, coerente con lo stesso criterio di "creature piu'
         # deboli" gia' usato per VAMPIRE MAJESTY.
-        from world.esperienza import livello_effettivo
+        from world.mostri_movimento import destinazione_nella_zona, zona_vincolante
         for presente in list(caller.location.contents):
-            if (
-                presente is not caller
-                and presente.is_typeclass("typeclasses.npcs.NPC", exact=False)
-                and getattr(presente, "vivo", False)
-                and livello_effettivo(presente) < livello_effettivo(caller)
-                and random.randint(1, 100) <= PROBABILITA_FUGA_GROWL
-            ):
+            if _spaventabile(presente, caller) and random.randint(1, 100) <= PROBABILITA_FUGA_GROWL:
                 if presente.db.combat_target is caller:
                     presente.ferma_combattimento()
-                uscite = [e for e in (presente.location.exits or []) if not (e.db.chiusa)]
+                # Audit del 15 dicembre 2026 (CMB-12): fugge solo dentro la
+                # propria zona (un PNG senza zona resta dov'e', terrorizzato)
+                uscite = [
+                    e for e in (presente.location.exits or [])
+                    if not e.db.chiusa and zona_vincolante(presente)
+                    and destinazione_nella_zona(presente, e.destination)
+                ]
                 if uscite:
-                    presente.location.msg_contents(orrore(f"{presente.key} fugge terrorizzato/a!"))
+                    presente.location.msg_contents(orrore(T("{npc} fugge terrorizzato/a!", "{npc} flees in terror!")),
+                                                   mapping={"npc": presente})
                     presente.move_to(random.choice(uscite).destination, quiet=True)
 
     def _desc(self, caller, resto):
@@ -591,29 +894,34 @@ class CmdWere(MuxCommand):
         mappa = {"breve": "breve", "lunga": "lunga", "descrizione": "descrizione",
                  "short": "breve", "long": "lunga", "desc": "descrizione"}
         if len(parti) != 2 or parti[0].lower() not in mappa:
-            caller.msg("Uso: were desc <breve/lunga/descrizione> <testo>")
+            caller.msg(T("Uso: were desc <breve/lunga/descrizione> <testo>",
+                         "Usage: were desc <short/long/desc> <text>"))
             return
         descrizioni = caller.db.were_desc or {}
         descrizioni[mappa[parti[0].lower()]] = parti[1]
         caller.db.were_desc = descrizioni
-        caller.msg(f"Descrizione '{parti[0]}' della forma animale aggiornata.")
+        caller.msg(T("Descrizione '{tipo}' della forma animale aggiornata.",
+                     "Animal form description '{tipo}' updated.").format(tipo=parti[0]))
 
     def _bite(self, caller, nome):
         vittima = caller.search(nome, quiet=True)
         vittima = vittima[0] if vittima else None
         if not vittima:
-            caller.msg(f"Non vedi '{nome}' qui.")
+            caller.msg(T("Non vedi '{nome}' qui.", "You don't see '{nome}' here.").format(nome=nome))
             return
         ok, messaggio = induce(caller, vittima, "were")
         caller.msg(messaggio)
 
     def _fury(self, caller, testo):
-        if not testo.strip().isdigit():
-            caller.msg("Uso: were fury <lumen>")
+        if _quantita(testo) is None:
+            caller.msg(T("Uso: were fury <lumen>", "Usage: were fury <lumen>"))
             return
-        quantita = int(testo.strip())
+        quantita = _quantita(testo)
+        if quantita <= 0:
+            caller.msg(SPESA_MINIMA)
+            return
         if not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza lumen.")
+            caller.msg(T("Non hai abbastanza lumen.", "You don't have enough lumen."))
             return
         durata = 15 + quantita
         # helps/were.txt: "boosted an amount appropriate to your
@@ -621,38 +929,46 @@ class CmdWere(MuxCommand):
         # speso contava, la generazione mai.
         bonus = int((5 + quantita // 3) * moltiplicatore_generazione(caller))
         applica_buff_temporaneo(caller, "bonus_colpire", bonus, durata,
-                                messaggio_scadenza="Il vigore della furia si esaurisce.")
-        caller.msg(f"Le tue capacita' di combattimento si acuiscono per {durata} secondi.")
+                                messaggio_scadenza=T("Il vigore della furia si esaurisce.",
+                                                     "The vigor of your fury runs out."))
+        caller.msg(T("Le tue capacita' di combattimento si acuiscono per {durata} secondi.",
+                     "Your combat abilities sharpen for {durata} seconds.").format(durata=durata))
 
     def _heal(self, caller, testo):
         base = max(1, caller.livello_per_equip() // 3)
         if not testo.strip():
-            caller.msg(f"Il costo base per una guarigione completa e' {base} lumen.")
+            caller.msg(T("Il costo base per una guarigione completa e' {base} lumen.",
+                         "The base cost for a full healing is {base} lumen.").format(base=base))
             return
-        if not testo.strip().isdigit():
-            caller.msg("Uso: were heal [lumen]")
+        if _quantita(testo) is None:
+            caller.msg(T("Uso: were heal [lumen]", "Usage: were heal [lumen]"))
             return
-        quantita_richiesta = int(testo.strip())
+        quantita_richiesta = _quantita(testo)
         # helps/were.txt: "Any amount over the base is not spent" - bug
         # reale corretto: prima si spendeva SEMPRE quantita_richiesta
         # per intero, anche oltre base, pur limitando solo la percentuale
         # di guarigione risultante.
         quantita_da_spendere = min(quantita_richiesta, base)
         if not spendi_pool(caller, quantita_da_spendere):
-            caller.msg("Non hai abbastanza lumen.")
+            caller.msg(T("Non hai abbastanza lumen.", "You don't have enough lumen."))
             return
         percentuale = min(1.0, quantita_da_spendere / base) if base else 1.0
         recupero = int((caller.db.hp_max or 0) * 0.2 * percentuale)
         caller.db.hp = min(caller.db.hp_max, (caller.db.hp or 0) + recupero)
-        caller.msg(f"Recuperi {recupero} HP (spesi {quantita_da_spendere} lumen).")
+        caller.msg(T("Recuperi {recupero} HP (spesi {spesi} lumen).",
+                     "You recover {recupero} HP ({spesi} lumen spent).").format(
+            recupero=recupero, spesi=quantita_da_spendere))
 
     def _regen(self, caller, testo):
-        if not testo.strip().isdigit():
-            caller.msg("Uso: were regen <lumen>")
+        if _quantita(testo) is None:
+            caller.msg(T("Uso: were regen <lumen>", "Usage: were regen <lumen>"))
             return
-        quantita = int(testo.strip())
+        quantita = _quantita(testo)
+        if quantita <= 0:
+            caller.msg(SPESA_MINIMA)
+            return
         if not spendi_pool(caller, quantita):
-            caller.msg("Non hai abbastanza lumen.")
+            caller.msg(T("Non hai abbastanza lumen.", "You don't have enough lumen."))
             return
         # helps/were.txt: "grants you a regeneration affect similar to
         # the regeneration spell" - prima impostava solo un flag
@@ -663,13 +979,17 @@ class CmdWere(MuxCommand):
         from world.effetti import applica_cura_periodica
         numero_tick = max(1, (10 + quantita * 2) // 10)
         applica_cura_periodica(caller, 5, 10, 10, numero_tick,
-                                messaggio_tick="Ti senti rigenerare ({danno} HP).")
-        caller.msg(f"Una rigenerazione attiva ti scorre addosso per {numero_tick * 10} secondi.")
+                                messaggio_tick=T("Ti senti rigenerare ({danno} HP).",
+                                                 "You feel yourself regenerating ({danno} HP)."))
+        caller.msg(T("Una rigenerazione attiva ti scorre addosso per {secondi} secondi.",
+                     "An active regeneration flows through you for {secondi} seconds.").format(secondi=numero_tick * 10))
 
     def _sense(self, caller):
-        caller.msg(f"La luna e' attualmente: {fase_lunare()}.")
+        caller.msg(T("La luna e' attualmente: {fase}.", "The moon is currently: {fase}.").format(fase=fase_lunare()))
 
 
+# Nota per lo sviluppo (audit del 15 dicembre 2026, LIN-12): regole
+# confermate dalla fonte originale (helps/bite.txt).
 class CmdBite(MuxCommand):
     """
     attacca un bersaglio con le zanne (Vampiro)
@@ -677,10 +997,20 @@ class CmdBite(MuxCommand):
     Uso:
       bite <bersaglio>
 
-    Confermato dalla fonte (helps/bite.txt): comando di combattimento
-    disponibile solo a chi ha le zanne fuori (VAMPIRE FANGS), basato
-    sulla skill Corpo a Corpo indipendentemente da qualunque arma
-    impugnata.
+    Comando di combattimento disponibile solo a chi ha le zanne fuori
+    (VAMPIRE FANGS), basato sulla skill Corpo a Corpo indipendentemente
+    da qualunque arma impugnata.
+    """
+
+    help_en = """
+    attack a target with your fangs (Vampire)
+
+    Usage:
+      bite <target>
+
+    A combat command available only to those whose fangs are out
+    (VAMPIRE FANGS), based on the Hand to Hand skill regardless of any
+    weapon wielded.
     """
 
     key = "bite"
@@ -689,12 +1019,12 @@ class CmdBite(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args:
-            caller.msg("Uso: bite <bersaglio>")
+            caller.msg(T("Uso: bite <bersaglio>", "Usage: bite <target>"))
             return
         vittima = caller.search(self.args.strip(), quiet=True)
         vittima = vittima[0] if vittima else None
         if not vittima:
-            caller.msg(f"Non vedi '{self.args.strip()}' qui.")
+            caller.msg(T("Non vedi '{nome}' qui.", "You don't see '{nome}' here.").format(nome=self.args.strip()))
             return
         ok, messaggio = tenta_bite(caller, vittima)
         if messaggio:

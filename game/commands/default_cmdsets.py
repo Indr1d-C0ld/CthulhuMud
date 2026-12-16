@@ -26,6 +26,7 @@ from commands.cthulhu import (
     CmdRitual, CmdSpell, CmdSpells, CmdSkills, CmdSkill, CmdAbout,
 )
 from commands.cthulhu_help import CmdHelp, CmdSetHelp
+from commands.cthulhu_lingua import CmdLanguage, CmdUnconnectedLanguage
 from commands.cthulhu_comms import CmdPage
 from commands.cthulhu_building import (
     CmdCreate, CmdDesc, CmdDestroy, CmdDig, CmdTunnel,
@@ -97,6 +98,7 @@ from commands.cthulhu_mosse_speciali import (
     CmdKick, CmdBash, CmdTrip, CmdDisarm, CmdDirtKicking, CmdBackstab,
 )
 from commands.cthulhu_prontuario import CmdComandi
+from commands import cthulhu_evennia_tradotti as evennia_tradotti
 from commands.cthulhu_staff import (
     CmdHolylight, CmdRestore, CmdAdvance, CmdSlay, CmdFreeze, CmdPeace,
     CmdWizinvis, CmdCloak, CmdWizlock, CmdNewlock, CmdSwitch, CmdIncarnate,
@@ -311,6 +313,17 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdForce)
         self.add(CmdComandi)
 
+        # Audit del 15 dicembre 2026 (DOC-18): i comandi di sistema di
+        # Evennia rimasti, con lo stesso codice ma l'aiuto anche in italiano
+        # (commands/cthulhu_evennia_tradotti.py).
+        for comando in (
+            evennia_tradotti.CmdPy, evennia_tradotti.CmdAccounts, evennia_tradotti.CmdService,
+            evennia_tradotti.CmdTime, evennia_tradotti.CmdServerLoad, evennia_tradotti.CmdTickers,
+            evennia_tradotti.CmdTasks, evennia_tradotti.CmdListCmdSets,
+            evennia_tradotti.CmdBatchCommands, evennia_tradotti.CmdBatchCode,
+        ):
+            self.add(comando)
+
         # Nomi italiani dei comandi (world/comandi_italiano.py). Va per
         # ultimo, quando tutti i comandi sono stati aggiunti: la funzione
         # scorre il cmdset e aggiunge a ciascuno i propri alias. I nomi
@@ -342,6 +355,7 @@ class AccountCmdSet(default_cmds.AccountCmdSet):
         self.add(CmdQuit)
         self.add(CmdPage)
         self.add(CmdOOCLook)
+        self.add(CmdLanguage)
         self.add(CmdCharCreate)  # sottoclasse di ContribCmdCharCreate con NEWLOCK - vedi commands/cthulhu_account.py
         self.add(CmdCharDelete)
         self.add(CmdIC)
@@ -353,6 +367,31 @@ class AccountCmdSet(default_cmds.AccountCmdSet):
         self.add(CmdQuell)
         self.add(CmdStyle)
         self.add(CmdChannel)
+        # Il nostro USERPASSWORD anche fuori dal personaggio: quello di
+        # Evennia, rimasto qui, non controlla la gerarchia e ripete la
+        # password in chiaro (audit del 15 dicembre 2026, ACC-2, ACC-15).
+        self.add(CmdNewPassword)
+        # Audit del 15 dicembre 2026 (LIN-5, DOC-18): fuori dal personaggio
+        # restavano HELP, NICK ed EXAMINE di Evennia, con l'aiuto solo in
+        # inglese e categorie miste ("General" accanto a "Generale"); e
+        # sono questi che legge la pagina d'aiuto del sito. Ora sono gli
+        # stessi del personaggio, e i comandi di sistema rimasti hanno
+        # l'aiuto anche in italiano.
+        self.add(CmdHelp)
+        self.add(CmdNick)
+        self.add(CmdExamine)
+        for comando in (
+            evennia_tradotti.CmdPy, evennia_tradotti.CmdReload, evennia_tradotti.CmdReset,
+            evennia_tradotti.CmdShutdown, evennia_tradotti.CmdIRC2Chan, evennia_tradotti.CmdIRCStatus,
+            evennia_tradotti.CmdRSS2Chan, evennia_tradotti.CmdGrapevine2Chan,
+            evennia_tradotti.CmdDiscord2Chan,
+        ):
+            self.add(comando)
+
+        # Audit del 15 dicembre 2026 (DOC-4): anche i comandi dell'account
+        # (WHO, QUIT, PAGE, IC, OOC...) hanno il loro nome italiano.
+        from world.comandi_italiano import applica_alias_italiani
+        applica_alias_italiani(self)
 
 
 class UnloggedinCmdSet(default_cmds.UnloggedinCmdSet):
@@ -380,6 +419,7 @@ class UnloggedinCmdSet(default_cmds.UnloggedinCmdSet):
         self.add(CmdUnconnectedScreenreader)
         self.add(CmdUnconnectedInfo)
         self.add(CmdUnconnectedChat)
+        self.add(CmdUnconnectedLanguage)
 
 
 class SessionCmdSet(default_cmds.SessionCmdSet):

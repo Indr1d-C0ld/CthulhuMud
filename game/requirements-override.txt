@@ -1,0 +1,13 @@
+# Versioni imposte SOPRA i vincoli dichiarati dalle dipendenze (uv pip compile --override).
+#
+# Audit del 15 dicembre 2026 (AGG-1, AGG-2): Evennia 6.1.0 dichiara twisted<25,
+# ma Twisted 24.11 ha la CVE-2026-115778 (subnegoziazione telnet senza tetto,
+# memoria del Portal) e altri otto avvisi. La 26.10.0 li corregge. Provata con
+# Evennia 6.1.0 il 16 dicembre 2026: suite completa, istanza dal vivo (telnet,
+# client web, sito, reload, riavvio completo), API e pannello di regia.
+# A monte: PR evennia/evennia#4011 («Bump twisted ... 26.10.0rc1»), non ancora
+# unita. Quando una Evennia nuova accettera' Twisted 26, questa riga si toglie.
+#
+# Con pip il lock va installato con --no-deps (pip rifiuterebbe il conflitto
+# dichiarato da Evennia); uv pip sync lo installa cosi' com'e'.
+twisted==26.10.0

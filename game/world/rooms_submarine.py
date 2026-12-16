@@ -48,132 +48,182 @@ costruita.
 
 from evennia.utils import create, search
 
+from world.altri_mondi_lingua import allinea, en, it
+from world.lingua import T
+
 TAG_CATEGORY = "submarine_room"
 
 # numero_mappa -> (nome, descrizione)
 ROOMS = {
     1: (
-        "Lato di Sinistra dello U-29",
-        "Il relitto giace inclinato sul fondale, e questo tratto di scafo "
-        "e' quello meno danneggiato. E' da qui che chiunque si avventuri "
-        "nel relitto finisce per ritrovarsi, senza sapere bene come.",
+        T("Lato di Sinistra dello U-29", "Portside of the U-29"),
+        T("Il relitto giace inclinato sul fondale, e questo tratto di scafo "
+          "e' quello meno danneggiato. E' da qui che chiunque si avventuri "
+          "nel relitto finisce per ritrovarsi, senza sapere bene come.",
+          "The wreck lies tilted on the seabed, and this stretch of hull is "
+          "the least damaged. It is here that anyone who ventures into the "
+          "wreck ends up finding themselves, without quite knowing how."),
     ),
     2: (
-        "Vano Biblioteca",
-        "Scaffali di metallo arrugginito, un tempo pieni di manuali "
-        "tecnici e mappe nautiche, ora ridotti a poltiglia di carta "
-        "marcita.",
+        T("Vano Biblioteca", "Library Room"),
+        T("Scaffali di metallo arrugginito, un tempo pieni di manuali "
+          "tecnici e mappe nautiche, ora ridotti a poltiglia di carta "
+          "marcita.",
+          "Rusted metal shelves, once full of technical manuals and nautical "
+          "charts, now reduced to a pulp of rotted paper."),
     ),
     3: (
-        "Alloggio del Comandante",
-        "Una cuccetta stretta, una scrivania avvitata al pavimento, un "
-        "diario di bordo ormai illeggibile. Qualcosa qui dentro non "
-        "vuole essere trovato.",
+        T("Alloggio del Comandante", "Captain's Quarters"),
+        T("Una cuccetta stretta, una scrivania avvitata al pavimento, un "
+          "diario di bordo ormai illeggibile. Qualcosa qui dentro non "
+          "vuole essere trovato.",
+          "A narrow bunk, a desk bolted to the floor, a logbook now illegible. "
+          "Something in here does not want to be found."),
     ),
     4: (
-        "Tubi Lanciasiluri di Poppa",
-        "Due lunghi tubi metallici puntano verso l'oscurita' oltre lo "
-        "scafo squarciato. Uno dei due sembra ancora carico.",
+        T("Tubi Lanciasiluri di Poppa", "Aft Torpedo Tubes"),
+        T("Due lunghi tubi metallici puntano verso l'oscurita' oltre lo "
+          "scafo squarciato. Uno dei due sembra ancora carico.",
+          "Two long metal tubes point toward the darkness beyond the torn "
+          "hull. One of them still seems to be loaded."),
     ),
     5: (
-        "Un Altro Stretto Corridoio",
-        "Il corridoio si restringe ulteriormente qui, costringendo a "
-        "muoversi di lato tra le lamiere contorte.",
+        T("Un Altro Stretto Corridoio", "Another Narrow Corridor"),
+        T("Il corridoio si restringe ulteriormente qui, costringendo a "
+          "muoversi di lato tra le lamiere contorte.",
+          "The corridor narrows even further here, forcing you to move "
+          "sideways between the twisted plates."),
     ),
     6: (
-        "Sotto il Doppio Boccaporto",
-        "Un boccaporto sopra la testa e' saldato dalla ruggine e non si "
-        "apre. Qualunque cosa ci fosse sopra, e' rimasta lassu' per "
-        "sempre.",
+        T("Sotto il Doppio Boccaporto", "Below the Double Hatch"),
+        T("Un boccaporto sopra la testa e' saldato dalla ruggine e non si "
+          "apre. Qualunque cosa ci fosse sopra, e' rimasta lassu' per "
+          "sempre.",
+          "A hatch overhead is rusted shut and will not open. Whatever was "
+          "above it has stayed up there forever."),
     ),
     7: (
-        "Postazione del Timoniere",
-        "La ruota del timone e' bloccata a meta' corsa, come se l'ultimo "
-        "ordine impartito non fosse mai stato completato.",
+        T("Postazione del Timoniere", "Helmsman's Station"),
+        T("La ruota del timone e' bloccata a meta' corsa, come se l'ultimo "
+          "ordine impartito non fosse mai stato completato.",
+          "The helm wheel is jammed halfway round, as if the last order given "
+          "had never been carried out."),
     ),
     8: (
-        "Scaletta della Torretta di Comando",
-        "Una scaletta verticale arrugginita sale verso la torretta di "
-        "comando. Diversi corridoi si diramano da questo punto.",
+        T("Scaletta della Torretta di Comando", "Conning Tower Ladder"),
+        T("Una scaletta verticale arrugginita sale verso la torretta di "
+          "comando. Diversi corridoi si diramano da questo punto.",
+          "A rusted vertical ladder climbs toward the conning tower. Several "
+          "corridors branch off from this point."),
     ),
     9: (
-        "Torretta di Comando",
-        "Il periscopio e' piegato su se stesso, inutile. Da qui il "
-        "comandante avrebbe dovuto vedere il nemico avvicinarsi.",
+        T("Torretta di Comando", "Conning Tower"),
+        T("Il periscopio e' piegato su se stesso, inutile. Da qui il "
+          "comandante avrebbe dovuto vedere il nemico avvicinarsi.",
+          "The periscope is bent over on itself, useless. From here the "
+          "captain should have seen the enemy approaching."),
     ),
     10: (
-        "Corridoio Stretto",
-        "Un budello di metallo che corre lungo l'asse dello scafo, "
-        "appena largo abbastanza per una persona alla volta.",
+        T("Corridoio Stretto", "Narrow Corridor"),
+        T("Un budello di metallo che corre lungo l'asse dello scafo, "
+          "appena largo abbastanza per una persona alla volta.",
+          "A metal gut running along the axis of the hull, barely wide enough "
+          "for one person at a time."),
     ),
     11: (
-        "Tubi Lanciasiluri di Prua",
-        "I tubi di prua, ancora innescati. Meglio non toccare nulla che "
-        "sembri un grilletto.",
+        T("Tubi Lanciasiluri di Prua", "Forward Torpedo Tubes"),
+        T("I tubi di prua, ancora innescati. Meglio non toccare nulla che "
+          "sembri un grilletto.",
+          "The bow tubes, still primed. Better not to touch anything that "
+          "looks like a trigger."),
     ),
     12: (
-        "Alloggi dell'Equipaggio",
-        "File di brande sovrapposte, alcune ancora stranamente rifatte, "
-        "come se qualcuno si aspettasse di tornare a dormirci.",
+        T("Alloggi dell'Equipaggio", "Crew Quarters"),
+        T("File di brande sovrapposte, alcune ancora stranamente rifatte, "
+          "come se qualcuno si aspettasse di tornare a dormirci.",
+          "Rows of stacked bunks, some still strangely made, as if someone "
+          "expected to come back and sleep in them."),
     ),
     13: (
-        "Sala Mensa",
-        "Un tavolo lungo e stretto, piatti di latta sparsi sul "
-        "pavimento inclinato. Il pasto e' rimasto incompiuto.",
+        T("Sala Mensa", "Mess Hall"),
+        T("Un tavolo lungo e stretto, piatti di latta sparsi sul "
+          "pavimento inclinato. Il pasto e' rimasto incompiuto.",
+          "A long, narrow table, tin plates scattered across the tilted floor. "
+          "The meal was left unfinished."),
     ),
     14: (
-        "La Cambusa",
-        "Fornelli arrugginiti e barattoli di conserve gonfi, pronti a "
-        "esplodere al minimo urto.",
+        T("La Cambusa", "The Galley"),
+        T("Fornelli arrugginiti e barattoli di conserve gonfi, pronti a "
+          "esplodere al minimo urto.",
+          "Rusted stoves and swollen tins of preserves, ready to burst at the "
+          "slightest bump."),
     ),
     15: (
-        "Lato di Dritta dello U-29",
-        "Lo scafo qui e' squarciato verso l'esterno: qualcosa e' uscito "
-        "da questa falla, oppure qualcosa e' entrato.",
+        T("Lato di Dritta dello U-29", "Starboard Side of the U-29"),
+        T("Lo scafo qui e' squarciato verso l'esterno: qualcosa e' uscito "
+          "da questa falla, oppure qualcosa e' entrato.",
+          "The hull here is torn outward: something came out through this "
+          "breach, or something came in."),
     ),
     16: (
-        "Alloggi degli Ufficiali",
-        "Piu' spaziosi delle brande dell'equipaggio, ma altrettanto "
-        "vuoti. Un cappotto d'ordinanza pende ancora da un gancio.",
+        T("Alloggi degli Ufficiali", "Officers' Quarters"),
+        T("Piu' spaziosi delle brande dell'equipaggio, ma altrettanto "
+          "vuoti. Un cappotto d'ordinanza pende ancora da un gancio.",
+          "Roomier than the crew's bunks, but just as empty. A service "
+          "greatcoat still hangs from a hook."),
     ),
     17: (
-        "Sala Motori Diesel",
-        "Due enormi motori diesel, silenziosi da decenni, dominano "
-        "questo ambiente stretto e claustrofobico.",
+        T("Sala Motori Diesel", "Diesel Engine Room"),
+        T("Due enormi motori diesel, silenziosi da decenni, dominano "
+          "questo ambiente stretto e claustrofobico.",
+          "Two enormous diesel engines, silent for decades, dominate this "
+          "narrow, claustrophobic space."),
     ),
     18: (
-        "Sala Batterie",
-        "File di batterie corrose riempiono l'aria di un odore acre "
-        "che non dovrebbe piu' esistere dopo tutto questo tempo.",
+        T("Sala Batterie", "Battery Room"),
+        T("File di batterie corrose riempiono l'aria di un odore acre "
+          "che non dovrebbe piu' esistere dopo tutto questo tempo.",
+          "Rows of corroded batteries fill the air with an acrid smell that "
+          "should no longer exist after all this time."),
     ),
     19: (
-        "Sala Motori Elettrici",
-        "I motori elettrici di propulsione silenziosa, usati in "
-        "immersione, sono ricoperti da un sottile strato di alghe "
-        "fosforescenti.",
+        T("Sala Motori Elettrici", "Electric Motor Room"),
+        T("I motori elettrici di propulsione silenziosa, usati in "
+          "immersione, sono ricoperti da un sottile strato di alghe "
+          "fosforescenti.",
+          "The electric motors for silent running, used when submerged, are "
+          "covered by a thin layer of phosphorescent algae."),
     ),
     20: (
-        "Sala Compressori d'Aria",
-        "I compressori che un tempo rifornivano d'aria l'intero "
-        "equipaggio giacciono immobili, avvolti in un silenzio "
-        "innaturale.",
+        T("Sala Compressori d'Aria", "Air Compressor Room"),
+        T("I compressori che un tempo rifornivano d'aria l'intero "
+          "equipaggio giacciono immobili, avvolti in un silenzio "
+          "innaturale.",
+          "The compressors that once supplied the whole crew with air lie "
+          "motionless, wrapped in an unnatural silence."),
     ),
     21: (
-        "Angusto Tubo Lanciasiluri (Poppa)",
-        "Uno stretto tubo lanciasiluri di poppa, abbastanza largo da "
-        "farci passare una persona magra. L'acqua scura filtra da "
-        "una fessura verso l'esterno.",
+        T("Angusto Tubo Lanciasiluri (Poppa)", "Cramped Torpedo Tube (Stern)"),
+        T("Uno stretto tubo lanciasiluri di poppa, abbastanza largo da "
+          "farci passare una persona magra. L'acqua scura filtra da "
+          "una fessura verso l'esterno.",
+          "A narrow stern torpedo tube, wide enough for a thin person to "
+          "squeeze through. Dark water seeps in through a crack from outside."),
     ),
     22: (
-        "Angusto Tubo Lanciasiluri (Prua)",
-        "E' buio pesto qui dentro. Un cadavere giace rannicchiato "
-        "contro la parete del tubo, da chissa' quanto tempo.",
+        T("Angusto Tubo Lanciasiluri (Prua)", "Cramped Torpedo Tube (Bow)"),
+        T("E' buio pesto qui dentro. Un cadavere giace rannicchiato "
+          "contro la parete del tubo, da chissa' quanto tempo.",
+          "It is pitch dark in here. A corpse lies curled up against the wall "
+          "of the tube, for who knows how long."),
     ),
     23: (
-        "Infermeria",
-        "Una branda di metallo con cinghie di contenimento occupa il "
-        "centro della stanza. Chi muore nel relitto si risveglia "
-        "sempre qui, senza sapere perche'.",
+        T("Infermeria", "Infirmary"),
+        T("Una branda di metallo con cinghie di contenimento occupa il "
+          "centro della stanza. Chi muore nel relitto si risveglia "
+          "sempre qui, senza sapere perche'.",
+          "A metal cot with restraining straps fills the middle of the room. "
+          "Whoever dies in the wreck always wakes up here, without knowing why."),
     ),
 }
 
@@ -224,6 +274,11 @@ OUT_ROOM_NUMS = (21, 22)
 
 WATERS_TAG = "submarine_waters"
 
+# Alias inglesi delle due uscite dalle acque verso il relitto (il nome
+# intero, "into the wreck (...)", e' lungo da scrivere). "bow" no: e' un
+# social.
+ALIAS_RELITTO_EN = {21: ("aft", "stern"), 22: ("fore",)}
+
 
 # Fase K, sedicesima tornata (world/illuminazione.py): l'unica stanza
 # gia' descritta nel testo come intrinsecamente buia ("E' buio pesto
@@ -233,50 +288,75 @@ WATERS_TAG = "submarine_waters"
 NUMERI_BUIO_PERMANENTE = (22,)
 
 
+NOME_ACQUE = T("Acque Scure al Largo della Costa", "Dark Waters off the Coast")
+DESC_ACQUE = T("Acqua nera e gelida in ogni direzione. In lontananza, appena "
+               "visibile, si intuisce la sagoma spezzata di un vecchio "
+               "sommergibile adagiato sul fondale. Verso nord-ovest, oltre le "
+               "onde, si distinguono le luci dei Moli Passeggeri di Arkham.",
+               "Black, icy water in every direction. In the distance, barely "
+               "visible, you can make out the broken outline of an old submarine "
+               "resting on the seabed. To the northwest, beyond the waves, the "
+               "lights of the Arkham Passenger Docks can be seen.")
+
+NOME_CADAVERE = T("un vecchio cadavere", "an old corpse")
+DESC_CADAVERE = T("I resti di un marinaio, rannicchiati contro la parete curva "
+                  "del tubo lanciasiluri. L'uniforme e' quasi del tutto "
+                  "disfatta. E' impossibile dire da quanto tempo sia qui.",
+                  "The remains of a sailor, curled up against the curved wall of the "
+                  "torpedo tube. The uniform has almost completely fallen apart. It is "
+                  "impossible to say how long it has been here.")
+
+ALIAS_CADAVERE_EN = ("corpse",)
+
+
 def _get_or_create_room(numero):
     """Trova la stanza del sommergibile numero <numero>, o la crea."""
     tag_key = f"sub_{numero}"
     existing = search.search_tag(tag_key, category=TAG_CATEGORY)
+    nome, descrizione = ROOMS[numero]
     if existing:
         room = existing[0]
         room.db.buio_permanente = numero in NUMERI_BUIO_PERMANENTE
-        return room
-    nome, descrizione = ROOMS[numero]
-    room = create.create_object("typeclasses.rooms.Room", key=nome)
-    room.db.desc = descrizione
+        return allinea(room, nome=nome, desc=descrizione)
+    room = create.create_object("typeclasses.rooms.Room", key=it(nome))
+    room.db.desc = it(descrizione)
     room.db.buio_permanente = numero in NUMERI_BUIO_PERMANENTE
     room.tags.add(tag_key, category=TAG_CATEGORY)
-    return room
+    return allinea(room, nome=nome, desc=descrizione)
 
 
 def _get_or_create_waters_room():
     """Stanza-placeholder delle acque aperte fuori dal relitto."""
     existing = search.search_tag(WATERS_TAG, category=TAG_CATEGORY)
     if existing:
-        return existing[0]
-    room = create.create_object("typeclasses.rooms.Room", key="Acque Scure al Largo della Costa")
-    room.db.desc = (
-        "Acqua nera e gelida in ogni direzione. In lontananza, appena "
-        "visibile, si intuisce la sagoma spezzata di un vecchio "
-        "sommergibile adagiato sul fondale. Verso nord-ovest, oltre le "
-        "onde, si distinguono le luci dei Moli Passeggeri di Arkham."
-    )
+        return allinea(existing[0], nome=NOME_ACQUE, desc=DESC_ACQUE)
+    room = create.create_object("typeclasses.rooms.Room", key=it(NOME_ACQUE))
+    room.db.desc = it(DESC_ACQUE)
     room.tags.add(WATERS_TAG, category=TAG_CATEGORY)
-    return room
+    return allinea(room, nome=NOME_ACQUE, desc=DESC_ACQUE)
 
 
-def _get_or_create_exit(origine, destinazione, chiave, alias):
+def _get_or_create_exit(origine, destinazione, chiave, alias, inglese=None):
     """Crea un'uscita da origine a destinazione se non esiste gia'."""
+    # inglese: (nome, alias) inglesi delle uscite che non sono direzioni
+    # (le direzioni li prendono da sole, vedi typeclasses/exits.py).
+    uscita = None
     for obj in origine.exits:
         if obj.destination and obj.destination.id == destinazione.id:
-            return obj
-    return create.create_object(
-        "typeclasses.exits.Exit",
-        key=chiave,
-        aliases=[alias] if alias else [],
-        location=origine,
-        destination=destinazione,
-    )
+            uscita = obj
+            break
+    if uscita is None:
+        uscita = create.create_object(
+            "typeclasses.exits.Exit",
+            key=chiave,
+            aliases=[alias] if alias else [],
+            location=origine,
+            destination=destinazione,
+        )
+    if inglese and uscita.key == chiave:
+        nome_en, alias_en = inglese
+        allinea(uscita, nome=T(chiave, nome_en), alias=alias_en)
+    return uscita
 
 
 def _collega_arkham(acque_room):
@@ -291,8 +371,8 @@ def _collega_arkham(acque_room):
         return
     docks_room = docks[0]
 
-    _get_or_create_exit(docks_room, acque_room, "largo", "mare")
-    _get_or_create_exit(acque_room, docks_room, "moli", "molo")
+    _get_or_create_exit(docks_room, acque_room, "largo", "mare", ("offshore", ("sea",)))
+    _get_or_create_exit(acque_room, docks_room, "moli", "molo", ("docks", ("dock", "pier")))
 
 
 def crea_sottomarino():
@@ -319,7 +399,9 @@ def crea_sottomarino():
     for numero in OUT_ROOM_NUMS:
         stanza = stanze[numero]
         _get_or_create_exit(stanza, acque, "fuori", "fu")
-        _get_or_create_exit(acque, stanza, f"dentro il relitto ({NOMI_PER_NUMERO[numero].lower()})", None)
+        _get_or_create_exit(acque, stanza, f"dentro il relitto ({it(NOMI_PER_NUMERO[numero]).lower()})", None,  # non tradurre
+                            ("into the wreck - " + en(NOMI_PER_NUMERO[numero]).lower(),  # non tradurre
+                             ALIAS_RELITTO_EN.get(numero, ())))
 
     _collega_arkham(acque)
 
@@ -335,15 +417,14 @@ def crea_sottomarino():
     if not cadavere_esistente:
         cadavere = create.create_object(
             "typeclasses.objects.Object",
-            key="un vecchio cadavere",
+            key=it(NOME_CADAVERE),
             location=corpse_room,
         )
-        cadavere.db.desc = (
-            "I resti di un marinaio, rannicchiati contro la parete curva "
-            "del tubo lanciasiluri. L'uniforme e' quasi del tutto "
-            "disfatta. E' impossibile dire da quanto tempo sia qui."
-        )
+        cadavere.db.desc = it(DESC_CADAVERE)
         cadavere.locks.add("get:false()")
         cadavere.tags.add("submarine_fixed_corpse", category=TAG_CATEGORY)
+        cadavere_esistente = [cadavere]
+    for cadavere in cadavere_esistente:
+        allinea(cadavere, nome=NOME_CADAVERE, desc=DESC_CADAVERE, alias=ALIAS_CADAVERE_EN)
 
     return stanze

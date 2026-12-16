@@ -17,6 +17,8 @@ from evennia.commands.default.muxcommand import MuxCommand
 from evennia.comms.models import Msg
 from evennia.utils import create, utils as evennia_utils
 
+from world.lingua import T
+
 
 class CmdPage(MuxCommand):
     """
@@ -35,6 +37,24 @@ class CmdPage(MuxCommand):
     Manda un messaggio all'account bersaglio (se online). Senza argomenti,
     mostra la lista dei tuoi ultimi messaggi. Il segno = serve per piu'
     destinatari o per un bersaglio con spazi nel nome.
+    """
+
+    help_en = """
+    send a private message to another account
+
+    Usage:
+      page <account> <message>
+      page[/switch] [<account>,<account>,... = <message>]
+      tell        ''
+      page <number>
+
+    Switches:
+      last - shows who you last messaged
+      list - shows your last <number> messages (default)
+
+    Sends a message to the target account (if online). Without arguments,
+    shows the list of your latest messages. The = sign is needed for
+    several recipients or for a target with spaces in the name.
     """
 
     key = "page"
@@ -67,10 +87,12 @@ class CmdPage(MuxCommand):
         if "last" in self.switches:
             if pages_we_sent:
                 recv = ",".join(obj.key for obj in pages_we_sent[0].receivers)
-                self.msg(f"Il tuo ultimo messaggio a |c{recv}|n:{pages_we_sent[0].message}")
+                self.msg(T("Il tuo ultimo messaggio a |c{chi}|n:{messaggio}",
+                           "You last paged |c{chi}|n:{messaggio}").format(
+                    chi=recv, messaggio=pages_we_sent[0].message))
                 return
             else:
-                self.msg("Non hai ancora scritto a nessuno.")
+                self.msg(T("Non hai ancora scritto a nessuno.", "You haven't paged anyone yet."))
                 return
 
         if self.args:
@@ -103,10 +125,13 @@ class CmdPage(MuxCommand):
                 if pages_we_sent:
                     targets = pages_we_sent[0].receivers
                 else:
-                    self.msg("A chi vuoi scrivere?")
+                    self.msg(T("A chi vuoi scrivere?", "Who do you want to page?"))
                     return
 
-            header = f"|wAccount|n |c{caller.key}|n |wscrive:|n"
+            # bilingue fino all'arrivo: il destinatario legge "scrive"/"pages"
+            # nella sua lingua; il messaggio del giocatore non si traduce
+            header = T("|wAccount|n |c{nome}|n |wscrive:|n",
+                       "|wAccount|n |c{nome}|n |wpages:|n").format(nome=caller.key)
             if message.startswith(":"):
                 message = f"{caller.key} {message.strip(':').strip()}"
 
@@ -127,25 +152,30 @@ class CmdPage(MuxCommand):
             rstrings = []
             for target in targets:
                 if not target.access(caller, "msg"):
-                    rstrings.append(f"Non ti e' permesso scrivere a {target}.")
+                    rstrings.append(T("Non ti e' permesso scrivere a {chi}.",
+                                      "You are not allowed to page {chi}.").format(chi=target))
                     continue
                 # Fase K, settima tornata: IGNORE (commands/cthulhu_canali.py) -
                 # confermato dalla fonte (helps/ooc.txt).
-                if caller.key in (getattr(target, "db", None) and target.db.ignora or set()):
-                    rstrings.append(f"{target} non riceve i tuoi messaggi.")
+                ignorati = getattr(target, "db", None) and target.db.ignora or set()
+                if caller.key.lower() in {nome.lower() for nome in ignorati}:
+                    rstrings.append(T("{chi} non riceve i tuoi messaggi.",
+                                      "{chi} is not receiving your messages.").format(chi=target))
                     continue
-                target.msg(f"{header} {message}")
+                target.msg(header + " " + message)
                 if hasattr(target, "sessions") and not target.sessions.count():
                     received.append(f"|C{target.name}|n")
                     rstrings.append(
-                        f"{received[-1]} e' offline. Vedra' il tuo messaggio quando "
-                        "controllera' i suoi messaggi ricevuti."
+                        T("{chi} e' offline. Vedra' il tuo messaggio quando "
+                          "controllera' i suoi messaggi ricevuti.",
+                          "{chi} is offline. They will see your message when "
+                          "they check their received messages.").format(chi=received[-1])
                     )
                 else:
                     received.append(f"|c{target.name}|n")
             if rstrings:
                 self.msg("\n".join(rstrings))
-            self.msg("Hai scritto a %s: '%s'." % (", ".join(received), message))
+            self.msg(T("Hai scritto a %s: '%s'.", "You paged %s with: '%s'.") % (", ".join(received), message))
             return
 
         else:
@@ -153,8 +183,10 @@ class CmdPage(MuxCommand):
                 lastpages = pages[-number:]
             else:
                 lastpages = pages
-            to_template = "|w{date}{clr} {sender}|na{clr}{receiver}|n:> {message}"
-            from_template = "|w{date}{clr} {receiver}|nda{clr}{sender}|n:< {message}"
+            to_template = T("|w{date}{clr} {sender}|na{clr}{receiver}|n:> {message}",
+                            "|w{date}{clr} {sender}|nto{clr}{receiver}|n:> {message}")
+            from_template = T("|w{date}{clr} {receiver}|nda{clr}{sender}|n:< {message}",
+                              "|w{date}{clr} {receiver}|nfrom{clr}{sender}|n:< {message}")
             listing = []
             prev_selfsend = False
             for page in lastpages:
@@ -194,8 +226,10 @@ class CmdPage(MuxCommand):
             lastpages = "\n ".join(listing)
 
             if lastpages:
-                string = f"I tuoi ultimi messaggi:\n {lastpages}"
+                string = T("I tuoi ultimi messaggi:\n {elenco}", "Your latest pages:\n {elenco}").format(
+                    elenco=lastpages)
             else:
-                string = "Non hai ancora inviato o ricevuto messaggi privati."
+                string = T("Non hai ancora inviato o ricevuto messaggi privati.",
+                           "You haven't sent or received any pages yet.")
             self.msg(string)
             return

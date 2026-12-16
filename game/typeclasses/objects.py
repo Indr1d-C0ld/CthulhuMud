@@ -8,7 +8,53 @@ with a location in the game world (like Characters, Rooms, Exits).
 
 """
 
+import re
+import string
+
 from evennia.objects.objects import DefaultObject
+from evennia.objects.objects import _MSG_CONTENTS_PARSER
+from evennia.utils.utils import is_iter, make_iter
+
+from world.lingua import desc_per, lingua_di, rendi
+
+
+class _FormattatoreSicuro(string.Formatter):
+    """Le sostituzioni {chiave} dei messaggi di stanza, senza i rischi di
+    str.format_map quando nel testo c'e' qualcosa scritto da un giocatore.
+
+    Audit del 15 dicembre 2026 (ACC-3, CMB-18): POSE ed EMOTE passavano il
+    testo del giocatore come stringa di formato. `pose {you:>50000000}`
+    fermava l'intero gioco per 13-14 secondi e gonfiava la memoria del
+    Portal di centinaia di MB; `pose {boom}` dava KeyError, `emote fa {`
+    ValueError. Qui:
+    - larghezze e precisioni oltre LARGHEZZA_MASSIMA non si applicano;
+    - niente accesso ad attributi o indici (`{you.__class__}`, `{you[0]}`);
+    - chiavi assenti e graffe spaiate lasciano il testo com'e'.
+    """
+
+    LARGHEZZA_MASSIMA = 200
+    _NUMERI = re.compile(r"\d+")
+
+    def get_field(self, field_name, args, kwargs):
+        if "." in field_name or "[" in field_name:
+            raise KeyError(field_name)
+        return super().get_field(field_name, args, kwargs)
+
+    def format_field(self, value, format_spec):
+        if any(int(n) > self.LARGHEZZA_MASSIMA for n in self._NUMERI.findall(format_spec or "")):
+            raise ValueError("format_spec")
+        return super().format_field(value, format_spec)
+
+    def sostituisci(self, testo, valori):
+        if "{" not in testo and "}" not in testo:
+            return testo
+        try:
+            return self.vformat(testo, (), valori)
+        except (KeyError, IndexError, ValueError, TypeError, AttributeError):
+            return testo
+
+
+_FORMATTATORE = _FormattatoreSicuro()
 
 
 class ObjectParent:
@@ -22,6 +68,77 @@ class ObjectParent:
 
     """
 
+    # ------------------------------------------------- le due lingue
+    # (world/lingua.py). Ogni oggetto del mondo puo' avere un nome e una
+    # descrizione in inglese (db.nome_en, db.desc_en, vedi
+    # world.lingua.imposta_inglese): chi gioca in inglese vede quelli.
+
+    def get_display_name(self, looker=None, **kwargs):
+        nome = super().get_display_name(looker, **kwargs)
+        if looker is not None and lingua_di(looker) == "en":
+            nome_en = self.attributes.get("nome_en", default=None)
+            if nome_en and self.key and self.key in nome:
+                nome = nome.replace(self.key, nome_en, 1)
+        return nome
+
+    def return_appearance(self, looker, **kwargs):
+        """L'aspetto di qualunque cosa si compone nella lingua di chi
+        guarda, anche quando non lo chiede un comando (il risveglio dopo
+        la morte, un teletrasporto, un tick): fuori dai comandi la lingua
+        attiva sarebbe l'italiano."""
+        from world.lingua import con_lingua
+
+        with con_lingua(lingua_di(looker)):
+            return super().return_appearance(looker, **kwargs)
+
+    def get_display_desc(self, looker, **kwargs):
+        desc = desc_per(self, lingua_di(looker))
+        return desc or self.default_description
+
+    def msg_contents(self, text=None, exclude=None, from_obj=None, mapping=None,
+                     raise_funcparse_errors=False, **kwargs):
+        """Come quello di Evennia, ma ogni destinatario riceve il
+        messaggio nella sua lingua: un Testo bilingue (world.lingua.T)
+        nel messaggio o nei valori di `mapping` si rende destinatario per
+        destinatario, PRIMA delle sostituzioni ($You(), {nome})."""
+        is_outcmd = text and is_iter(text)
+        inmessage = text[0] if is_outcmd else text
+        outkwargs = text[1] if is_outcmd and len(text) > 1 else {}
+        mapping = mapping or {}
+        you = from_obj or self
+
+        if "you" not in mapping:
+            mapping["you"] = you
+
+        contents = self.contents
+        if exclude:
+            exclude = make_iter(exclude)
+            contents = [obj for obj in contents if obj not in exclude]
+
+        for receiver in contents:
+            lingua = lingua_di(receiver)
+            messaggio = rendi(inmessage, lingua)
+            outmessage = _MSG_CONTENTS_PARSER.parse(
+                messaggio,
+                raise_errors=raise_funcparse_errors,
+                return_string=True,
+                caller=you,
+                receiver=receiver,
+                mapping=mapping,
+            )
+            outmessage = _FORMATTATORE.sostituisci(
+                outmessage,
+                {
+                    key: (
+                        obj.get_display_name(looker=receiver)
+                        if hasattr(obj, "get_display_name")
+                        else rendi(obj, lingua)
+                    )
+                    for key, obj in mapping.items()
+                },
+            )
+            receiver.msg(text=(outmessage, rendi(outkwargs, lingua)), from_obj=from_obj, **kwargs)
+
     def get_numbered_name(self, count, looker, **kwargs):
         """
         Evennia usa di serie la libreria inglese `inflect` per anteporre
@@ -30,13 +147,16 @@ class ObjectParent:
         l'inglese non ha comunque il genere che servirebbe in italiano
         ("un pugnale" / "una spada"). Piu' semplice ed efficace: niente
         articolo automatico, il nome nudo (comune anche in molti MUD
-        italiani per liste di oggetti); il plurale resta un placeholder
-        "N nome" finche' non serve davvero (nessun oggetto impilabile
-        ancora in gioco).
+        italiani per liste di oggetti).
+
+        Audit del 15 dicembre 2026 (LIN-11c): piu' oggetti uguali (cadaveri,
+        cibo) si mostravano come "2 the corpse of ..." / "6 a bundle of
+        ...", perche' il nome porta gia' l'articolo. Ora il numero va in
+        fondo: "the corpse of ... (x2)", "il cadavere di ... (x2)".
         """
         key = kwargs.get("key", self.get_display_name(looker))
         singolare = key
-        plurale = key if count <= 1 else f"{count} {key}"
+        plurale = key if count <= 1 else f"{key} (x{count})"
         if kwargs.get("return_string"):
             return singolare if count in (0, 1) else plurale
         return singolare, plurale
@@ -294,3 +414,35 @@ class Corpse(ObjectParent, DefaultObject):
         self.db.decadimento_minuti = 15
         self.locks.add("get:false()")  # non raccoglibile come oggetto qualsiasi
         self.scripts.add("typeclasses.scripts.CorpseDecayScript", key="decadimento")
+
+
+class Monete(Object):
+    """
+    Oro lasciato da un mostro ucciso (Audit del 15 dicembre 2026, ECO-17:
+    l'oro entrava nel gioco solo dalle missioni). Nasce nel cadavere
+    (world/mostri.py:lascia_oro_mostro) quando chi uccide non ha AUTOGOLD;
+    appena finisce addosso a un personaggio giocante (GET dal cadavere o
+    da terra, GIVE) diventa oro nella sua borsa (db.gold) e l'oggetto
+    sparisce. db.oro = quante monete.
+    """
+
+    def at_post_move(self, source_location, move_type="move", **kwargs):
+        super().at_post_move(source_location, move_type=move_type, **kwargs)
+        portatore = self.location
+        oro = self.db.oro or 0
+        if oro <= 0 or portatore is None or not portatore.is_typeclass(
+                "typeclasses.characters.Character", exact=False):
+            return
+        from world.lingua import T
+
+        self.db.oro = 0
+        portatore.db.gold = (portatore.db.gold or 0) + oro
+        portatore.msg(T("Intaschi {oro} oro.", "You pocket {oro} gold.").format(oro=oro))
+        # cancellato subito dopo il comando: GET usa ancora il nome per il
+        # suo messaggio
+        from evennia.utils import delay
+        delay(0, self._dissolvi)
+
+    def _dissolvi(self):
+        if self.pk:
+            self.delete()

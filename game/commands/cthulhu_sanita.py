@@ -6,8 +6,9 @@ citazioni della fonte originale.
 
 from evennia.commands.default.muxcommand import MuxCommand
 
+from world.lingua import N, T, unisci
 from world.sanita import (
-    terapia_disponibile, TRATTAMENTI_THERAPY, esegui_therapy, esegui_psychology,
+    terapia_disponibile, TRATTAMENTI_THERAPY, TRATTAMENTI_INGLESE, esegui_therapy, esegui_psychology,
 )
 
 
@@ -25,6 +26,19 @@ class CmdTherapy(MuxCommand):
     risultato non e' garantito: il terapeuta non rimborsa se fallisce.
     """
 
+    help_en = """
+    recover sanity from a therapist, for a fee
+
+    Usage:
+      therapy
+      therapy <treatment>
+      terapia
+      terapia <treatment>
+
+    Without arguments, shows the available treatments and their cost. The
+    result is not guaranteed: the therapist gives no refund if it fails.
+    """
+
     key = "therapy"
     aliases = ["terapia"]
     locks = "cmd:all()"
@@ -33,15 +47,17 @@ class CmdTherapy(MuxCommand):
         caller = self.caller
         terapeuti = terapia_disponibile(caller.location)
         if not terapeuti:
-            caller.msg("Non c'e' nessun terapeuta qui.")
+            caller.msg(T("Non c'e' nessun terapeuta qui.", "There is no therapist here."))
             return
         terapeuta = terapeuti[0]
 
         if not self.args:
-            righe = [f"|w{terapeuta.key} offre:|n"]
+            righe = [T("|w{terapeuta} offre:|n", "|w{terapeuta} offers:|n").format(terapeuta=N(terapeuta))]
             for tid, (nome, costo, recupero_max) in TRATTAMENTI_THERAPY.items():
-                righe.append(f"  {tid:<12s} {nome:<30s} {costo} oro (fino a {recupero_max} sanity)")
-            caller.msg("\n".join(righe))
+                righe.append(T("  {tid:<12s} {nome:<30s} {costo} oro (fino a {massimo} sanity)",
+                               "  {tid:<12s} {nome:<30s} {costo} gold (up to {massimo} sanity)").format(
+                    tid=T(tid, TRATTAMENTI_INGLESE[tid]), nome=nome, costo=costo, massimo=recupero_max))
+            caller.msg(unisci("\n", righe))
             return
 
         ok, messaggio = esegui_therapy(caller, terapeuta, self.args.strip().lower())
@@ -59,6 +75,16 @@ class CmdPsychology(MuxCommand):
     Costa 300 movimento e puo' ritorcersi contro chi la usa.
     """
 
+    help_en = """
+    help another character recover sanity (Psychology skill)
+
+    Usage:
+      psychology <character>
+      psicologia <character>
+
+    Costs 300 movement and can backfire on whoever uses it.
+    """
+
     key = "psychology"
     aliases = ["psicologia"]
     locks = "cmd:all()"
@@ -66,12 +92,12 @@ class CmdPsychology(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args:
-            caller.msg("Uso: psychology <personaggio>")
+            caller.msg(T("Uso: psychology <personaggio>", "Usage: psychology <character>"))
             return
         bersaglio = caller.search(self.args, quiet=True)
         bersaglio = bersaglio[0] if bersaglio else None
         if not bersaglio:
-            caller.msg(f"Non vedi '{self.args}' qui.")
+            caller.msg(T("Non vedi '{nome}' qui.", "You don't see '{nome}' here.").format(nome=self.args))
             return
         ok, messaggio = esegui_psychology(caller, bersaglio)
         caller.msg(messaggio)

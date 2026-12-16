@@ -1,0 +1,67 @@
+{% extends "website/base.html" %}
+{% comment %}
+Copia bilingue di evennia/web/templates/website/registration/register.html.
+Le etichette dei campi: quelle di Django sono gia' tradotte (gettext);
+quelle fisse di Evennia passano da traduci_evennia (web/lingua_web.py).
+{% endcomment %}
+
+{% block titleblock %}
+{% T "Registrazione" "Register" %}
+{% endblock %}
+
+{% block body %}
+
+{% load addclass %}
+<div class="container main-content mt-4" id="main-copy">
+  <div class="row">
+    <div class="col-lg-5 offset-lg-3 col-sm-12">
+      <div class="card mt-3">
+        <div class="card-body">
+          <h1 class="card-title">{% T "Registrazione" "Register" %}</h1>
+          <hr />
+          {% if user.is_authenticated %}
+          <div class="alert alert-info" role="alert">{% T "Sei già registrato!" "You are already registered!" %}</div>
+          {% else %}
+            {% if form.errors %}
+              {% for field in form %}
+                {% for error in field.errors %}
+                  <div class="alert alert-danger" role="alert">{{ error }}</div>
+                {% endfor %}
+              {% endfor %}
+            {% endif %}
+          {% endif %}
+
+          {% if not user.is_authenticated %}
+            {% if register_enabled %}
+              {% if en %}
+              <p class="small text-muted">You are signing up in English: you will play in English too. In game, <code>language</code> changes your choice at any time.</p>
+              {% endif %}
+              <form method="post" action="?">
+                {% csrf_token %}
+
+                {% for field in form %}
+                <div class="form-field my-3">
+                    <label for="{{ field.id_for_label }}">{{ field.label|traduci_evennia }}:</label>
+                    {{ field | addclass:"form-control" }}
+                    {% if field.help_text %}
+                    <small class="form-text text-muted">{{ field.help_text|traduci_evennia|safe }}</small>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                <hr />
+                <div class="form-group">
+                  <input class="form-control btn btn-outline-secondary" type="submit" value="{% T "Registrati" "Register" %}" />
+                  <input type="hidden" name="next" value="{{ next }}" />
+                </div>
+              </form>
+            {% else %}
+              <p>{% T "Le registrazioni sono chiuse, per ora." "Registration is currently disabled." %}</p>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

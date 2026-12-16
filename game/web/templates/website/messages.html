@@ -1,0 +1,13 @@
+{% comment %}
+Copia bilingue di evennia/web/templates/website/messages.html: i messaggi
+che Evennia scrive in inglese escono in italiano per chi legge in italiano
+(traduci_evennia, web/lingua_web.py).
+{% endcomment %}{% if messages %}
+<!-- messages -->
+{% for message in messages %}
+<div class="alert alert-{{ message.tags }}">
+  {{ message|traduci_evennia }}
+</div>
+{% endfor %}
+<!-- end messages -->
+{% endif %}

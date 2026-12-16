@@ -17,13 +17,15 @@ La tabella seguente elenca tutti i canali confermati dalla fonte, con la relativ
 | `MUSIC` | — | Tutti | Per chi vuole cantare/suonare in OOC. |
 | `CHAT` | — | Tutti, incluse le sessioni non ancora autenticate | Confermato dalla fonte come pensato per rispondere "alle domande di curiosi che stanno dando un'occhiata al gioco" prima ancora del login. |
 
-Tutti questi canali (tranne CHAT) sono confermati verbatim dalla fonte, soglie di livello incluse. Nel porting, ogni canale ha un **comando dedicato** (`gossip`, `investigatortalk`, `hero`, ecc. — `/data/claude/CthulhuMud/game/commands/cthulhu_canali.py`) invece di appoggiarsi al sistema generico di alias di canale di Evennia: questo garantisce che la sintassi esatta della fonte funzioni da subito, senza bisogno di configurazione manuale da parte del giocatore.
+Tutti questi canali (tranne CHAT) sono confermati verbatim dalla fonte, soglie di livello incluse. Nel porting, ogni canale ha un **comando dedicato** (`gossip`, `investigatortalk`, `hero`, ecc. — `commands/cthulhu_canali.py`) invece di appoggiarsi al sistema generico di alias di canale di Evennia: questo garantisce che la sintassi esatta della fonte funzioni da subito, senza bisogno di configurazione manuale da parte del giocatore.
 
 **Alias GOSSIP/OOC non replicato**: la fonte permette di scrivere su GOSSIP anche con il comando `OOC <messaggio>`. Nel porting questo alias è stato deliberatamente **omesso**: `ooc` è già il comando che serve per uscire dal personaggio (`commands/cthulhu_account.py`), un uso più fondamentale che non si voleva rompere.
 
 **Social ed emote sui canali OOC (non riportato nel porting)**: la fonte specifica che GOSSIP, INVESTIGATORTALK, HERO e REMTALK permettono di usare social ed emote direttamente sul canale, anteponendo un cancelletto (`#<social>`) o una virgola (`,<emote>`) al testo (*helps/ooc.txt*, *helps/socials.txt*: "`GOSSIP #<social>`", "`HERO #<social>`"...). Questa scorciatoia non è stata implementata nei comandi-canale del porting, che inoltrano sempre il testo grezzo al canale: i social restano quindi utilizzabili solo con il proprio comando dedicato (vedi sezione successiva), non con il prefisso `#` sui canali OOC.
 
-Il comando `@channel` (alias `@chan`, `@channels`) resta disponibile per la gestione avanzata: alias personali, mute/unmute, cronologia, creazione di canali extra, amministrazione (ban/boot). `channels` (alias `canali`) mostra lo stato delle proprie iscrizioni.
+Il comando `@channel` (alias `@chan`, `@channels`) resta disponibile per la gestione avanzata: alias personali, mute/unmute, cronologia, amministrazione (ban/boot). Creare canali nuovi spetta allo staff (permesso `Builder` o superiore): i canali del gioco sono quelli della tabella. `channels` (alias `canali`) mostra lo stato delle proprie iscrizioni.
+
+**Limiti contro l'inondazione.** Sui canali chi non è staff può scrivere al massimo un messaggio al secondo e dieci ogni trenta secondi; oltre, il messaggio non parte e arriva un avviso. CHAT, aperto anche a chi non ha fatto il login, ammette un messaggio ogni tre secondi e sei al minuto per indirizzo, e venti al minuto in tutto per gli ospiti. Nei messaggi di tutti i giocatori (canali, `say`, `pose`, sussurri, CHAT) i colori funzionano, ma gli a capo (`|/`), i link cliccabili (MXP) e i caratteri di controllo vengono tolti: servivano a falsificare righe di sistema o a far eseguire comandi a chi cliccava. Lo staff conserva gli a capo.
 
 ### QUIET, REPLY, IGNORE
 
@@ -43,7 +45,7 @@ page <numero>
 page/last
 ```
 
-Caratteristiche del porting (`/data/claude/CthulhuMud/game/commands/cthulhu_comms.py`):
+Caratteristiche del porting (`commands/cthulhu_comms.py`):
 
 - **Cronologia**: senza argomenti, `page` mostra la cronologia degli ultimi messaggi inviati e ricevuti, con formattazione differenziata per i messaggi in uscita (`>`) e in entrata (`<`); un numero come argomento (`page 20`) limita la cronologia mostrata alle ultime N voci.
 - **`page/last`**: mostra a chi si è scritto per ultimo.
@@ -55,7 +57,7 @@ Caratteristiche del porting (`/data/claude/CthulhuMud/game/commands/cthulhu_comm
 
 Un **social** (detto anche *emote sociale*) è un comando che produce un messaggio predefinito e ambientato, che descrive un'azione o un'espressione del personaggio (es. sorridere, salutare, applaudire, insultare): non modifica nessuna statistica, non ha effetti meccanici, serve solo per il roleplay e l'interazione sociale visibile a chi si trova nella stessa stanza.
 
-**Numero totale**: il porting implementa **204 social** (`/data/claude/CthulhuMud/game/world/socials.py`), a fronte dei **203 "ufficiali"** elencati nell'indice della fonte (*info_socials.txt*). Il social in più deriva da due voci (`HIGHFIVE` e `SLOBBER`) che esistono come pagine reali nel corpus scaricato ma non risultano nel conteggio dell'indice originale: sono state incluse comunque. Manca invece `TWEAK`, presente nell'indice della fonte ma assente dal corpus effettivamente scansionato — un buco della scansione disponibile, non un'omissione del porting.
+**Numero totale**: il porting implementa **204 social** (`world/socials.py`), a fronte dei **203 "ufficiali"** elencati nell'indice della fonte (*info_socials.txt*). Il social in più deriva da due voci (`HIGHFIVE` e `SLOBBER`) che esistono come pagine reali nel corpus scaricato ma non risultano nel conteggio dell'indice originale: sono state incluse comunque. Manca invece `TWEAK`, presente nell'indice della fonte ma assente dal corpus effettivamente scansionato — un buco della scansione disponibile, non un'omissione del porting.
 
 Ogni social può avere fino a tre forme d'uso, ciascuna con il proprio messaggio per l'attore e per gli osservatori (e, quando applicabile, per il bersaglio):
 
@@ -95,7 +97,7 @@ Il sistema di fede è confermato dalla fonte come un'unica pagina di aiuto condi
 
 ### Le sette divinità
 
-Il porting adotta un roster di **sette divinità** (`/data/claude/CthulhuMud/game/world/worship.py:DIVINITA`):
+Il porting adotta un roster di **sette divinità** (`world/worship.py:DIVINITA`):
 
 | Divinità | Allineamento | Descrizione |
 |---|---|---|
@@ -156,7 +158,7 @@ Il codice dichiara esplicitamente **non implementati** in questo porting:
 
 Gli **Yithiani** (Great Race of Yith) sono, secondo la fonte (*guides_yithianfaq.txt*, *helps/yithian.txt*), una razza aliena avanzata che ha imparato a viaggiare nel tempo e nello spazio scambiando le proprie menti con quelle di altre creature, per raccogliere conoscenza da immagazzinare nella Grande Biblioteca. Fisicamente sono corpi conici con quattro tentacoli (due artigliati, uno a forma di tromba, uno con un organo sensoriale a sfera) — e sono, per esplicita ammissione della fonte, "*la razza più difficile da giocare su CthulhuMUD*", sconsigliata ai principianti.
 
-Fisicamente deboli, gli Yithiani passano la maggior parte del tempo a possedere corpi di NPC invece di esplorare nel proprio corpo. Il porting implementa questo sottosistema in `/data/claude/CthulhuMud/game/commands/cthulhu_yithian.py` e `world/yithian.py`.
+Fisicamente deboli, gli Yithiani passano la maggior parte del tempo a possedere corpi di NPC invece di esplorare nel proprio corpo. Il porting implementa questo sottosistema in `commands/cthulhu_yithian.py` e `world/yithian.py`.
 
 ### MINDTRANSFER
 
@@ -171,6 +173,7 @@ Trasferisce la mente del personaggio Yithiano in un corpo NPC bersaglio. Conferm
 - Se il tentativo fallisce contro un NPC più forte, l'NPC si risveglia ostile e attacca.
 - Mentre si possiede un NPC, il corpo Yithiano originale resta immobile e privo di qualunque informazione sensoriale nella stanza dove si trovava — chiunque potrebbe rubargli l'equipaggiamento, parlargli senza risposta, o persino ucciderlo, e lo Yithiano non lo saprebbe fino al ritorno.
 - L'esperienza da uccisione, mentre si possiede un NPC, si divide a metà tra il corpo Yithiano e il corpo posseduto: entrambi salgono di livello, ma più lentamente.
+- Le guardie protette non si possono possedere. Con `RETURN` il PNG resta dov'è (fino al 15 dicembre 2026 spariva dal mondo per sempre); scollegandosi mentre si possiede, la mente torna al proprio corpo, che esce dal gioco come a ogni logout.
 
 La formula esatta di successo (`possibilita_successo_mindtransfer`, in funzione del divario di livello) non è specificata numericamente dalla fonte, che parla solo di "molto difficile, se non impossibile": è quindi una scelta di design del porting.
 
@@ -210,7 +213,7 @@ Disponibile solo mentre si possiede un NPC: lo trasporta nella Biblioteca Yithia
 
 ## Voodoo
 
-Il sistema voodoo (`/data/claude/CthulhuMud/game/commands/cthulhu_voodoo.py`) è confermato verbatim dalla fonte (*helps/consecrate_doll.txt*, *helps/voodoo.txt*) come parte della skill Vudù, che descrive la creazione e manipolazione di bambole voodoo personalizzate.
+Il sistema voodoo (`commands/cthulhu_voodoo.py`) è confermato verbatim dalla fonte (*helps/consecrate_doll.txt*, *helps/voodoo.txt*) come parte della skill Vudù, che descrive la creazione e manipolazione di bambole voodoo personalizzate.
 
 Procedura confermata dalla fonte:
 
@@ -223,6 +226,8 @@ Procedura confermata dalla fonte:
 | `VOODOO STAB <bambola>` | Solo un avvertimento doloroso, nessun danno reale | Nessuno |
 | `VOODOO TWIST <bambola>` | Danno (nel porting: 8-16 punti) | Si deteriora (perde integrità, 5-10 punti); se l'integrità arriva a zero si sgretola |
 | `VOODOO TEAR <bambola>` | Danno grave, potenzialmente letale (nel porting: 30-55 punti) | Distrutta immediatamente |
+
+CUT, STAB, TWIST e TEAR richiedono la skill Vudù, e la bambola risponde solo a chi l'ha consacrata. TWIST costa 5 di mana e TEAR 15, e fra un uso e l'altro la bambola ha bisogno di 10 secondi. Tagliare i capelli è un'aggressione: valgono le regole di KILL (un newbie no), e una vittima non collegata non soffre. Fino al 15 dicembre 2026 chiunque avesse una bambola la usava senza skill, senza costo e senza attesa.
 
 Le fasce numeriche di danno e di deterioramento non sono specificate dalla fonte (che parla solo di "warning"/"damage"/"severe pain and injury, perhaps even to the point of death") e sono quindi scelte di design del porting.
 
@@ -255,7 +260,7 @@ pick <direzione>       (scassinare senza chiave; richiede la skill Scasso)
 
 Dettagli del porting:
 
-- Qualunque uscita del mondo può diventare una porta chiudibile alla prima `CLOSE`: non serve marcarla in anticipo, il lock dinamico necessario viene aggiunto automaticamente in quel momento.
+- Sono porte solo le uscite marcate come tali (`db.porta`, su uno dei due lati: lo staff le crea con `world/porte.py:rendi_porta` o `@set <uscita>/porta = True`), e `OPEN`/`CLOSE`/`LOCK`/`UNLOCK`/`PICK` agiscono sui **due lati insieme**. Fino al 16 dicembre 2026 qualunque uscita diventava una porta alla prima `CLOSE`, e solo da quel lato: chiunque poteva sbarrare qualunque passaggio, e la porta restava aperta dall'altra parte. Le chiavi sono oggetti con `db.e_chiave` creati dallo staff. Il mondo costruito non ha ancora porte né chiavi: il sistema è pronto ma per ora non in uso.
 - `LOCK`/`UNLOCK` richiedono di tenere in mano la chiave giusta, confermato dalla fonte ("*the player must have the appropriate key to do this*"); nel porting, ogni chiave è legata a un'unica serratura (`chiave.db.apre`).
 - `PICK <direzione>` (skill Scasso) tenta lo scasso senza chiave: nel porting costa 50 punti movimento per tentativo e ha una probabilità di successo legata al rating nella skill (fascia 20-90%). Questi numeri non sono specificati dalla fonte e sono quindi scelte di design esplicite.
 

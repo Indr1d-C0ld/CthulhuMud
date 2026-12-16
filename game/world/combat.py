@@ -21,6 +21,7 @@ import random
 
 from evennia.utils import create
 from world.colori import pericolo, orrore
+from world.lingua import N, T, imposta_bilingue, imposta_inglese, nome_per, verso
 
 # "A high rating in the Dexterity attribute also assists in launching
 # additional attacks" (helps/second_attack.txt) - nessun coefficiente
@@ -36,6 +37,18 @@ def risolvi_round(attaccante):
     from world.sanita import azione_erratica_possibile, applica_azione_erratica
 
     difensore = attaccante.db.combat_target
+    # Analisi del 13 dicembre 2026: prima si controllava solo che fosse
+    # vivo il difensore, e un attaccante rimasto a 0 HP (morte non
+    # processata) continuava a colpire round dopo round.
+    if not getattr(attaccante, "vivo", True):
+        attaccante.ferma_combattimento()
+        return
+    # Audit del 15 dicembre 2026 (CMB-8): con entrambi fuori dal gioco
+    # (location None) il confronto qui sotto era vero, e lo script del
+    # round andava in errore ogni 3 secondi su msg_contents di None.
+    if attaccante.location is None:
+        attaccante.ferma_combattimento()
+        return
     if not difensore or not getattr(difensore, "vivo", True) or \
             difensore.location != attaccante.location:
         attaccante.ferma_combattimento()
@@ -46,9 +59,10 @@ def risolvi_round(attaccante):
         # Fase K, sesta tornata: Sonno/incantesimi immobilizzanti - il
         # personaggio perde semplicemente il turno, non puo' nemmeno fuggire.
         attaccante.location.msg_contents(
-            pericolo(f"{attaccante.key} non riesce a fare nulla!"), exclude=[attaccante]
+            pericolo(T("{chi} non riesce a fare nulla!", "{chi} is unable to do anything!")),
+            mapping={"chi": attaccante}, exclude=[attaccante]
         )
-        attaccante.msg(pericolo("Non riesci a muoverti!"))
+        attaccante.msg(pericolo(T("Non riesci a muoverti!", "You cannot move!")))
         return
     if stati.get("impaurito"):
         # Fase K, sesta tornata: incantesimo Paura - stesso trattamento
@@ -68,7 +82,9 @@ def risolvi_round(attaccante):
         if altri:
             bersaglio_reale = random.choice(altri)
             attaccante.location.msg_contents(
-                pericolo(f"{attaccante.key}, in preda alle allucinazioni, attacca {bersaglio_reale.key} a caso!")
+                pericolo(T("{chi}, in preda alle allucinazioni, attacca {bersaglio} a caso!",
+                           "{chi}, in the grip of hallucinations, lashes out at {bersaglio}!")),
+                mapping={"chi": attaccante, "bersaglio": bersaglio_reale},
             )
             difensore = bersaglio_reale
 
@@ -87,7 +103,9 @@ def risolvi_round(attaccante):
                 # Fase K, settima tornata: GUNSMITH/RELOAD hanno senso solo se
                 # restare senza colpi ha davvero un effetto in combattimento.
                 attaccante.location.msg_contents(
-                    pericolo(f"{attaccante.key} preme il grilletto: solo uno scatto a vuoto!")
+                    pericolo(T("{chi} preme il grilletto: solo uno scatto a vuoto!",
+                               "{chi} pulls the trigger: only an empty click!")),
+                    mapping={"chi": attaccante},
                 )
                 return
             arma_da_fuoco.db.munizioni_caricate -= 1
@@ -116,8 +134,9 @@ def risolvi_round(attaccante):
 
 def _esegui_attacco(attaccante, difensore):
     """Un singolo colpo (base o extra da Second/Third/Fourth Attack) di
-    attaccante contro difensore. Ritorna True se difensore e' morto per
-    questo colpo."""
+    attaccante contro difensore. Ritorna True se il round deve finire:
+    il difensore e' morto per questo colpo, oppure e' morto l'attaccante
+    per il danno respinto da uno scudo."""
     from world.equipment import arma_equipaggiata, classe_armatura_totale, degrada
 
     if random.uniform(0, 100) <= attaccante.calcola_hit_chance(difensore):
@@ -131,7 +150,8 @@ def _esegui_attacco(attaccante, difensore):
         riduzione = ca_difensore // 4
         danno = max(1, danno_grezzo - riduzione)
         attaccante.location.msg_contents(
-            pericolo(f"{attaccante.key} colpisce {difensore.key} per {danno} danni!")
+            pericolo(T("{att} colpisce {dif} per {danno} danni!", "{att} hits {dif} for {danno} damage!")),
+            mapping={"att": attaccante, "dif": difensore, "danno": danno},
         )
 
         arma = arma_equipaggiata(attaccante)
@@ -147,9 +167,17 @@ def _esegui_attacco(attaccante, difensore):
             # (elemental_shield) - "inflicts a small amount of damage to a
             # foe every time the foe strikes the caster".
             attaccante.location.msg_contents(
-                f"Lo scudo di {difensore.key} respinge parte del colpo su {attaccante.key}!"
+                T("Lo scudo di {dif} respinge parte del colpo su {att}!",
+                  "{dif}'s shield turns part of the blow back on {att}!"),
+                mapping={"att": attaccante, "dif": difensore},
             )
-            attaccante.subisci_danno(riflesso, fisico=False)
+            # Analisi del 13 dicembre 2026: il valore di ritorno era
+            # ignorato, e chi moriva sullo scudo restava a 0 HP senza
+            # morire davvero (niente cadavere, niente respawn, nessuna
+            # rigenerazione) continuando per giunta a combattere.
+            if attaccante.subisci_danno(riflesso, fisico=False):
+                gestisci_morte(attaccante, difensore)
+                return True
 
         morto = difensore.subisci_danno(danno)
         if morto:
@@ -162,7 +190,10 @@ def _esegui_attacco(attaccante, difensore):
         _controlla_wimpy(difensore)
         return False
     else:
-        attaccante.location.msg_contents(pericolo(f"{attaccante.key} manca {difensore.key}."))
+        attaccante.location.msg_contents(
+            pericolo(T("{att} manca {dif}.", "{att} misses {dif}.")),
+            mapping={"att": attaccante, "dif": difensore},
+        )
         return False
 
 
@@ -198,12 +229,19 @@ def tenta_fuga(personaggio, direzione=None):
         # Fase K, ventiduesima tornata: BASH/TRIP (helps/wimpy.txt: "if
         # the character has been knocked down... they will not be able
         # to FLEE until they stand back up").
-        personaggio.msg("Sei a terra: non puoi fuggire finche' non ti rialzi!")
+        personaggio.msg(T("Sei a terra: non puoi fuggire finche' non ti rialzi!",
+                          "You are on the ground: you cannot flee until you stand up!"))
         return False
 
     uscite = [e for e in (stanza.exits if stanza else []) if not (getattr(e, "db", None) and e.db.chiusa)]
+    # Audit del 15 dicembre 2026 (CMB-23): un mostro in fuga (WIMPY)
+    # usciva dalla propria zona e non sapeva piu' rientrare. Fugge solo
+    # verso stanze della sua zona.
+    from world.mostri_movimento import destinazione_nella_zona, zona_vincolante
+    if zona_vincolante(personaggio):
+        uscite = [e for e in uscite if destinazione_nella_zona(personaggio, e.destination)]
     if not uscite:
-        personaggio.msg("Non c'e' via di fuga da qui!")
+        personaggio.msg(T("Non c'e' via di fuga da qui!", "There is no way to flee from here!"))
         return False
 
     uscita = None
@@ -218,12 +256,16 @@ def tenta_fuga(personaggio, direzione=None):
         uscita = random.choice(uscite)
 
     if random.randint(1, 100) <= 25:
-        personaggio.msg("Provi a fuggire ma non ci riesci!")
+        personaggio.msg(T("Provi a fuggire ma non ci riesci!", "You try to flee, but fail!"))
         return False
 
     personaggio.ferma_combattimento()
-    stanza.msg_contents(pericolo(f"{personaggio.key} fugge verso {uscita.key}!"), exclude=[personaggio])
-    personaggio.msg(pericolo(f"Fuggi verso {uscita.key}!"))
+    stanza.msg_contents(
+        pericolo(T("{chi} fugge verso {uscita}!", "{chi} flees {uscita}!")),
+        # Audit del 15 dicembre 2026 (LIN-11d): «flees entrance hall!» -> «flees toward ...»
+        mapping={"chi": personaggio, "uscita": verso(uscita)}, exclude=[personaggio],
+    )
+    personaggio.msg(pericolo(T("Fuggi verso {uscita}!", "You flee {uscita}!").format(uscita=verso(uscita))))
 
     if personaggio.db.active_profession:
         # Solo una piccola perdita fissa, senza cascata di retrocessione
@@ -254,15 +296,18 @@ def valuta_forza_relativa(osservatore, bersaglio):
     potenza_b = (bersaglio.db.hp_max or 1) + sum((bersaglio.db.skills or {}).values())
     rapporto = potenza_b / max(1, potenza_o)
 
+    nome = N(bersaglio)
     if rapporto < 0.5:
-        return f"{bersaglio.key} sembra una preda facile."
+        return T("{nome} sembra una preda facile.", "{nome} looks like easy prey.").format(nome=nome)
     if rapporto < 0.8:
-        return f"{bersaglio.key} sembra alla tua portata."
+        return T("{nome} sembra alla tua portata.", "{nome} looks like a fair match for you.").format(nome=nome)
     if rapporto < 1.2:
-        return f"{bersaglio.key} sembra un avversario alla pari."
+        return T("{nome} sembra un avversario alla pari.", "{nome} looks like an even opponent.").format(nome=nome)
     if rapporto < 1.8:
-        return f"{bersaglio.key} sembra piu' forte di te. Attenzione."
-    return f"{bersaglio.key} ti farebbe a pezzi. Scappa finche' puoi."
+        return T("{nome} sembra piu' forte di te. Attenzione.",
+                 "{nome} looks stronger than you. Careful.").format(nome=nome)
+    return T("{nome} ti farebbe a pezzi. Scappa finche' puoi.",
+             "{nome} would tear you to pieces. Run while you can.").format(nome=nome)
 
 
 DURATA_DECADIMENTO_MINUTI = 15  # confermato dalla fonte: "~30 game-hours (15 minuti reali)"
@@ -282,7 +327,14 @@ def crea_cadavere(entita, contenuto_da=None, location=None):
         key=f"il cadavere di {entita.key}",
         location=location or entita.location,
     )
-    cadavere.db.desc = f"I resti senza vita di {entita.key}."
+    cadavere.db.desc = f"I resti senza vita di {entita.key}."  # non tradurre (l'inglese qui sotto)
+    # Le due lingue: nome e descrizione inglesi del cadavere (attributi
+    # gemelli, vedi world/lingua.py). "corpse" resta un alias, cosi' chi
+    # gioca in inglese lo trova con GET <oggetto> CORPSE.
+    nome_en_entita = nome_per(entita, "en")
+    imposta_inglese(cadavere, nome=f"the corpse of {nome_en_entita}", alias=("corpse",))  # non tradurre
+    imposta_bilingue(cadavere, "desc", T("I resti senza vita di {nome}.",
+                                         "The lifeless remains of {nome}.").format(nome=N(entita)))
     cadavere.db.decadimento_minuti = DURATA_DECADIMENTO_MINUTI
     if entita.is_typeclass("typeclasses.characters.Character", exact=False):
         # Fase K, ventiseiesima tornata: helps/death.txt - "Only you or
@@ -304,6 +356,17 @@ def gestisci_morte(vittima, uccisore=None):
     vittima.ferma_combattimento()
     if uccisore:
         uccisore.ferma_combattimento()
+    # Analisi del 13 dicembre 2026: si liberavano solo vittima e uccisore.
+    # Chiunque altro avesse la vittima come bersaglio (un mostro
+    # cacciatore, se la morte veniva dal veleno o da un terzo) restava
+    # agganciato e la inseguiva fino alla stanza di respawn, attaccandola
+    # appena risorta.
+    if vittima.location:
+        for presente in list(vittima.location.contents):
+            if presente is vittima or presente is uccisore:
+                continue
+            if getattr(getattr(presente, "db", None), "combat_target", None) is vittima:
+                presente.ferma_combattimento()
 
     if hasattr(vittima, "at_death"):
         vittima.at_death(uccisore)
@@ -336,26 +399,47 @@ def _morte_personaggio(vittima, uccisore=None):
     from world.pk import incassa_taglia, rimuovi_status_criminale, permapk_attivo
     from world.effetti import rimuovi_tutti_gli_effetti_magici
 
+    try:  # regia: registro degli eventi (non deve mai rompere il gioco)
+        from world.regia import eventi; eventi.morte(vittima, uccisore)
+    except Exception:
+        pass
+
     if permapk_attivo():
         # helps/permapk.txt: "a player's death will result in the
-        # deletion of their character from the database." Nessun
-        # cadavere/respawn in questo caso - semplificazione dichiarata,
-        # la fonte non descrive questo caso limite nel dettaglio.
+        # deletion of their character from the database." Niente respawn.
+        # Audit del 15 dicembre 2026 (CMB-30): la taglia si perdeva e
+        # l'inventario tornava alle `home` degli oggetti. Ora chi uccide
+        # incassa la taglia e cio' che il personaggio portava resta in un
+        # cadavere sul posto (libero per tutti: il proprietario non c'e' piu').
+        if uccisore is not None and uccisore is not vittima and hasattr(uccisore, "db"):
+            incassa_taglia(uccisore, vittima)
         if vittima.location:
-            vittima.location.msg_contents(pericolo(f"{vittima.key} muore, per sempre."), exclude=[vittima])
-        vittima.msg(pericolo("PERMAPK e' attiva: la tua morte e' permanente. Il personaggio viene cancellato."))
+            crea_cadavere(vittima, contenuto_da=vittima, location=vittima.location)
+            vittima.location.msg_contents(
+                pericolo(T("{chi} muore, per sempre.", "{chi} dies, forever.")),
+                mapping={"chi": vittima}, exclude=[vittima],
+            )
+        vittima.msg(pericolo(T("PERMAPK e' attiva: la tua morte e' permanente. Il personaggio viene cancellato.",
+                               "PERMAPK is active: your death is permanent. Your character is being deleted.")))
         vittima.delete()
         return
 
     rimuovi_status_criminale(vittima)
     rimuovi_tutti_gli_effetti_magici(vittima)
-    if uccisore is not None and hasattr(uccisore, "db"):
+    # Audit del 15 dicembre 2026 (CMB-15): chi moriva dormendo rinasceva
+    # dormendo (con la rigenerazione moltiplicata).
+    vittima.db.posizione = None
+    if uccisore is not None and uccisore is not vittima and hasattr(uccisore, "db"):
         incassa_taglia(uccisore, vittima)
         if uccisore.db.active_profession:
             # world/quest.py: contatore per l'impresa deed_3796 ("Ha
             # compiuto un sacrificio degno a Thanatos") - solo le uccisioni
             # di un altro personaggio giocante contano.
             uccisore.db.omicidi_pk = (uccisore.db.omicidi_pk or 0) + 1
+    # Audit del 15 dicembre 2026 (CMB-30): morendo senza un uccisore
+    # (veleno, fame) lo status di criminale cadeva ma la taglia restava,
+    # su qualcuno che non era piu' un criminale. Cadono insieme.
+    vittima.db.taglia_oro = 0
 
     luogo_morte = vittima.location
     if luogo_morte and luogo_morte.db.no_morgue:
@@ -365,24 +449,51 @@ def _morte_personaggio(vittima, uccisore=None):
     cadavere = crea_cadavere(vittima, contenuto_da=vittima, location=destinazione_cadavere)
     if luogo_morte:
         if destinazione_cadavere != luogo_morte:
-            luogo_morte.msg_contents(pericolo(f"{vittima.key} muore! Il corpo viene portato via."))
+            luogo_morte.msg_contents(
+                pericolo(T("{chi} muore! Il corpo viene portato via.", "{chi} dies! The body is carried away.")),
+                mapping={"chi": vittima},
+            )
         else:
-            luogo_morte.msg_contents(pericolo(f"{vittima.key} muore!"))
+            luogo_morte.msg_contents(pericolo(T("{chi} muore!", "{chi} dies!")), mapping={"chi": vittima})
 
     messaggio_xp = perdi_xp_morte(vittima)
     if messaggio_xp:
         vittima.msg(messaggio_xp)
     if destinazione_cadavere and destinazione_cadavere != luogo_morte:
-        destinazione_cadavere.msg_contents(f"{cadavere.key} arriva.")
+        destinazione_cadavere.msg_contents(T("{cadavere} arriva.", "{cadavere} arrives."),
+                                           mapping={"cadavere": cadavere})
 
-    vittima.msg(orrore("Sei morto! Il mondo si dissolve in un vortice di follia..."))
+    vittima.msg(orrore(T("Sei morto! Il mondo si dissolve in un vortice di follia...",
+                         "You are dead! The world dissolves into a whirlpool of madness...")))
 
     vittima.db.hp = vittima.db.hp_max
     vittima.db.mana = vittima.db.mana_max
     vittima.db.move = vittima.db.move_max
 
     destinazione = vittima.db.respawn_room or vittima.db.recall_room
+    if _fuori_dal_gioco(vittima):
+        # Audit del 15 dicembre 2026 (CMB-11): chi moriva da scollegato
+        # (veleno, peste) veniva rimesso nella stanza di respawn senza
+        # nessuno a guidarlo: un corpo inerte, attaccabile e derubabile.
+        # Resta fuori dal gioco e rientra li' al prossimo collegamento.
+        if destinazione:
+            vittima.db.prelogout_location = destinazione
+        if vittima.location is not None:
+            vittima.location = None
+        return
     if destinazione:
         vittima.move_to(destinazione, quiet=True)
-    vittima.msg("Ti risvegli, vivo ma scosso.")
+    vittima.msg(T("Ti risvegli, vivo ma scosso.", "You wake up, alive but shaken."))
     vittima.execute_cmd("look")
+
+
+def _fuori_dal_gioco(personaggio):
+    """Vero per un personaggio giocante senza sessioni collegate, a meno
+    che la sua mente non stia possedendo un PNG (MINDTRANSFER: il corpo
+    resta nella stanza di proposito)."""
+    if getattr(personaggio.db, "mente_altrove", None) is not None:
+        return False
+    try:
+        return not personaggio.sessions.count()
+    except Exception:
+        return False

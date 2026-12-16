@@ -32,15 +32,56 @@ import random
 
 from evennia.utils import create
 
+from world.lingua import T, N, imposta_bilingue, imposta_inglese
+
 COSTO_TAME = 200  # movimento, confermato dalla fonte ("REQUIRES: 200 movement points")
+# Seguaci ottenuti con RECRUIT che si possono avere insieme. La fonte
+# non da' un numero: scelta di design (analisi del 13 dicembre 2026).
+MAX_SEGUACI_RECLUTATI = 3
 PROBABILITA_RECRUIT_BASE = 2   # percentuale per tick di ingresso in stanza, per punto di rating oltre non serve altro
 
 NOMI_SEGUACI_RECRUIT = (
-    "un cane randagio affezionato",
-    "un mendicante silenzioso",
-    "un gatto mezzo selvatico",
-    "un marinaio in congedo senza meta",
+    T("un cane randagio affezionato", "a devoted stray dog"),
+    T("un mendicante silenzioso", "a silent beggar"),
+    T("un gatto mezzo selvatico", "a half-feral cat"),
+    T("un marinaio in congedo senza meta", "an aimless sailor on shore leave"),
 )
+# Alias inglesi dei seguaci reclutati, nello stesso ordine dei nomi
+# (la parola che si scrive: ORDER dog ...)
+ALIAS_SEGUACI_RECRUIT = (("dog", "stray"), ("beggar",), ("cat",), ("sailor",))
+
+
+def _desc_seguace(nome):
+    """La descrizione bilingue di un seguace reclutato."""
+    return T("{nome}, che ti segue ovunque ora.", "{nome}, who now follows you everywhere.").format(
+        nome=nome.capitalize())
+
+
+def _dai_inglese_seguace(seguace, nome):
+    """Nome, descrizione e alias inglesi di un seguace reclutato."""
+    alias = ()
+    for i, n in enumerate(NOMI_SEGUACI_RECRUIT):
+        if n.per("it") == nome.per("it"):
+            alias = ALIAS_SEGUACI_RECRUIT[i]
+    imposta_inglese(seguace, nome=nome.per("en"), alias=alias)
+    imposta_bilingue(seguace, "desc", _desc_seguace(nome))
+
+
+def allinea_inglese():
+    """Da' nome, descrizione e alias inglesi ai seguaci reclutati gia'
+    esistenti (nati prima delle due lingue). Idempotente; la chiama
+    COSTRUISCIMONDO. Ritorna quanti ne ha toccati."""
+    from evennia.objects.models import ObjectDB
+
+    per_chiave = {n.per("it"): n for n in NOMI_SEGUACI_RECRUIT}
+    toccati = 0
+    for seguace in ObjectDB.objects.get_by_attribute(key="reclutato"):
+        nome = per_chiave.get(seguace.key)
+        if nome is None:
+            continue
+        _dai_inglese_seguace(seguace, nome)
+        toccati += 1
+    return toccati
 
 
 def e_addomesticabile(npc):
@@ -63,25 +104,28 @@ def tenta_tame(personaggio, npc):
     """TAME <bersaglio>. Ritorna (ok, messaggio)."""
     rating = personaggio.skill_rating("tame")
     if rating <= 0:
-        return False, "Non conosci la skill Domare."
+        return False, T("Non conosci la skill Domare.", "You don't know the Tame skill.")
     if not e_addomesticabile(npc):
-        return False, f"{npc.key} non puo' essere addomesticato/a."
+        return False, T("{nome} non puo' essere addomesticato/a.", "{nome} cannot be tamed.").format(nome=N(npc))
     if npc.db.padrone:
-        return False, f"{npc.key} ha gia' un padrone."
+        return False, T("{nome} ha gia' un padrone.", "{nome} already has a master.").format(nome=N(npc))
     if (personaggio.db.move or 0) < COSTO_TAME:
-        return False, "Sei troppo stanco per tentare di addomesticare una creatura."
+        return False, T("Sei troppo stanco per tentare di addomesticare una creatura.",
+                        "You are too tired to try taming a creature.")
     personaggio.db.move -= COSTO_TAME
 
     probabilita = min(90, 15 + rating // 2)
     if random.uniform(0, 100) > probabilita:
-        return False, f"Il tentativo di addomesticare {npc.key} fallisce."
+        return False, T("Il tentativo di addomesticare {nome} fallisce.",
+                        "Your attempt to tame {nome} fails.").format(nome=N(npc))
 
     npc.db.padrone = personaggio
     npc.db.ostile = False
     seguaci = personaggio.db.seguaci or []
     seguaci.append(npc)
     personaggio.db.seguaci = seguaci
-    return True, f"{npc.key} e' ora completamente leale a te."
+    return True, T("{nome} e' ora completamente leale a te.", "{nome} is now completely loyal to you.").format(
+        nome=N(npc))
 
 
 def tenta_recruit(personaggio):
@@ -92,19 +136,30 @@ def tenta_recruit(personaggio):
     rating = personaggio.skill_rating("recruit")
     if rating <= 0:
         return None
+    # Analisi del 13 dicembre 2026: nessun tetto. Fino al 15% degli
+    # ingressi in una stanza creava un PNG nuovo: il database cresceva
+    # senza limite, e a ogni passo si muoveva tutta la fila dei seguaci.
+    reclutati = [
+        s for s in (personaggio.db.seguaci or [])
+        if s is not None and getattr(s, "pk", None) and s.db.reclutato
+    ]
+    if len(reclutati) >= MAX_SEGUACI_RECLUTATI:
+        return None
     probabilita = min(15, rating // 10)
     if random.uniform(0, 100) > probabilita:
         return None
 
     nome = random.choice(NOMI_SEGUACI_RECRUIT)
-    seguace = create.create_object("typeclasses.npcs.NPC", key=nome, location=personaggio.location)
-    seguace.db.desc = f"{nome.capitalize()}, che ti segue ovunque ora."
+    seguace = create.create_object("typeclasses.npcs.NPC", key=nome.per("it"), location=personaggio.location)
+    _dai_inglese_seguace(seguace, nome)
     seguace.db.padrone = personaggio
     seguace.db.ostile = False
+    seguace.db.reclutato = True
     seguaci = personaggio.db.seguaci or []
     seguaci.append(seguace)
     personaggio.db.seguaci = seguaci
-    personaggio.msg(f"|c{nome.capitalize()} inizia a seguirti spontaneamente.|n")
+    personaggio.msg(T("|c{nome} inizia a seguirti spontaneamente.|n",
+                      "|c{nome} starts following you of their own accord.|n").format(nome=nome.capitalize()))
     return seguace
 
 
@@ -136,19 +191,29 @@ def ordina(personaggio, testo):
     seguaci = [s for s in (personaggio.db.seguaci or []) if s is not None and s.pk]
     personaggio.db.seguaci = seguaci
     if not seguaci:
-        return False, "Non hai nessun seguace."
+        return False, T("Non hai nessun seguace.", "You have no followers.")
     parti = testo.split(None, 1)
     if len(parti) != 2:
-        return False, "Uso: order <seguace>/all <comando>"
+        return False, T("Uso: order <seguace>/all <comando>", "Usage: order <follower>/all <command>")
     bersaglio_testo, comando = parti
 
     if bersaglio_testo.lower() == "all":
         for seguace in seguaci:
             seguace.execute_cmd(comando)
-        return True, f"Ordini a tutti i tuoi seguaci di: {comando}"
+        return True, T("Ordini a tutti i tuoi seguaci di: {comando}",
+                       "You order all your followers to: {comando}").format(comando=comando)
 
-    bersaglio = next((s for s in seguaci if bersaglio_testo.lower() in s.key.lower()), None)
+    # anche il nome inglese (db.nome_en) e gli alias: "order dog sit"
+    cerca = bersaglio_testo.lower()
+    bersaglio = next(
+        (s for s in seguaci
+         if cerca in s.key.lower()
+         or cerca in (s.db.nome_en or "").lower()
+         or cerca in [a.lower() for a in s.aliases.all()]),
+        None)
     if not bersaglio:
-        return False, f"Non hai un seguace chiamato '{bersaglio_testo}'."
+        return False, T("Non hai un seguace chiamato '{nome}'.",
+                        "You have no follower called '{nome}'.").format(nome=bersaglio_testo)
     bersaglio.execute_cmd(comando)
-    return True, f"Ordini a {bersaglio.key} di: {comando}"
+    return True, T("Ordini a {nome} di: {comando}", "You order {nome} to: {comando}").format(
+        nome=N(bersaglio), comando=comando)

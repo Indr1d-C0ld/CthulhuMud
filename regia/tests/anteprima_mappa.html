@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Regia di CthulhuMUD · Mappa (anteprima)</title>
+  <link rel="stylesheet" href="/static/css/mappa.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d0a06; color: #efe4cc; font-family: system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    .testata { padding: 10px 16px; font: 600 18px "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .12em; font-variant: small-caps; color: #c9a45c; border-bottom: 1px solid #3d2f1d; }
+    .testata small { font: italic 13px Georgia, serif; letter-spacing: 0; color: #8a7b62; margin-left: 10px; font-variant: normal; }
+    main { flex: 1; padding: 12px; min-height: 0; }
+    #mappa { --mappa-altezza: calc(100vh - 72px); }
+  </style>
+</head>
+<body>
+  <div class="testata">Regia di CthulhuMUD · Mappa <small>anteprima con API finta</small></div>
+  <main>
+    <section id="pagina-mappa"><div id="mappa"></div></section>
+  </main>
+  <script src="/static/js/mappa.js"></script>
+  <script>
+    const parametri = new URLSearchParams(location.search);
+    window.mappa = Mappa.monta(document.getElementById('mappa'), {
+      base: '',
+      vista: location.hash ? decodeURIComponent(location.hash.slice(1)) : undefined,
+      stanza: parametri.get('stanza') || undefined,
+    });
+    if (parametri.get('debug')) {
+      const tracce = [];
+      const orig = mappa.adatta.bind(mappa);
+      mappa.adatta = (a) => { tracce.push('adatta ' + new Error().stack.split('\n')[2].trim()); orig(a); };
+      setTimeout(() => { document.title = JSON.stringify({ t: mappa.t, tracce }); }, 4000);
+    }
+  </script>
+</body>
+</html>

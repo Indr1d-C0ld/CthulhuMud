@@ -26,6 +26,33 @@ from world.professions_newbie import NEWBIE_PROFESSIONS
 from world.personaggi_preimpostati import lista_preset, applica_preset, PRESET_NOME_M, PRESET_NOME_F
 from world.generazione_casuale import genera_personaggio_casuale
 from world.nomi_generazione import genera_descrizione_estesa
+from world.lingua import T, lingua_attiva, unisci
+
+
+# Le opzioni dei menu si scelgono col numero, ma anche scrivendo il nome
+# (razza, professione, genere) in italiano o in inglese: TRADUZIONE.md, 3.6.
+# EvMenu mostra solo la prima chiave (il numero) e accetta tutte le altre.
+TASTI_INDIETRO = (T("(Indietro)", "(Back)"), "indietro", "back", "b")
+
+
+def _chiavi(numero, *nomi):
+    """(numero, alias...) per un'opzione di EvMenu: il numero resta la
+    chiave mostrata; ogni nome (anche T) vale nelle due lingue."""
+    chiavi = [str(numero)]
+    for nome in nomi:
+        for valore in (nome.per("it"), nome.per("en")) if hasattr(nome, "per") else (nome,):
+            valore = str(valore).strip().lower()
+            if valore and valore not in chiavi:
+                chiavi.append(valore)
+    return tuple(chiavi)
+
+
+def _modificatori(attr):
+    """La riga dei modificatori agli attributi."""
+    return T(
+        "STR {str}  INT {int}  WIS {wis}  DEX {dex}  CON {con}  FOR.{luck}  CAR.{cha}",
+        "STR {str}  INT {int}  WIS {wis}  DEX {dex}  CON {con}  LUCK {luck}  CHA {cha}",
+    ).format(**{k: attr[k] for k in ("str", "int", "wis", "dex", "con", "luck", "cha")})
 
 
 def _professioni_per_razza(race_id):
@@ -38,7 +65,7 @@ def _professioni_per_razza(race_id):
 
 def menunode_welcome(caller):
     caller.new_char.db.chargen_step = "menunode_welcome"
-    text = dedent("""\
+    text = dedent(T("""\
         |wBenvenuto in CthulhuMud ITA Redux|n
 
         Stai per creare un personaggio nel Mythos di H.P. Lovecraft: un mondo
@@ -47,8 +74,17 @@ def menunode_welcome(caller):
 
         Potrai interrompere e riprendere la creazione in qualsiasi momento
         con il comando |wcharcreate|n.
-    """)
-    options = {"desc": "Cominciamo!", "goto": "menunode_modalita"}
+    """, """\
+        |wWelcome to CthulhuMud ITA Redux|n
+
+        You are about to create a character in the Mythos of H.P. Lovecraft: a world
+        of cosmic horror, hidden cults and forbidden knowledge, set in
+        the 1920s.
+
+        You can stop and resume character creation at any time
+        with the |wcharcreate|n command.
+    """))
+    options = {"desc": T("Cominciamo!", "Let's begin!"), "goto": "menunode_modalita"}
     return text, options
 
 
@@ -58,7 +94,7 @@ def menunode_welcome(caller):
 
 def menunode_modalita(caller, raw_string="", **kwargs):
     caller.new_char.db.chargen_step = "menunode_modalita"
-    text = dedent("""\
+    text = dedent(T("""\
         |wCome vuoi creare il tuo personaggio?|n
 
         - |cGuidata|n: scegli tu, passo per passo, razza e professione di partenza.
@@ -68,11 +104,23 @@ def menunode_modalita(caller, raw_string="", **kwargs):
           caso per te (puoi rigenerare finche' non sei soddisfatto/a).
 
         In ogni caso, alla fine potrai sempre scegliere o cambiare il nome.
-    """)
+    """, """\
+        |wHow do you want to create your character?|n
+
+        - |cGuided|n: you choose, step by step, your race and starting profession.
+        - |cPreset|n: choose among 16 ready-made characters, one for each
+          starting profession - a quick start for those who want to play right away.
+        - |cRandom|n: race, profession, attributes and name are rolled at
+          random for you (you can reroll until you are satisfied).
+
+        Either way, at the end you can always choose or change the name.
+    """))
+    guidata, preimpostato, casuale = (T("Guidata", "Guided"), T("Preimpostato", "Preset"),
+                                      T("Casuale", "Random"))
     options = [
-        {"desc": "Guidata", "goto": "menunode_razza"},
-        {"desc": "Preimpostato", "goto": "menunode_preset_lista"},
-        {"desc": "Casuale", "goto": _avvia_casuale},
+        {"key": _chiavi(1, guidata), "desc": guidata, "goto": "menunode_razza"},
+        {"key": _chiavi(2, preimpostato), "desc": preimpostato, "goto": "menunode_preset_lista"},
+        {"key": _chiavi(3, casuale), "desc": casuale, "goto": _avvia_casuale},
     ]
     return text, options
 
@@ -83,21 +131,28 @@ def menunode_modalita(caller, raw_string="", **kwargs):
 
 def menunode_razza(caller, raw_string="", **kwargs):
     caller.new_char.db.chargen_step = "menunode_razza"
-    text = dedent("""\
+    text = dedent(T("""\
         |wScelta della razza|n
 
         Ogni razza ha una propria lore e un proprio set di professioni di
         partenza disponibili. Scegline una per vederne la descrizione.
-    """)
+    """, """\
+        |wChoosing your race|n
+
+        Each race has its own lore and its own set of available starting
+        professions. Choose one to see its description.
+    """))
     options = []
-    for race_id, race in RACES.items():
+    for numero, (race_id, race) in enumerate(RACES.items(), start=1):
         options.append({
+            "key": _chiavi(numero, race_id.replace("_", " "), race["nome"], race["nome_plurale"]),
             "desc": f"|c{race['nome_plurale']}|n ({race['difficolta']})",
             "goto": ("menunode_info_razza", {"race_id": race_id}),
         })
     options.append({
-        "key": ("(Indietro)", "indietro", "b"),
-        "desc": "Torna alla scelta della modalita' di creazione",
+        "key": TASTI_INDIETRO,
+        "desc": T("Torna alla scelta della modalita' di creazione",
+                  "Back to choosing how to create your character"),
         "goto": "menunode_modalita",
     })
     return text, options
@@ -107,11 +162,14 @@ def menunode_info_razza(caller, raw_string="", race_id=None, **kwargs):
     if not race_id or race_id not in RACES:
         return "menunode_razza"
     race = RACES[race_id]
-    text = f"|w{race['nome_plurale']}|n\n\n{race['descrizione']}\n\n" \
-           f"Difficolta' di gioco: {race['difficolta']}."
+    text = T("|w{nome}|n\n\n{descrizione}\n\nDifficolta' di gioco: {difficolta}.",
+             "|w{nome}|n\n\n{descrizione}\n\nDifficulty: {difficolta}.").format(
+        nome=race["nome_plurale"], descrizione=race["descrizione"], difficolta=race["difficolta"])
     options = [
-        {"desc": f"Scegli {race['nome_plurale']}", "goto": (_set_razza, {"race_id": race_id})},
-        {"key": ("(Indietro)", "indietro", "b"), "desc": "Torna alla lista delle razze",
+        {"key": _chiavi(1, T("scegli", "choose"), race["nome"], race["nome_plurale"]),
+         "desc": T("Scegli {nome}", "Choose {nome}").format(nome=race["nome_plurale"]),
+         "goto": (_set_razza, {"race_id": race_id})},
+        {"key": TASTI_INDIETRO, "desc": T("Torna alla lista delle razze", "Back to the list of races"),
          "goto": "menunode_razza"},
     ]
     return text, options
@@ -135,24 +193,32 @@ def menunode_professione(caller, raw_string="", race_id=None, **kwargs):
     disponibili = _professioni_per_razza(race_id)
 
     razza_nome = RACES[race_id]["nome_plurale"]
-    text = dedent(f"""\
-        |wScelta della professione ({razza_nome})|n
+    text = dedent(T("""\
+        |wScelta della professione ({razza})|n
 
         La professione scelta determina il tuo punto di partenza nel mondo,
         i tuoi modificatori agli attributi e le prime skill che potrai
         allenare. Cambiare professione piu' avanti nel gioco sara' sempre
         possibile.
-    """)
+    """, """\
+        |wChoosing your profession ({razza})|n
+
+        The profession you choose determines your starting point in the world,
+        your attribute modifiers and the first skills you will be able
+        to train. Changing profession later in the game will always be
+        possible.
+    """).format(razza=razza_nome))
     options = []
-    for prof_id in disponibili:
+    for numero, prof_id in enumerate(disponibili, start=1):
         prof = NEWBIE_PROFESSIONS[prof_id]
         options.append({
+            "key": _chiavi(numero, prof_id.replace("_", " "), prof["nome_m"], prof["nome_f"]),
             "desc": f"|c{prof['nome_m']}|n — {prof['luogo']}",
             "goto": ("menunode_info_professione", {"prof_id": prof_id, "race_id": race_id}),
         })
     options.append({
-        "key": ("(Indietro)", "indietro", "b"),
-        "desc": "Torna alla scelta della razza",
+        "key": TASTI_INDIETRO,
+        "desc": T("Torna alla scelta della razza", "Back to choosing your race"),
         "goto": "menunode_razza",
     })
     return text, options
@@ -164,20 +230,35 @@ def menunode_info_professione(caller, raw_string="", prof_id=None, race_id=None,
     prof = NEWBIE_PROFESSIONS[prof_id]
     attr = prof["attributi"]
     primario = attr["primario"].upper()
-    text = dedent(f"""\
-        |w{prof['nome_m']} / {prof['nome_f']}|n
+    # In inglese la professione ha un nome solo: niente "Cadet / Cadet".
+    # (I nodi si compongono nella lingua di chi crea il personaggio.)
+    if lingua_attiva() == "en":
+        nomi = prof["nome_m"]
+    else:
+        nomi = unisci(" / ", [prof["nome_m"], prof["nome_f"]])
+    text = dedent(T("""\
+        |w{nomi}|n
 
-        {prof['descrizione']}
+        {descrizione}
 
-        Luogo di partenza: {prof['luogo']}
+        Luogo di partenza: {luogo}
         Attributo primario: {primario}
-        Modificatori: STR {attr['str']}  INT {attr['int']}  WIS {attr['wis']}  \
-DEX {attr['dex']}  CON {attr['con']}  FOR.{attr['luck']}  CAR.{attr['cha']}
-    """)
+        Modificatori: {modificatori}
+    """, """\
+        |w{nomi}|n
+
+        {descrizione}
+
+        Starting location: {luogo}
+        Primary attribute: {primario}
+        Modifiers: {modificatori}
+    """).format(nomi=nomi, descrizione=prof["descrizione"], luogo=prof["luogo"],
+                primario=primario, modificatori=_modificatori(attr)))
     options = [
-        {"desc": f"Diventa {prof['nome_m']}",
+        {"key": _chiavi(1, T("diventa", "become"), prof["nome_m"], prof["nome_f"]),
+         "desc": T("Diventa {nome}", "Become {nome}").format(nome=prof["nome_m"]),
          "goto": (_set_professione, {"prof_id": prof_id})},
-        {"key": ("(Indietro)", "indietro", "b"), "desc": "Torna alla lista delle professioni",
+        {"key": TASTI_INDIETRO, "desc": T("Torna alla lista delle professioni", "Back to the list of professions"),
          "goto": ("menunode_professione", {"race_id": race_id})},
     ]
     return text, options
@@ -187,6 +268,16 @@ def _set_professione(caller, raw_string, prof_id=None, **kwargs):
     char = caller.new_char
     if not prof_id:
         return "menunode_professione"
+    # Difetto trovato provandolo dal vivo (13 dicembre 2026): le modalita'
+    # Casuale e Preimpostato applicano gia' una professione. Tornando
+    # indietro da li' alla modalita' Guidata, quella professione restava
+    # e la nuova si aggiungeva: il personaggio nasceva con due professioni,
+    # i modificatori di entrambe e le skill di entrambe. Stesso azzeramento
+    # gia' fatto in world/generazione_casuale.py e
+    # world/personaggi_preimpostati.py prima di applicare la professione.
+    char.db.professions = {}
+    char.db.active_profession = None
+    char.db.skills = {}
     char.tira_attributi_base()
     char.applica_professione_newbie(prof_id)
     return "menunode_scegli_nome"
@@ -198,22 +289,30 @@ def _set_professione(caller, raw_string, prof_id=None, **kwargs):
 
 def menunode_preset_lista(caller, raw_string="", **kwargs):
     caller.new_char.db.chargen_step = "menunode_preset_lista"
-    text = dedent("""\
+    text = dedent(T("""\
         |wPersonaggi preimpostati|n
 
         Un personaggio pronto per ogni professione di partenza - scegline
         uno per vederne i dettagli.
-    """)
+    """, """\
+        |wPreset characters|n
+
+        A ready-made character for each starting profession - choose
+        one to see the details.
+    """))
     options = []
-    for prof_id, _nome_m, _nome_f, nome_prof, race_id, _descrizione in lista_preset():
+    for numero, (prof_id, _nome_m, _nome_f, nome_prof, race_id, _descrizione) in enumerate(lista_preset(), start=1):
         razza_nome = RACES[race_id]["nome_plurale"]
+        prof = NEWBIE_PROFESSIONS[prof_id]
         options.append({
+            "key": _chiavi(numero, prof_id.replace("_", " "), prof["nome_m"], prof["nome_f"]),
             "desc": f"|c{nome_prof}|n ({razza_nome})",
             "goto": ("menunode_preset_info", {"prof_id": prof_id}),
         })
     options.append({
-        "key": ("(Indietro)", "indietro", "b"),
-        "desc": "Torna alla scelta della modalita' di creazione",
+        "key": TASTI_INDIETRO,
+        "desc": T("Torna alla scelta della modalita' di creazione",
+                  "Back to choosing how to create your character"),
         "goto": "menunode_modalita",
     })
     return text, options
@@ -227,29 +326,40 @@ def menunode_preset_info(caller, raw_string="", prof_id=None, **kwargs):
     nome_m = PRESET_NOME_M.get(prof_id, prof["nome_m"])
     nome_f = PRESET_NOME_F.get(prof_id, prof["nome_f"])
     esteso_m = genera_descrizione_estesa(prof_id, nome_m)
-    riga_nome = f"Nome proposto: |c{esteso_m or nome_m}|n"
+    riga_nome = T("Nome proposto: |c{nome}|n", "Suggested name: |c{nome}|n").format(nome=esteso_m or nome_m)
     if nome_m != nome_f:
-        riga_nome += f" (o |c{nome_f}|n, se preferisci la versione femminile)"
-    text = dedent(f"""\
-        |w{prof['nome_m']}|n ({razza_nome})
+        riga_nome += T(" (o |c{nome}|n, se preferisci la versione femminile)",
+                       " (or |c{nome}|n, if you prefer the female version)").format(nome=nome_f)
+    text = dedent(T("""\
+        |w{professione}|n ({razza})
 
-        {prof['descrizione']}
+        {descrizione}
 
-        Luogo di partenza: {prof['luogo']}
+        Luogo di partenza: {luogo}
         {riga_nome}
-    """)
+    """, """\
+        |w{professione}|n ({razza})
+
+        {descrizione}
+
+        Starting location: {luogo}
+        {riga_nome}
+    """).format(professione=prof["nome_m"], razza=razza_nome, descrizione=prof["descrizione"],
+                luogo=prof["luogo"], riga_nome=riga_nome))
     options = [
-        {"desc": f"Scegli {nome_m}",
+        {"key": _chiavi(1, nome_m, "m", T("maschio", "male")),
+         "desc": T("Scegli {nome}", "Choose {nome}").format(nome=nome_m),
          "goto": (_set_preset, {"prof_id": prof_id, "genere": "m"})},
     ]
     if nome_m != nome_f:
         options.append({
-            "desc": f"Scegli {nome_f}",
+            "key": _chiavi(2, nome_f, "f", T("femmina", "female")),
+            "desc": T("Scegli {nome}", "Choose {nome}").format(nome=nome_f),
             "goto": (_set_preset, {"prof_id": prof_id, "genere": "f"}),
         })
     options.append({
-        "key": ("(Indietro)", "indietro", "b"),
-        "desc": "Torna alla lista dei preimpostati",
+        "key": TASTI_INDIETRO,
+        "desc": T("Torna alla lista dei preimpostati", "Back to the list of presets"),
         "goto": "menunode_preset_lista",
     })
     return text, options
@@ -294,32 +404,45 @@ def menunode_casuale_risultato(caller, raw_string="", prof_id=None, nome=None, g
     razza_nome = RACES[prof["razza"]]["nome_plurale"]
     attr = prof["attributi"]
     esteso = genera_descrizione_estesa(prof_id, nome)
-    text = dedent(f"""\
+    grezzi = {a: char.attributes.get(f"stat_{a}", category="cthulhu")
+              for a in ("str", "int", "wis", "dex", "con", "luck", "cha")}
+    text = dedent(T("""\
         |wPersonaggio casuale|n
 
-        Razza: |c{razza_nome}|n
-        Professione: |c{prof['nome_f'] if genere == 'f' else prof['nome_m']}|n
-        Luogo di partenza: {prof['luogo']}
-        Nome proposto: |c{esteso or nome}|n
+        Razza: |c{razza}|n
+        Professione: |c{professione}|n
+        Luogo di partenza: {luogo}
+        Nome proposto: |c{nome}|n
 
-        Attributi grezzi tirati (STR {char.attributes.get('stat_str', category='cthulhu')} \
-INT {char.attributes.get('stat_int', category='cthulhu')} \
-WIS {char.attributes.get('stat_wis', category='cthulhu')} \
-DEX {char.attributes.get('stat_dex', category='cthulhu')} \
-CON {char.attributes.get('stat_con', category='cthulhu')} \
-FOR.{char.attributes.get('stat_luck', category='cthulhu')} \
-CAR.{char.attributes.get('stat_cha', category='cthulhu')})
-        Modificatori della professione: STR {attr['str']}  INT {attr['int']}  \
-WIS {attr['wis']}  DEX {attr['dex']}  CON {attr['con']}  FOR.{attr['luck']}  CAR.{attr['cha']}
+        Attributi grezzi tirati ({grezzi})
+        Modificatori della professione: {modificatori}
 
         Non ti convince? Puoi rigenerare tutto da capo.
-    """)
+    """, """\
+        |wRandom character|n
+
+        Race: |c{razza}|n
+        Profession: |c{professione}|n
+        Starting location: {luogo}
+        Suggested name: |c{nome}|n
+
+        Raw attributes rolled ({grezzi})
+        Profession modifiers: {modificatori}
+
+        Not convinced? You can reroll everything from scratch.
+    """).format(
+        razza=razza_nome, professione=prof["nome_f"] if genere == "f" else prof["nome_m"],
+        luogo=prof["luogo"], nome=esteso or nome,
+        # una sola spazio fra gli attributi grezzi, due fra i modificatori, come prima
+        grezzi=_modificatori(grezzi).replace("  ", " "), modificatori=_modificatori(attr)))
+    accetta, rigenera = T("Accetta questo personaggio", "Accept this character"), T("Rigenera", "Reroll")
     options = [
-        {"desc": "Accetta questo personaggio",
+        {"key": _chiavi(1, T("accetta", "accept")), "desc": accetta,
          "goto": ("menunode_nome_suggerito", {"nome_suggerito": nome})},
-        {"desc": "Rigenera", "goto": _avvia_casuale},
-        {"key": ("(Indietro)", "indietro", "b"),
-         "desc": "Torna alla scelta della modalita' di creazione",
+        {"key": _chiavi(2, rigenera), "desc": rigenera, "goto": _avvia_casuale},
+        {"key": TASTI_INDIETRO,
+         "desc": T("Torna alla scelta della modalita' di creazione",
+                   "Back to choosing how to create your character"),
          "goto": "menunode_modalita"},
     ]
     return text, options
@@ -334,15 +457,20 @@ def menunode_scegli_nome(caller, raw_string="", **kwargs):
     char.db.chargen_step = "menunode_scegli_nome"
 
     if error := kwargs.get("error"):
-        prompt = f"{error}. Inserisci un nome diverso."
+        prompt = T("{errore}. Inserisci un nome diverso.", "{errore}. Enter a different name.").format(errore=error)
     else:
-        prompt = "Scrivi qui il nome del tuo personaggio per verificarne la disponibilita'."
+        prompt = T("Scrivi qui il nome del tuo personaggio per verificarne la disponibilita'.",
+                   "Type your character's name here to check whether it is available.")
 
-    text = dedent(f"""\
+    text = dedent(T("""\
         |wScelta del nome|n
 
         {prompt}
-    """)
+    """, """\
+        |wChoosing your name|n
+
+        {prompt}
+    """).format(prompt=prompt))
     options = {"key": "_default", "goto": _check_nome}
     return text, options
 
@@ -363,15 +491,42 @@ def _errore_validita_nome(caller, nome):
     ambigua fra il giocatore e l'NPC. Ora si verificano entrambe le
     famiglie, cosi' un giocatore non puo' piu' prendere il nome di un
     personaggio non giocante gia' esistente nel mondo."""
-    if not nome or not nome.isalpha() or len(nome) < 3:
-        return "Il nome deve contenere solo lettere ed essere lungo almeno 3 caratteri"
+    # Audit del 15 dicembre 2026 (ACC-13): isalpha() accetta qualunque
+    # alfabeto, e "Αdmin" con l'alfa greca sembrava Admin; nessuna lunghezza
+    # massima (accettato un nome di 1207 lettere). Ora lettere latine,
+    # accentate comprese, da 3 a 20, e niente nomi riservati.
+    if not nome or not _NOME_VALIDO.fullmatch(nome):
+        return T("Il nome deve avere da 3 a 20 lettere dell'alfabeto latino (accentate comprese), senza spazi",
+                 "The name must have 3 to 20 letters of the Latin alphabet (accented ones included), with no spaces")
+    if _scheletro(nome) in {_scheletro(r) for r in NOMI_RISERVATI}:
+        return T("|w{nome}|n e' riservato", "|w{nome}|n is reserved").format(nome=nome)
     from typeclasses.npcs import NPC
 
     if Character.objects.filter_family(db_key__iexact=nome).exists():
-        return f"|w{nome}|n non e' disponibile"
+        return T("|w{nome}|n non e' disponibile", "|w{nome}|n is not available").format(nome=nome)
     if NPC.objects.filter_family(db_key__iexact=nome).exists():
-        return f"|w{nome}|n e' gia' il nome di un abitante di questo mondo"
+        return T("|w{nome}|n e' gia' il nome di un abitante di questo mondo",
+                 "|w{nome}|n is already the name of an inhabitant of this world").format(nome=nome)
     return None
+
+
+import re as _re
+
+_NOME_VALIDO = _re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ]{3,20}")
+NOMI_RISERVATI = (
+    "admin", "administrator", "amministratore", "staff", "sistema", "system", "regia",
+    "immortale", "immortal", "builder", "developer", "moderatore", "moderator",
+    "gossip", "chat", "public", "pubblico", "mudinfo", "evennia", "cthulhumud",
+)
+
+
+def _scheletro(nome):
+    """Il nome senza accenti, in minuscolo e con le lettere che si scambiano
+    a vista (0/o, 1/l/i): cosi' "Ádmin" o "Adm1n" valgono come "admin"."""
+    import unicodedata
+
+    base = "".join(c for c in unicodedata.normalize("NFKD", nome.lower()) if not unicodedata.combining(c))
+    return base.translate(str.maketrans("01i3", "olle"))
 
 
 def _check_nome(caller, raw_string, **kwargs):
@@ -399,16 +554,23 @@ def menunode_nome_suggerito(caller, raw_string="", nome_suggerito=None, **kwargs
     # Stesso motivo di menunode_casuale_risultato: nome_suggerito non
     # sopravvivrebbe a una ripresa (chargen_step salva solo il nome del
     # nodo) - non lo impostiamo qui, resta al nodo precedente.
-    text = dedent(f"""\
+    text = dedent(T("""\
         |wNome proposto|n
 
-        Ti proponiamo il nome |w{nome_suggerito}|n. Vuoi tenerlo, o preferisci
+        Ti proponiamo il nome |w{nome}|n. Vuoi tenerlo, o preferisci
         sceglierne un altro?
-    """)
+    """, """\
+        |wSuggested name|n
+
+        We suggest the name |w{nome}|n. Do you want to keep it, or would you
+        rather choose another one?
+    """).format(nome=nome_suggerito))
     options = [
-        {"desc": f"Tieni '{nome_suggerito}'",
+        {"key": _chiavi(1, T("tieni", "keep")),
+         "desc": T("Tieni '{nome}'", "Keep '{nome}'").format(nome=nome_suggerito),
          "goto": (_accetta_nome_suggerito, {"nome_suggerito": nome_suggerito})},
-        {"desc": "Scegli un altro nome", "goto": "menunode_scegli_nome"},
+        {"key": _chiavi(2, T("altro", "other")),
+         "desc": T("Scegli un altro nome", "Choose another name"), "goto": "menunode_scegli_nome"},
     ]
     return text, options
 
@@ -426,9 +588,9 @@ def _accetta_nome_suggerito(caller, raw_string, nome_suggerito=None, **kwargs):
 
 def menunode_conferma_nome(caller, raw_string="", **kwargs):
     char = caller.new_char
-    text = f"|w{char.key}|n e' disponibile! Confermi?"
+    text = T("|w{nome}|n e' disponibile! Confermi?", "|w{nome}|n is available! Confirm?").format(nome=char.key)
     options = [
-        {"key": ("Si'", "si", "s", "y"), "goto": "menunode_fine"},
+        {"key": (T("Si'", "Yes"), "si'", "si", "s", "yes", "y"), "goto": "menunode_fine"},  # non tradurre
         {"key": ("No", "n"), "goto": "menunode_scegli_nome"},
     ]
     return text, options
@@ -457,14 +619,26 @@ def menunode_fine(caller, raw_string="", **kwargs):
     # del bug scoperto testando dal vivo).
     from world.canali import iscrivi_a_gossip
     iscrivi_a_gossip(caller.account)
+    try:  # regia: registro degli eventi (non deve mai rompere il gioco)
+        from world.regia import eventi; eventi.nuovo_personaggio(char, caller.account)
+    except Exception:
+        pass
 
-    text = dedent(f"""\
-        |wBenvenuto/a, {char.key}!|n
+    text = dedent(T("""\
+        |wBenvenuto/a, {nome}!|n
 
         Il tuo personaggio e' pronto:
 
-        {char.scheda()}
+        {scheda}
 
         Buon gioco - e ricorda: prima o poi morirai. Accettalo e aspettatelo.
-    """)
+    """, """\
+        |wWelcome, {nome}!|n
+
+        Your character is ready:
+
+        {scheda}
+
+        Enjoy the game - and remember: sooner or later you will die. Accept it and expect it.
+    """).format(nome=char.key, scheda=char.scheda()))
     return text, None

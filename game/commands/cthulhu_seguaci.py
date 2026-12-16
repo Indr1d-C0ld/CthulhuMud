@@ -6,6 +6,7 @@ agganciato a typeclasses/rooms.py).
 
 from evennia import Command
 
+from world.lingua import T
 from world.seguaci import tenta_tame, ordina
 
 
@@ -21,6 +22,17 @@ class CmdTame(Command):
     lo e'. Costa 200 movimento.
     """
 
+    help_en = """
+    try to tame a creature
+
+    Usage:
+      tame <target>
+
+    Works only on creatures that are not sentient, not undead and
+    without even a small amount of natural intelligence - no monster of
+    the bestiary qualifies. Costs 200 movement.
+    """
+
     key = "tame"
     locks = "cmd:all()"
     help_category = "CthulhuMud"
@@ -28,7 +40,7 @@ class CmdTame(Command):
     def func(self):
         caller = self.caller
         if not self.args.strip():
-            caller.msg("Uso: tame <bersaglio>")
+            caller.msg(T("Uso: tame <bersaglio>", "Usage: tame <target>"))
             return
         bersaglio = caller.search(self.args.strip())
         if not bersaglio:
@@ -36,7 +48,10 @@ class CmdTame(Command):
         ok, messaggio = tenta_tame(caller, bersaglio)
         caller.msg(messaggio)
         if ok:
-            caller.location.msg_contents(f"{bersaglio.key} si acquieta e inizia a seguire {caller.key}.", exclude=[caller])
+            caller.location.msg_contents(
+                T("{bersaglio} si acquieta e inizia a seguire {padrone}.",
+                  "{bersaglio} calms down and starts following {padrone}."),
+                mapping={"bersaglio": bersaglio, "padrone": caller}, exclude=[caller])
 
 
 class CmdOrder(Command):
@@ -50,6 +65,16 @@ class CmdOrder(Command):
     Sei responsabile delle azioni dei tuoi seguaci.
     """
 
+    help_en = """
+    command your followers
+
+    Usage:
+      order <follower> <command>
+      order all <command>
+
+    You are responsible for the actions of your followers.
+    """
+
     key = "order"
     locks = "cmd:all()"
     help_category = "CthulhuMud"
@@ -57,7 +82,7 @@ class CmdOrder(Command):
     def func(self):
         caller = self.caller
         if not self.args.strip():
-            caller.msg("Uso: order <seguace>/all <comando>")
+            caller.msg(T("Uso: order <seguace>/all <comando>", "Usage: order <follower>/all <command>"))
             return
         ok, messaggio = ordina(caller, self.args.strip())
         caller.msg(messaggio)

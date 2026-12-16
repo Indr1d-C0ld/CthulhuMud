@@ -741,7 +741,7 @@ msgstr "Il tuo client ha inviato una sequenza UTF-8 non valida."
 
 #: server/sessionhandler.py:649
 msgid "Logged in from elsewhere. Disconnecting."
-msgstr "Connesso da altrove. Disconnesione in corso."
+msgstr "Connesso da altrove. Disconnessione in corso."
 
 #: server/sessionhandler.py:677
 msgid "Idle timeout exceeded, disconnecting."

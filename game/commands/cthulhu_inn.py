@@ -19,6 +19,7 @@ graduale (ma piu' rapido) che REST/SLEEP offrono ovunque, gratis.
 
 from evennia.commands.default.muxcommand import MuxCommand
 
+from world.lingua import T
 from world.posizione import ALBERGHI_TAGS
 
 PREZZO_NOTTE = 10
@@ -47,20 +48,40 @@ class CmdAlloggia(MuxCommand):
     il vero comando di posizione della fonte, usa REST o SLEEP.
     """
 
-    key = "alloggia"
-    aliases = ["affittacamera"]
+    help_en = """
+    rent a hotel room and recover your strength at once
+
+    Usage:
+      lodge
+      alloggia
+      affittacamera
+
+    If you are in a hotel, pay the price of one night (10 gold) and
+    immediately recover HP, Mana and Movement to the maximum. An
+    openly invented mechanic (see the module): for the source's real
+    position command, use REST or SLEEP.
+    """
+
+    # Audit del 15 dicembre 2026 (LIN-13): la chiave e' il nome inglese,
+    # come per tutti gli altri comandi (TRADUZIONE.md, 3.6); l'italiano e'
+    # negli alias. Cosi' i suggerimenti e l'aiuto inglese non mostrano
+    # "alloggia" a chi gioca in inglese.
+    key = "lodge"
+    aliases = ["alloggia", "affittacamera"]
     locks = "cmd:all()"
 
     def func(self):
         caller = self.caller
         if not _trova_albergo(caller.location):
-            caller.msg("Non sei in un albergo.")
+            caller.msg(T("Non sei in un albergo.", "You are not in a hotel."))
             return
 
         oro = caller.db.gold or 0
         if oro < PREZZO_NOTTE:
             caller.msg(
-                f"Una stanza per la notte costa {PREZZO_NOTTE} oro, ma ne hai solo {oro}."
+                T("Una stanza per la notte costa {prezzo} oro, ma ne hai solo {oro}.",
+                  "A room for the night costs {prezzo} gold, but you only have {oro}.").format(
+                    prezzo=PREZZO_NOTTE, oro=oro)
             )
             return
 
@@ -71,10 +92,13 @@ class CmdAlloggia(MuxCommand):
         caller.db.posizione = "in_piedi"
 
         caller.msg(
-            f"Paghi {PREZZO_NOTTE} oro per una stanza e ti concedi una notte di riposo. "
-            "Ti risvegli completamente ristorato."
+            T("Paghi {prezzo} oro per una stanza e ti concedi una notte di riposo. "
+              "Ti risvegli completamente ristorato.",
+              "You pay {prezzo} gold for a room and treat yourself to a night's rest. "
+              "You wake up fully refreshed.").format(prezzo=PREZZO_NOTTE)
         )
         if caller.location:
             caller.location.msg_contents(
-                f"{caller.key} si ritira in una stanza per la notte.", exclude=caller
+                T("{chi} si ritira in una stanza per la notte.", "{chi} retires to a room for the night."),
+                mapping={"chi": caller}, exclude=caller
             )

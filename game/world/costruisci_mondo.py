@@ -46,10 +46,12 @@ USO
 oppure, da dentro il gioco e con permessi da Developer:
 
     costruiscimondo
-    costruiscimondo/verifica     (elenca le fasi senza eseguirle)
+    costruiscimondo/elenco       (elenca le fasi senza eseguirle)
 """
 
 from evennia.objects.models import ObjectDB
+
+from world.lingua import T
 
 
 # ---------------------------------------------------------------------
@@ -63,7 +65,7 @@ from evennia.objects.models import ObjectDB
 
 # Fase 0 - infrastruttura che non dipende da nessuna stanza.
 INFRASTRUTTURA = [
-    ("world.canali", "crea_canali", "canali di comunicazione"),
+    ("world.canali", "crea_canali", T("canali di comunicazione", "communication channels")),
 ]
 
 # Fase 1 - topologia: stanze e collegamenti.
@@ -76,32 +78,32 @@ INFRASTRUTTURA = [
 # esistano sia gli hub sia le zone a cui agganciarli.
 TOPOLOGIA = [
     ("world.rooms_newbie", "crea_stanze_newbie",
-     "8 hub newbie (recall/respawn/morgue)"),
+     T("8 hub newbie (recall/respawn/morgue)", "8 newbie hubs (recall/respawn/morgue)")),
     ("world.rooms_arkham", "crea_vie_arkham",
-     "32 vie di Arkham"),
+     T("32 vie di Arkham", "32 streets of Arkham")),
     ("world.rooms_arkham_edifici", "crea_tutti_edifici",
-     "73 edifici di Arkham"),
+     T("73 edifici di Arkham", "73 buildings of Arkham")),
     ("world.rooms_cairo", "crea_cairo",
-     "Cairo e i 7 negozi del Bazaar"),
+     T("Cairo e i 7 negozi del Bazaar", "Cairo and the 7 shops of the Bazaar")),
     ("world.rooms_submarine", "crea_sottomarino",
-     "relitto dello U-29 (23 stanze)"),
+     T("relitto dello U-29 (23 stanze)", "wreck of the U-29 (23 rooms)")),
     ("world.rooms_ulthar", "crea_ulthar",
-     "Ulthar (richiede gli hub newbie)"),
+     T("Ulthar (richiede gli hub newbie)", "Ulthar (needs the newbie hubs)")),
     ("world.rooms_zoogvillage", "crea_zoogvillage",
-     "Zoog Village (richiede gli hub newbie)"),
+     T("Zoog Village (richiede gli hub newbie)", "Zoog Village (needs the newbie hubs)")),
     ("world.rooms_dreamlands_overworld", "crea_dreamlands_overworld",
-     "sentieri delle Dreamlands (richiede Ulthar, Zoog, Dylath)"),
+     T("sentieri delle Dreamlands (richiede Ulthar, Zoog, Dylath)", "paths of the Dreamlands (needs Ulthar, Zoog, Dylath)")),
     ("world.rooms_bounty_office", "crea_ufficio_taglie",
-     "ufficio taglie (richiede il recall di Dylath-Leen)"),
+     T("ufficio taglie (richiede il recall di Dylath-Leen)", "bounty office (needs the Dylath-Leen recall room)")),
     ("world.rooms_hub_alieni", "costruisci_hub_alieni",
-     "4 aree non umane (Y'ha-nthlei, Mi-Go, Yuggoth, Biblioteca)"),
+     T("4 aree non umane (Y'ha-nthlei, Mi-Go, Yuggoth, Biblioteca)", "4 non-human areas (Y'ha-nthlei, Mi-Go, Yuggoth, Library)")),
     ("world.rooms_newbie", "collega_hub_al_mondo",
-     "aggancio degli hub al mondo costruito"),
+     T("aggancio degli hub al mondo costruito", "linking the hubs to the built world")),
     # Rete di sicurezza: va per ultima, quando ogni modulo d'area ha gia'
     # collegato cio' che gli compete, cosi' interviene solo su cio' che e'
     # rimasto davvero isolato.
     ("world.rooms_newbie", "collega_ruoli_isolati_agli_hub",
-     "uscite per le stanze di respawn/obitorio rimaste isolate"),
+     T("uscite per le stanze di respawn/obitorio rimaste isolate", "exits for isolated respawn/morgue rooms")),
 ]
 
 # Fase 2 - popolamento: NPC, mostri, scenografia, negozi, oggetti.
@@ -111,7 +113,7 @@ TOPOLOGIA = [
 # l'ultima voce dei negozi.
 POPOLAMENTO = [
     ("world.npcs_newbie", "crea_npc_newbie",
-     "NPC degli hub newbie"),
+     T("NPC degli hub newbie", "NPCs of the newbie hubs")),
 
     # --- NPC di ambientazione ---
     #
@@ -123,11 +125,18 @@ POPOLAMENTO = [
     # controlla la presenza per bestiario_chiave e un NPC di
     # ambientazione, che non ne ha una, non lo blocca.
     ("world.popola_npc_ambientazione", "popola_npc_ambientazione",
-     "NPC di ambientazione (Arkham e Dreamlands)"),
+     T("NPC di ambientazione (Arkham e Dreamlands)", "ambient NPCs (Arkham and Dreamlands)")),
     ("world.popola_npc_ambientazione_cairo", "popola_npc_ambientazione_cairo",
-     "NPC di ambientazione del Cairo"),
+     T("NPC di ambientazione del Cairo", "ambient NPCs of Cairo")),
     ("world.popola_npc_ambientazione_zoog", "popola_npc_ambientazione_zoog",
-     "NPC di ambientazione di Zoog Village"),
+     T("NPC di ambientazione di Zoog Village", "ambient NPCs of Zoog Village")),
+    # Le guardie (sergente, guardia di frontiera, sentinella) sono "protette":
+    # si attaccano solo con MURDER, diventando criminali. La funzione esisteva
+    # ma nessuno la chiamava: in un mondo ricostruito nessun PNG era
+    # protetto e il sistema criminali/taglie non era raggiungibile (audit
+    # del 15 dicembre 2026, CMB-16, ECO-13). Va dopo i PNG d'ambientazione.
+    ("world.pk", "marca_npc_protetti",
+     T("guardie protette (MURDER, criminali, taglie)", "protected guards (MURDER, criminals, bounties)")),
 
     # --- Mostri ---
     # NON usare popola_mostri.popola_tutto() qui: genera l'intera
@@ -135,47 +144,47 @@ POPOLAMENTO = [
     # su un mondo popolato accumula ~70 mostri per esecuzione. La
     # versione di repop crea solo le voci mancanti.
     ("world.repop", "popola_tutte_le_zone_mancanti",
-     "mostri di Arkham, Cairo, sommergibile, Dreamlands"),
+     T("mostri di Arkham, Cairo, sommergibile, Dreamlands", "monsters of Arkham, Cairo, the submarine, the Dreamlands")),
     ("world.popola_hub_alieni", "popola_hub_alieni",
-     "NPC, mercanti e ostili delle 4 aree non umane"),
+     T("NPC, mercanti e ostili delle 4 aree non umane", "NPCs, merchants and hostiles of the 4 non-human areas")),
 
     # --- Scenografia (extra descriptions) ---
     # Attenzione: le tre chiamate seguenti sono TUTTE necessarie, non
     # sono l'una il superinsieme dell'altra.
     ("world.popola_scenografia", "popola_tutto",
-     "scenografia di sommergibile, Dreamlands, Ulthar"),
+     T("scenografia di sommergibile, Dreamlands, Ulthar", "scenery of the submarine, the Dreamlands, Ulthar")),
     ("world.popola_scenografia_arkham", "popola_tutto",
-     "scenografia di Arkham (vie ed edifici)"),
+     T("scenografia di Arkham (vie ed edifici)", "scenery of Arkham (streets and buildings)")),
     ("world.popola_scenografia_cairo", "popola_eds_cairo",
-     "scenografia del Cairo"),
+     T("scenografia del Cairo", "scenery of Cairo")),
     ("world.popola_scenografia_zoog", "popola_eds_zoog",
-     "scenografia di Zoog Village"),
+     T("scenografia di Zoog Village", "scenery of Zoog Village")),
 
     # --- Negozi e mercanti ---
     ("world.popola_negozi", "popola_negozi_demo",
-     "prima tornata di mercanti"),
+     T("prima tornata di mercanti", "first batch of merchants")),
     ("world.popola_negozi_generici", "popola_negozi_generici",
-     "negozi generici"),
+     T("negozi generici", "general shops")),
     ("world.popola_negozi_abbigliamento", "popola_negozi_abbigliamento",
-     "negozi di abbigliamento"),
+     T("negozi di abbigliamento", "clothing shops")),
     ("world.popola_negozi_cibo", "popola_negozi_cibo",
-     "negozi di cibo"),
+     T("negozi di cibo", "food shops")),
     ("world.popola_negozi_cairo", "popola_negozi_cairo",
-     "negozi del Cairo"),
+     T("negozi del Cairo", "shops of Cairo")),
     ("world.popola_negozi_zoog", "popola_negozi_zoog",
-     "negozi di Zoog Village"),
+     T("negozi di Zoog Village", "shops of Zoog Village")),
     ("world.espandi_inventari_negozi", "espandi_inventari_negozi",
-     "espansione degli inventari (DEVE seguire i negozi)"),
+     T("espansione degli inventari (DEVE seguire i negozi)", "inventory expansion (MUST follow the shops)")),
 
     # --- Servizi e oggetti sparsi ---
     ("world.popola_alberghi", "popola_alberghi",
-     "alberghi e locandieri"),
+     T("alberghi e locandieri", "hotels and innkeepers")),
     ("world.popola_terapeuti", "popola_terapeuti",
-     "terapeuti della sanita' mentale"),
+     T("terapeuti della sanita' mentale", "sanity therapists")),
     ("world.popola_forgiatura", "popola_forgiatura",
-     "fucine e fabbri"),
+     T("fucine e fabbri", "forges and smiths")),
     ("world.popola_cristalli_focus", "popola_cristalli_focus",
-     "cristalli focus"),
+     T("cristalli focus", "focus crystals")),
 
     # --- Manutenzione ---
     # Per ultima: completa gli attributi di base mancanti di chi e' stato
@@ -183,8 +192,119 @@ POPOLAMENTO = [
     # senza punti vita). Non crea oggetti, quindi il contatore di questa
     # fase resta a zero anche quando lavora.
     ("world.costruisci_mondo", "completa_attributi_viventi",
-     "attributi di base mancanti di personaggi e NPC"),
+     T("attributi di base mancanti di personaggi e NPC", "missing base attributes of characters and NPCs")),
+    ("world.costruisci_mondo", "riallinea_mostri_al_bestiario",
+     T("campi del bestiario mancanti nei mostri nati prima che esistessero", "bestiary fields missing from monsters born before they existed")),
+    # Audit del 15 dicembre 2026 (MAG-10): nessun modulo assegnava il tag
+    # "privata", e la protezione delle stanze private era codice morto. Marca
+    # private le stanze di servizio (il Limbo) e "fuori portata" le
+    # Dreamlands e la Biblioteca Yithiana, che Teletrasporto e Visione non
+    # devono scegliere. Solo tag, nessun oggetto: idempotente.
+    ("world.magic", "marca_stanze_riservate",
+     T("stanze private e fuori portata per la magia di movimento", "private and out-of-reach rooms for movement magic")),
 ]
+
+# Fase 3 - script globali: i "battiti" del mondo.
+#
+# Difetto trovato ricostruendo il mondo da un database vuoto (prova del
+# 13 dicembre 2026): nessuno creava questi sei script. Esistevano nel
+# database di produzione perche' le loro funzioni avvia_* erano state
+# chiamate a mano una volta, ma su un database nuovo il mondo nasceva
+# immobile - niente rigenerazione, fame e sete, ripopolamento, mostri
+# erranti, cristalli focus, interessi - e senza alcun errore visibile.
+# Il controllo del "battito" in server/conf/at_server_startstop.py
+# RIARMA gli script esistenti ma non puo' creare quelli che mancano.
+#
+# Vanno per ultimi perche' agiscono su un mondo che deve gia' esistere.
+# Ogni avvia_* e' idempotente (cerca lo script per chiave prima di
+# crearlo), quindi rilanciare la fase su un mondo vivo non duplica nulla.
+SCRIPT_GLOBALI = [
+    ("world.posizione", "avvia_rigenerazione", T("rigenerazione di HP/mana/movimento", "regeneration of HP/mana/moves")),
+    ("world.sopravvivenza", "avvia_sopravvivenza", T("fame e sete", "hunger and thirst")),
+    ("world.repop", "avvia_repop", T("ripopolamento dei mostri", "monster repopulation")),
+    ("world.mostri_movimento", "avvia_movimento_mostri", T("mostri erranti", "wandering monsters")),
+    ("world.focus_crystal", "avvia_cristalli_focus", T("cristalli focus", "focus crystals")),
+    ("world.banca", "avvia_interesse_bancario", T("interessi bancari", "bank interest")),
+]
+
+
+def avvia_script_globali(esito, verboso):
+    """Avvia gli script globali che mancano.
+
+    Gli script non sono oggetti, quindi il conteggio su ObjectDB usato
+    per le altre fasi qui resterebbe sempre a zero: si contano invece le
+    righe di ScriptDB prima e dopo ogni chiamata, e si riportano i nomi
+    degli script creati in questa esecuzione."""
+    from evennia.scripts.models import ScriptDB
+    esito.setdefault("script_creati", [])
+    for modulo, funzione, descrizione in SCRIPT_GLOBALI:
+        etichetta = f"{modulo.split('.')[-1]}.{funzione}()"
+        prima = ScriptDB.objects.count()
+        try:
+            mod = __import__(modulo, fromlist=[funzione])
+            getattr(mod, funzione)()
+        except Exception as err:
+            esito["errori"].append((etichetta, repr(err)))
+            if verboso:
+                print(f"  !! {etichetta}: {err!r}")
+            continue
+        creato = ScriptDB.objects.count() > prima
+        if creato:
+            esito["script_creati"].append(descrizione)
+        if verboso:
+            segno = "  +1" if creato else "   ="
+            print(f"  {segno:>5}  {etichetta:<52} {descrizione}")
+
+
+def allinea_lingua(esito, verboso):
+    """Fase 3a - le due lingue (world/lingua.py, dicembre 2026).
+
+    I costruttori delle zone danno nome, descrizione e alias inglesi agli
+    oggetti che creano E a quelli che ritrovano gia' esistenti, quindi un
+    mondo vecchio si allinea gia' rilanciando le fasi qui sopra. Qui si
+    completa il resto:
+
+    - le uscite-direzione (nord/north, su/up, fuori/out...), tutte;
+    - ogni funzione `allinea_inglese()` definita in un modulo di world/:
+      ciascun sottosistema mette li' l'allineamento di cio' che non nasce
+      da un costruttore (oggetti gia' negli inventari, mostri nati da un
+      ripopolamento, dati salvati sui personaggi). Si trovano da sole,
+      senza registrarle in questo file.
+
+    Idempotente come tutto il resto."""
+    import importlib
+    import pkgutil
+
+    import world
+    from world.lingua import allinea_uscite
+
+    voci = [("world.lingua", "allinea_uscite",
+             T("nomi e alias inglesi delle uscite-direzione", "English names and aliases of direction exits"))]
+    for info in sorted(pkgutil.iter_modules(world.__path__), key=lambda m: m.name):
+        try:
+            modulo = importlib.import_module(f"world.{info.name}")
+        except Exception as errore:  # un modulo rotto non ferma la fase
+            esito["errori"].append((f"world.{info.name} (import)", repr(errore)))  # non tradurre
+            continue
+        if callable(getattr(modulo, "allinea_inglese", None)):
+            voci.append((f"world.{info.name}", "allinea_inglese",
+                         T("inglese di world.{modulo}", "English of world.{modulo}").format(modulo=info.name)))
+    for voce in voci:
+        _esegui(*voce, esito, verboso)
+
+
+def testo_fase(descrizione):
+    """La descrizione di una fase come testo bilingue, per mostrarla allo
+    staff. Quelle delle liste qui sopra sono gia' T(); quelle che
+    allinea_lingua() compone da se' si traducono qui."""
+    if not isinstance(descrizione, str) or hasattr(descrizione, "per"):
+        return descrizione
+    if descrizione == "nomi e alias inglesi delle uscite-direzione":  # non tradurre
+        return T(descrizione, "English names and aliases of the direction exits")
+    if descrizione.startswith("inglese di "):  # non tradurre
+        modulo = descrizione[len("inglese di "):]  # non tradurre
+        return T("inglese di {modulo}", "English for {modulo}").format(modulo=modulo)
+    return descrizione
 
 
 def completa_attributi_viventi():
@@ -200,6 +320,73 @@ def completa_attributi_viventi():
             campi = o.completa_default_mancanti()
             if campi:
                 toccati[o.id] = campi
+    return toccati
+
+
+# Campi che crea_mostro() copia dal bestiario e che descrivono la SPECIE,
+# non lo stato del singolo mostro (HP, zona, posizione restano fuori).
+CAMPI_BESTIARIO = {
+    "orrore": ("orrore", None),
+    "tipo_orrore": ("tipo_orrore", "sconosciuto"),
+    "attacca_a_vista": ("attacca_a_vista", False),
+    "wimpy_soglia": ("wimpy_soglia", 0),
+    "insegue_chi_fugge": ("insegue_chi_fugge", False),
+    "frasi_ambiente": ("frasi_ambiente", []),
+    "non_morto": ("non_morto", False),
+    "sensibile_luna": ("sensibile_luna", False),
+}
+
+# Audit del 15 dicembre 2026 (ECO-14): campi del bestiario che ogni PNG
+# riceve gia' alla nascita con un valore di base (typeclasses/npcs.py,
+# typeclasses/living.py), quindi non «mancano» mai. Se un mostro ha
+# ancora quel valore di base ma la sua specie ne prevede un altro, il
+# valore e' quello della creazione, non una scelta: si corregge. Nel
+# database in esercizio 7 ghoul e 2 mummie avevano non_morto = False.
+CAMPI_BESTIARIO_CON_BASE = {"non_morto": False, "wimpy_soglia": 0}
+
+
+_NESSUNA_BASE = object()
+
+
+def riallinea_mostri_al_bestiario():
+    """Aggiunge ai mostri i campi del bestiario che non hanno.
+
+    Analisi del 13 dicembre 2026: confrontando il mondo in esercizio con
+    uno ricostruito da zero, 70 mostri su 79 risultavano privi di
+    tipo_orrore e sensibile_luna. Erano nati prima che il bestiario
+    (world/mostri.py) prevedesse quei campi, e non erano piu' morti da
+    allora: il ripopolamento crea mostri nuovi, ma solo al posto di quelli
+    uccisi. Nel mondo reale la perdita di sanita' per tipo di orrore e il
+    bonus di luna piena dei mostri erano cosi' quasi spenti.
+
+    Come completa_attributi_viventi, aggiunge solo cio' che MANCA e non
+    tocca i valori presenti (tranne quelli ancora al valore di base della
+    creazione, vedi CAMPI_BESTIARIO_CON_BASE): e' sicura su un mondo in
+    piena partita.
+    Ritorna {id: [campi aggiunti]}."""
+    from evennia.objects.models import ObjectDB
+    from world.mostri import BESTIARIO
+    toccati = {}
+    for mostro in ObjectDB.objects.get_by_attribute(key="bestiario_chiave"):
+        dati = BESTIARIO.get(mostro.db.bestiario_chiave)
+        if not dati:
+            continue
+        aggiunti = []
+        for attributo, (campo, predefinito) in CAMPI_BESTIARIO.items():
+            if mostro.attributes.has(attributo):
+                base = CAMPI_BESTIARIO_CON_BASE.get(attributo, _NESSUNA_BASE)
+                specie = dati.get(campo, predefinito)
+                if base is not _NESSUNA_BASE and mostro.attributes.get(attributo) == base and specie != base:
+                    mostro.attributes.add(attributo, specie)
+                    aggiunti.append(attributo)
+                continue
+            valore = dati.get(campo, predefinito)
+            if valore is None:
+                continue
+            mostro.attributes.add(attributo, list(valore) if isinstance(valore, list) else valore)
+            aggiunti.append(attributo)
+        if aggiunti:
+            toccati[mostro.id] = aggiunti
     return toccati
 
 
@@ -280,6 +467,14 @@ def costruisci_mondo(verboso=True):
     for voce in POPOLAMENTO:
         _esegui(*voce, esito, verboso)
 
+    if verboso:
+        print("\n--- lingua inglese ---")
+    allinea_lingua(esito, verboso)
+
+    if verboso:
+        print("\n--- script globali ---")
+    avvia_script_globali(esito, verboso)
+
     esito["oggetti_dopo"] = ObjectDB.objects.count()
     esito["creati"] = esito["oggetti_dopo"] - esito["oggetti_prima"]
 
@@ -287,9 +482,11 @@ def costruisci_mondo(verboso=True):
         print(f"\nOggetti finali: {esito['oggetti_dopo']} "
               f"(creati in questa esecuzione: {esito['creati']})")
         if esito["errori"]:
-            print(f"\n{len(esito['errori'])} FASI IN ERRORE:")
-            for etichetta, err in esito["errori"]:
-                print(f"  {etichetta}: {err}")
+            print(f"\n{len(esito['errori'])} FASI IN ERRORE:")  # non tradurre
+            # le voci sono (etichetta, errore), ma allinea_lingua() aggiunge
+            # anche (modulo, "import", errore): si prendono prima e ultima
+            for errore in esito["errori"]:
+                print(f"  {errore[0]}: {errore[-1]}")  # non tradurre
         else:
             print("Nessun errore.")
 
@@ -299,10 +496,11 @@ def costruisci_mondo(verboso=True):
 def elenca_fasi():
     """Elenca le fasi nell'ordine in cui verrebbero eseguite, senza
     eseguirle. Utile per rivedere l'ordine senza toccare il mondo."""
-    righe = []
-    for titolo, gruppo in (("infrastruttura", INFRASTRUTTURA),
-                           ("topologia", TOPOLOGIA),
-                           ("popolamento", POPOLAMENTO)):
+    righe = []  # testi nella lingua attiva: la lista va a chi ha dato il comando
+    for titolo, gruppo in ((T("infrastruttura", "infrastructure"), INFRASTRUTTURA),
+                           (T("topologia", "topology"), TOPOLOGIA),
+                           (T("popolamento", "population"), POPOLAMENTO),
+                           (T("script globali", "global scripts"), SCRIPT_GLOBALI)):
         righe.append(f"--- {titolo} ---")
         for modulo, funzione, descrizione in gruppo:
             righe.append(f"  {modulo.split('.')[-1]}.{funzione}()  -  {descrizione}")

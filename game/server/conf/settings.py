@@ -34,8 +34,9 @@ from evennia.settings_default import *
 ######################################################################
 
 # This is the name of your game. Make it catchy!
-SERVERNAME = "CthulhuMud ITA Redux"
-GAME_SLOGAN = "Il gioco di ruolo online basato sui Miti di Cthulhu"
+SERVERNAME = "CthulhuMud ITA Redux"  # non tradurre: nome del gioco
+# Il motto in inglese sta accanto a questo, in web/lingua_web.py (SLOGAN).
+GAME_SLOGAN = "Il gioco di ruolo online basato sui Miti di Cthulhu"  # non tradurre
 
 ######################################################################
 # Rete: la porta telnet di default di Evennia (4000) e' occupata da un
@@ -65,9 +66,35 @@ TELNET_PORTS = [8889]
 # lasciando il sito irraggiungibile su ENTRAMBI i protocolli. Stessa
 # prudenza per il websocket del client web, che passa per la medesima
 # infrastruttura. Se un domani Evennia correggera' quella riga, si
-# potranno portare a "::" anche queste due.
+# potranno portare a "::" anche queste due. Segnalato a monte il 17
+# dicembre 2026: evennia/evennia#4029 (audit del 15 dicembre, AGG-8).
 ######################################################################
 TELNET_INTERFACES = ["::"]
+
+######################################################################
+# Difese della porta telnet pubblica (audit del 15 dicembre 2026, voci
+# AGG-1 e SIS-3): vedi server/conf/telnet.py. In breve: una
+# subnegoziazione telnet oltre 4096 byte chiude la connessione (difetto di
+# Twisted 24.11 che faceva esaurire la memoria al Portal), al massimo
+# TELNET_CONNESSIONI_PER_INDIRIZZO connessioni dallo stesso indirizzo (mille
+# connessioni mute esaurivano i descrittori di file), e chi non fa il login
+# entro TELNET_SCADENZA_SENZA_ACCESSO secondi viene chiuso. 0 = nessun limite.
+######################################################################
+TELNET_PROTOCOL_CLASS = "server.conf.telnet.TelnetProtocol"
+TELNET_CONNESSIONI_PER_INDIRIZZO = 8
+TELNET_SCADENZA_SENZA_ACCESSO = 180
+
+######################################################################
+# Sito e websocket solo in locale (re-inizializzazione su Balthasar,
+# dicembre 2026). Dal pubblico li raggiunge soltanto Apache, che li
+# inoltra da 127.0.0.1 (vedi deploy/apache/). In ascolto su "0.0.0.0" le
+# porte 4001/4002 restavano aperte a chiunque in rete, scavalcando il
+# proxy e con esso l'interruttore "porta" della landing, che vive nel
+# vhost di Apache. La nota della landing lo segnalava come cosa da
+# sistemare nella sessione di CthulhuMUD.
+######################################################################
+WEBSERVER_INTERFACES = ["127.0.0.1"]
+WEBSOCKET_CLIENT_INTERFACE = "127.0.0.1"
 
 ######################################################################
 # Accesso al sito tramite Apache in HTTPS, su /cthulhumud/
@@ -91,9 +118,46 @@ FORCE_SCRIPT_NAME = "/cthulhumud"
 STATIC_URL = "/cthulhumud/static/"
 MEDIA_URL = "/cthulhumud/media/"
 
+# Il login del sito (e di /admin/) con il limite ai tentativi, il controllo
+# dei ban e il registro di sicurezza del telnet: in Evennia 6.1 il sito
+# non li aveva (audit del 15 dicembre 2026, SIS-1). Vedi web/accesso.py.
+AUTHENTICATION_BACKENDS = ["web.accesso.BackendCthulhu"]
+
 # Django 4+ richiede che le origini HTTPS siano dichiarate, altrimenti
 # ogni invio di modulo (login, registrazione) fallisce con errore CSRF.
 CSRF_TRUSTED_ORIGINS = ["https://timrouter.dns.army"]
+
+# Il nome che la homepage mostra accanto alla porta telnet ("Telnet:
+# <nome>, porta 8889"). Il valore predefinito di Evennia e' "localhost",
+# e il sito pubblico invitava a collegarsi a localhost (trovato il 13
+# dicembre 2026, fotografando la homepage in esercizio per il diario).
+SERVER_HOSTNAME = "timrouter.dns.army"
+
+# Audit del 15 dicembre 2026 (CMB-19, ECO-15): con il valore predefinito di
+# Evennia (True) un errore in un comando mostrava al giocatore il traceback
+# intero, con percorsi e righe del codice. Ora il giocatore vede solo
+# l'ultima riga e l'avviso; il traceback completo resta nel log.
+IN_GAME_ERRORS = False
+
+# Cookie e intestazioni del sito (audit del 15 dicembre 2026, SIS-4). Il
+# dominio serve anche altre applicazioni: i cookie del gioco hanno un nome
+# loro e valgono solo sotto /cthulhumud/, viaggiano solo in HTTPS, e le
+# pagine non si possono incorniciare in altri siti. Prima: "sessionid" e
+# "csrftoken" su tutto il dominio, senza Secure, e nessuna intestazione di
+# sicurezza. Cambiare il nome del cookie chiude le sessioni web aperte. Sul
+# server di prova (http) secret_settings.py rimette Secure a False.
+SESSION_COOKIE_NAME = "cthulhumud_sessione"
+CSRF_COOKIE_NAME = "cthulhumud_csrf"
+SESSION_COOKIE_PATH = "/cthulhumud/"
+CSRF_COOKIE_PATH = "/cthulhumud/"
+LANGUAGE_COOKIE_PATH = "/cthulhumud/"
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+LANGUAGE_COOKIE_SECURE = True
+ALLOWED_HOSTS = ["timrouter.dns.army", "localhost", "127.0.0.1"]
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
 
 # Dietro un proxy, Django deve sapere che la connessione con il browser
 # e' cifrata anche se quella verso Evennia non lo e', altrimenti genera
@@ -116,6 +180,39 @@ USE_I18N = True
 LANGUAGE_CODE = "it"
 _GAME_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOCALE_PATHS = [os.path.join(_GAME_DIR, "locale")] + list(LOCALE_PATHS)
+
+# Le due lingue del gioco (dicembre 2026): italiano e inglese, scelte da
+# ogni giocatore. L'italiano resta la lingua predefinita. Vedi
+# world/lingua.py e TRADUZIONE.md nella radice del repository.
+LANGUAGES = [("it", "Italiano"), ("en", "English")]
+
+# Il sito in due lingue (web/lingua_web.py). LinguaMiddleware sceglie la
+# lingua di ogni pagina: ?lang=, poi il cookie del selettore
+# Italiano/English, poi la preferenza dell'account di chi ha fatto
+# l'accesso, infine l'italiano (Accept-Language del browser non conta).
+# Va dopo AuthenticationMiddleware, che le serve per leggere l'account.
+# Il cookie ha un nome del gioco: il dominio serve anche altre
+# applicazioni.
+LANGUAGE_COOKIE_NAME = "cthulhumud_lingua"
+LANGUAGE_COOKIE_AGE = 365 * 24 * 3600
+MIDDLEWARE = list(MIDDLEWARE)
+# nosniff, Referrer-Policy (SecurityMiddleware) e X-Frame-Options (SIS-4)
+MIDDLEWARE.insert(0, "django.middleware.security.SecurityMiddleware")
+MIDDLEWARE.append("django.middleware.clickjacking.XFrameOptionsMiddleware")
+MIDDLEWARE.insert(
+    MIDDLEWARE.index("django.contrib.auth.middleware.AuthenticationMiddleware") + 1,
+    "web.lingua_web.LinguaMiddleware",
+)
+# Nei template: {% T "italiano" "english" %}, {% if en %}, i filtri
+# traduci_evennia, nome_l, desc_l, categoria_aiuto (senza {% load %}).
+# (copia: le liste di evennia.settings_default non si toccano)
+import copy as _copy
+
+TEMPLATES = _copy.deepcopy(TEMPLATES)
+TEMPLATES[0]["OPTIONS"]["context_processors"].append("web.lingua_web.contesto")
+TEMPLATES[0]["OPTIONS"].setdefault("builtins", []).append("web.lingua_web")
+# La sessione rende i testi bilingui nella lingua di chi gioca.
+SERVER_SESSION_CLASS = "server.conf.serversession.ServerSession"
 
 ######################################################################
 # Creazione personaggio: usiamo il contrib character_creator con un
@@ -148,19 +245,41 @@ CHARGEN_MENU = "world.chargen_menu"
 ######################################################################
 TIME_FACTOR = 48.0  # 3600 secondi di gioco / 75 secondi reali
 
+# Le due lingue (world/lingua.py): l'inglese e' l'originale di Evennia
+# (evennia/settings_default.py). Il ripiego senza world.lingua serve solo
+# se un giorno queste impostazioni venissero lette fuori dal gioco.
+try:
+    from world.lingua import T
+except Exception:  # pragma: no cover
+
+    def T(it, en=None):
+        return it
+
+
 OPTIONS_ACCOUNT_DEFAULT = {
-    "border_color": ("Intestazioni, piè di pagina, bordi di tabella, ecc.", "Color", "n"),
-    "header_star_color": ("* dentro le righe di intestazione.", "Color", "n"),
-    "header_text_color": ("Testo dentro le righe di intestazione.", "Color", "w"),
-    "header_fill": ("Riempimento delle righe di intestazione.", "Text", "="),
-    "separator_star_color": ("* dentro le righe separatrici.", "Color", "n"),
-    "separator_text_color": ("Testo dentro le righe separatrici.", "Color", "w"),
-    "separator_fill": ("Riempimento delle righe separatrici.", "Text", "-"),
-    "footer_star_color": ("* dentro le righe di piè di pagina.", "Color", "n"),
-    "footer_text_color": ("Testo dentro le righe di piè di pagina.", "Color", "n"),
-    "footer_fill": ("Riempimento delle righe di piè di pagina.", "Text", "="),
-    "column_names_color": ("Testo delle intestazioni di colonna nelle tabelle.", "Color", "w"),
-    "timezone": ("Fuso orario per le date.", "Timezone", "UTC"),
+    "border_color": (T("Intestazioni, piè di pagina, bordi di tabella, ecc.",
+                        "Headers, footers, table borders, etc."), "Color", "n"),
+    "header_star_color": (T("* dentro le righe di intestazione.",
+                             "* inside Header lines."), "Color", "n"),
+    "header_text_color": (T("Testo dentro le righe di intestazione.",
+                             "Text inside Header lines."), "Color", "w"),
+    "header_fill": (T("Riempimento delle righe di intestazione.",
+                       "Fill for Header lines."), "Text", "="),
+    "separator_star_color": (T("* dentro le righe separatrici.",
+                                "* inside Separator lines."), "Color", "n"),
+    "separator_text_color": (T("Testo dentro le righe separatrici.",
+                                "Text inside Separator lines."), "Color", "w"),
+    "separator_fill": (T("Riempimento delle righe separatrici.",
+                          "Fill for Separator Lines."), "Text", "-"),
+    "footer_star_color": (T("* dentro le righe di piè di pagina.",
+                             "* inside Footer lines."), "Color", "n"),
+    "footer_text_color": (T("Testo dentro le righe di piè di pagina.",
+                             "Text inside Footer Lines."), "Color", "n"),
+    "footer_fill": (T("Riempimento delle righe di piè di pagina.",
+                       "Fill for Footer Lines."), "Text", "="),
+    "column_names_color": (T("Testo delle intestazioni di colonna nelle tabelle.",
+                              "Table column header text."), "Color", "w"),
+    "timezone": (T("Fuso orario per le date.", "Timezone for dates."), "Timezone", "UTC"),
 }
 
 
@@ -178,16 +297,25 @@ EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = "smtp-relay.brevo.com"
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
+# Senza un timeout, un relay che non risponde teneva appeso l'invio per
+# minuti (analisi del 13 dicembre 2026; l'invio ora avviene comunque in un
+# thread a parte, vedi world/notifiche.py).
+EMAIL_TIMEOUT = 15
 EMAIL_HOST_USER = ""
 EMAIL_HOST_PASSWORD = ""
 DEFAULT_FROM_EMAIL = ""
 
 # Destinatario delle notifiche staff (nuove registrazioni, ecc.).
-STAFF_NOTIFICATION_EMAIL = "cthulhumud@proton.me"
+STAFF_NOTIFICATION_EMAIL = "cthulhumud@proton.me"  # non tradurre
 # Interruttore generale: se EMAIL_HOST_PASSWORD resta vuoto (credenziali
 # non ancora inserite in secret_settings.py) world/notifiche.py salta
 # l'invio senza sollevare errori, per non bloccare la registrazione.
 NOTIFY_STAFF_ON_NEW_ACCOUNT = True
+
+# La regia (world/regia, vedi regia/PROGETTO.md): l'API di amministrazione
+# dentro il processo Server, in ascolto solo su 127.0.0.1 a questa porta.
+# Il token sta in server/regia.token (creato al primo avvio, fuori da git).
+REGIA_PORTA = 4010
 
 
 ######################################################################

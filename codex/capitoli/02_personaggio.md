@@ -25,7 +25,7 @@ Ogni razza è associata a una o più professioni newbie di partenza (vedi sotto)
 
 I sette attributi (`world/races.py` non li tocca; sono gestiti da `typeclasses/characters.py` e usati da `typeclasses/living.py`) sono, nell'ordine usato internamente dal codice: **STR** (Forza), **INT** (Intelligenza), **WIS** (Saggezza), **DEX** (Destrezza), **CON** (Costituzione), **LUCK** (Fortuna), **CHA** (Carisma). Non esiste un settimo attributo "Fortitude": il codice usa la sigla `FOR.` come abbreviazione a schermo di **Fortuna** (luck), non di un ipotetico "Fortitude".
 
-Il valore finale di un attributo (`Character.valore_attributo()`) è: **valore grezzo tirato in creazione** (3d6, tramite `tira_3d6()`) + **somma dei modificatori di TUTTE le professioni mai giocate** (non solo quella attiva — coerente con il modello di multi-classing cumulativo, vedi sotto) + eventuali **modificatori temporanei** da incantesimi (Forza, Indebolisci, Invecchiamento, Giovinezza, Fretta, e i buff delle sottorazze come LICH ENHANCE).
+Il valore finale di un attributo (`Character.valore_attributo()`) è: **valore grezzo tirato in creazione** (3d6, tramite `tira_3d6()`) + **somma dei modificatori della professione attiva e di quelle in cui si è guadagnato almeno un livello** (coerente con il modello di multi-classing cumulativo, vedi sotto; una professione appena presa e subito lasciata non conta: fino al 15 dicembre 2026 contava, e tre cambi a raffica davano +5/+8 a ogni attributo) + eventuali **modificatori temporanei** da incantesimi (Forza, Indebolisci, Invecchiamento, Giovinezza, Fretta, e i buff delle sottorazze come LICH ENHANCE).
 
 **Confermato dalla fonte** (`helps/attributes.txt`) — cosa influenza ciascun attributo:
 
@@ -52,7 +52,7 @@ Oltre alle sei razze base, un personaggio può diventare — in modo **permanent
 **Confermato dalla fonte** (`helps/subraces.txt`):
 
 - La trasformazione è **permanente**: "Once you decide to make your character undead [o were], there is no going back, no turning around, and absolutely no way to remove it." Un giocatore deve essere avvertito chiaramente prima di sceglierla — cosa che i comandi di gioco fanno esplicitamente.
-- Si inizia sempre alla **4ª generazione**. Un membro già esistente della sottorazza può "iniziare" un nuovo membro con il proprio comando dedicato (**LICH BESTOW**, **VAMPIRE EMBRACE**, **WERE BITE**): il nuovo membro riceve `generazione = generazione del maestro + 1` e ne eredita la casa/gilda. Questi comandi **non creano** una sottorazza dal nulla: agiscono solo su chi è già di quel tipo.
+- Si inizia sempre alla **4ª generazione**. Un membro già esistente della sottorazza può "iniziare" un nuovo membro con il proprio comando dedicato (**LICH BESTOW**, **VAMPIRE EMBRACE**, **WERE BITE**): il nuovo membro riceve `generazione = generazione del maestro + 1` e ne eredita la casa/gilda. Questi comandi **non creano** una sottorazza dal nulla: agiscono solo su chi è già di quel tipo. Dal 16 dicembre 2026 valgono solo se **avvicinano** la vittima alla 1ª generazione, mai su se stessi, e sono un'**offerta** che la vittima deve accettare con `lich accept` / `vampire accept` / `were accept` entro due minuti: prima chiunque poteva peggiorare per sempre la generazione di un altro membro presente, senza costo né consenso.
 - Più ci si avvicina alla 1ª generazione (più "puri"), più le abilità sono forti e più risorse (sangue/lumen/potere) si possono accumulare: "the closer to the being the purest of your subrace you get, the stronger your abilities will become and the more blood and power you can accumulate."
 - **LINEAGE** mostra razza, sottorazza, generazione e ascendenza di **tutti** i personaggi attualmente connessi (non solo quelli nella tua stanza), con questa terminologia della fonte:
 
@@ -82,7 +82,7 @@ Comando: `LICH`, `LICH <sottocomando> [argomenti]`.
 | `EMPOWER` | `lich empower <quantità>` | Potenzia tutti i propri incantesimi (percentuale di successo di lancio) per una durata proporzionale alla quantità spesa; mentre attivo, non si possono usare armi. |
 | `STRIKE` | `lich strike <vittima> <quantità>` | Danno grezzo diretto alla vittima, senza resistenze applicate, proporzionale al Potere speso. |
 | `ENHANCE` | `lich enhance <quantità>` | Potenzia temporaneamente Intelligenza e Saggezza. |
-| `BESTOW` | `lich bestow <vittima>` | Inizia un Lich già esistente un passo più vicino a sé nella catena di generazione (vedi sopra). |
+| `BESTOW` | `lich bestow <vittima>` | Offre a un Lich già esistente di avvicinarsi a sé nella catena di generazione (vedi sopra); lui/lei accetta con `lich accept`. |
 
 Tutte le meccaniche sopra sono **confermate dalla fonte** (`helps/liches.txt`), incluso il requisito "sleeping or STUNNED victim" per TOUCH — **scelta di design del porting**: questo porting non ha mai avuto una vera meccanica di stordimento (dichiarato altrove in `world/pk.py` per AUTOKILL), quindi qui si controlla solo il sonno, l'unico dei due stati realmente esistente. Le **formule numeriche esatte** (quanto mana si drena, la percentuale base di DOMINATE al 70% con -5% per livello di divario, i bonus di EMPOWER/ENHANCE) non sono specificate dalla fonte e sono scelte di design esplicite, documentate nei singoli comandi.
 
@@ -94,11 +94,11 @@ Comando: `VAMPIRE`, `VAMPIRE <sottocomando> [argomenti]`.
 |---|---|---|
 | `SUCK` | `vampire suck <vittima>` | Drena sangue da una vittima **addormentata**, danneggiandola, e lo aggiunge al pool di Sangue. La quantità dipende dal divario di livello. |
 | `FANGS` | `vampire fangs` | Mostra/nasconde le zanne (necessarie per usare BITE, vedi sotto). |
-| `MESMERIZE` | `vampire mesmerize <npc> <comando>` | Controlla le azioni di un NPC con un singolo comando. **Scelta di design più prudente della fonte**: qui limitato a soli NPC e a comandi innocui (say/pose/look), mai ad altri giocatori né a comandi distruttivi — la fonte originale lo permetteva teoricamente anche tra vampiri. |
+| `MESMERIZE` | `vampire mesmerize <npc> <comando>` | Controlla le azioni di un NPC con un singolo comando. **Scelta di design più prudente della fonte**: qui limitato a soli NPC e a comandi innocui (say/pose/look), mai ad altri giocatori né a comandi distruttivi — la fonte originale lo permetteva teoricamente anche tra vampiri. Costa 5 di sangue, non vale sugli NPC intoccabili (istruttori, mercanti…), toglie i codici colore e la stanza vede chi sta ammaliando il PNG. |
 | `ENHANCE` | `vampire enhance <sangue>` | Potenzia forza e saggezza; entità legata alla generazione, durata alla quantità di sangue speso. |
-| `MAJESTY` | `vampire majesty <sangue>` | Avvolge il vampiro in un'aura che alza davvero la classe armatura e spaventa via i nemici NPC più deboli presenti. |
+| `MAJESTY` | `vampire majesty <sangue>` | Avvolge il vampiro in un'aura che alza davvero la classe armatura e spaventa via i nemici NPC più deboli presenti (solo creature ostili, non intoccabili né di guardia). Si spendono almeno 5 di sangue. |
 | `MISTFORM` | `vampire mistform <sangue>` | Trasforma il vampiro in nebbia: non può compiere né subire facilmente azioni fisiche finché dura. |
-| `EMBRACE` | `vampire embrace <vittima>` | Inizia un Vampiro già esistente un passo più vicino a sé nella catena di generazione. |
+| `EMBRACE` | `vampire embrace <vittima>` | Offre a un Vampiro già esistente di avvicinarsi a sé nella catena di generazione; lui/lei accetta con `vampire accept`. |
 
 Inoltre, **BITE** (`bite <bersaglio>`, `commands/cthulhu_sottorazze.py:CmdBite`) è un comando di combattimento a sé stante, disponibile a chiunque abbia le zanne visibili (non solo ai Vampiri "in scena" con VAMPIRE FANGS attivo), basato sulla skill Corpo a Corpo — **confermato dalla fonte** (`helps/bite.txt`).
 
@@ -111,14 +111,16 @@ Comando: `WERE`, `WERE <sottocomando> [argomenti]`.
 | Sottocomando | Sintassi | Effetto |
 |---|---|---|
 | `CHANGE` | `were change` | Trasforma tra forma umana e forma animale. Non si può tornare umani durante la luna piena o mentre si è in rabbia (WERE RAGE attivo). |
-| `RAGE` | `were rage [lumen]` | Furia frenetica: bonus a colpire e danno (HR e DR nella terminologia della fonte), utilizzabile solo in forma animale; intrappola nella forma animale finché dura. |
-| `GROWL` | `were growl` | Ringhio minaccioso: gli NPC più deboli presenti possono fuggire terrorizzati. |
+| `RAGE` | `were rage <lumen>` (almeno 1) | Furia frenetica: bonus a colpire e danno (HR e DR nella terminologia della fonte), utilizzabile solo in forma animale; intrappola nella forma animale finché dura. |
+| `GROWL` | `were growl` | Ringhio minaccioso (5 lumen): le creature ostili più deboli presenti possono fuggire terrorizzate, dentro la loro zona. Istruttori, mercanti, guardie e PNG non ostili non si spaventano. |
 | `DESC` | `were desc <breve\|lunga\|descrizione> <testo>` | Personalizza le descrizioni della forma animale (si applicano dal prossimo cambio forma). |
-| `BITE` | `were bite <vittima>` | Inizia un Licantropo già esistente un passo più vicino a sé nella catena di generazione. |
+| `BITE` | `were bite <vittima>` | Offre a un Licantropo già esistente di avvicinarsi a sé nella catena di generazione; lui/lei accetta con `were accept`. |
 | `FURY` | `were fury <lumen>` | Aumenta le capacità di combattimento; entità scalata sia sul lumen speso sia sulla generazione. |
 | `HEAL` | `were heal [lumen]` | Cura HP; il costo base è 1/3 del livello, ed è confermato dalla fonte che qualunque quantità oltre la base **non viene spesa**. |
 | `REGEN` | `were regen <lumen>` | Applica un effetto di rigenerazione nel tempo, analogo all'incantesimo Rigenerazione. |
 | `SENSE` | `were sense` | Rivela la fase lunare attuale, anche se non visibile. |
+
+**Potenziamenti e rinnovi.** Ogni potere delle tre sottorazze costa almeno 1 di potere, sangue o lumen. I potenziamenti temporanei (sottorazze e incantesimi) **non si sommano**: rinnovarne uno ancora attivo lo riporta al valore originale più il nuovo bonus e fa ripartire la durata. Fino al 15 dicembre 2026 si sommavano a ogni rinnovo, anche spendendo 0: 40 `were rage` davano +400 a colpire.
 
 Tutte queste meccaniche sono **confermate dalla fonte** (`helps/weres.txt`). Alcuni dettagli meritano nota:
 
@@ -176,7 +178,7 @@ Sono 39 professioni ulteriori (il comando in gioco, per storico refuso di conteg
 | Maestro degli Abissi | Master of the Deep | STR | Elite dei combattenti Profondi, assassini e signori della guerra. |
 | Medico | Medic | INT | Arte della guarigione; abilità mediche e accademiche. |
 | Mentalista | Mentalist | WIS | Magia tessuta con la sola mente; incantesimi mentali avanzati. |
-| Chirurgo Mi-Go | Migo Surgeon | INT | Mi-Go esperto in materiali grezzi; medico capace e killer spietato. |
+| Chirurgo Mi-Go | Mi-Go Surgeon | INT | Mi-Go esperto in materiali grezzi; medico capace e killer spietato. |
 | Musicista | Musician | DEX | Esecuzione musicale e il segreto potere delle incantagioni. |
 | Negromante | Necromancer | INT | Poteri per risvegliare e comandare i morti. |
 | Maestro dell'Occulto | Occult Master | INT | Studi occulti avanzati; skill arcane e incantesimi. |
@@ -204,17 +206,19 @@ Sono 39 professioni ulteriori (il comando in gioco, per storico refuso di conteg
 
 Alcune condizioni di accesso citano "imprese" (deed) — es. Deed 59, "Il Risveglio" — che sono tutte tracciabili in gioco tramite il sistema di quest (`world/quest.py`, `world/imprese.py`): nessuna delle 39 professioni avanzate resta irraggiungibile per mancanza del sistema di imprese.
 
+**`QUEST LIST`** elenca tutte le quest (il Risveglio e le 17 quest semplici) con l'id da usare in `QUEST START`/`QUEST COMPLETE`, l'impresa che assegnano e che cosa manca per completarle. Ogni quest ha un id italiano e uno inglese, validi tutti e due (per esempio `laurea` e `graduation`, `primo_caso` e `first_case`, `cavaliere_di_ulthar` e `knight_of_ulthar`): prima gli id non comparivano da nessuna parte (audit del 15 dicembre 2026, ECO-11). La condizione «cult» (il Sacerdote di Thanatos) si soddisfa adorando quella divinità con `WORSHIP` (ECO-9: prima guardava un campo che nessuno impostava, e la professione era irraggiungibile).
+
 ### I comandi PROF
 
 Confermato dalla fonte (`helps/prof.txt`):
 
 - **`PROF LIST`**: elenca tutte le professioni; quelle compatibili con la propria razza appaiono in un colore diverso da quelle non compatibili.
 - **`PROF LIST <professione>`**: dettaglio di una professione — descrizione, condizioni (colorate in base a se sono soddisfatte), e l'albero di skill per livello (il numero accanto a ogni skill è il livello di professione al quale diventa disponibile per PRACTICE).
-- **`PROF CHANGE <professione>`**: cambia la professione attiva. Confermato dalla fonte: costa **3 practice** ed è disponibile "at any time or any place", a patto di aver già raggiunto "a minimum number of levels" nella professione attuale — la fonte non specifica quel numero minimo, qui fissato a **1 livello** (`LIVELLO_MINIMO_CAMBIO_PROFESSIONE`), scelta di design esplicita (impedisce solo di cambiare professione a livello 0 appena creato).
+- **`PROF CHANGE <professione>`**: cambia la professione attiva. Confermato dalla fonte: costa **3 practice** ed è disponibile "at any time or any place", a patto di aver già raggiunto "a minimum number of levels" nella professione attuale — la fonte non specifica quel numero minimo, qui fissato a **1 livello** (`LIVELLO_MINIMO_CAMBIO_PROFESSIONE`), scelta di design esplicita (impedisce solo di cambiare professione a livello 0 appena creato). Il nome va scritto: per intero, oppure almeno 3 lettere che individuino una sola professione (fino al 15 dicembre 2026 `prof change` senza nome passava alla prima professione dell'elenco e spendeva 3 practice).
 - **`PROF ADVANCED [professione]`**: comando aggiuntivo di questo porting per navigare specificamente le professioni avanzate (la fonte le presenta in un'unica lista con PROF LIST; qui sono separate per praticità di consultazione, ma PROF CHANGE funziona in entrambi i casi).
 - **`SKILL PROFS <skill>`**: elenca quali professioni offrono una data skill e a quale livello (implementato come `SKILL PROFS`, confermato dalla fonte).
 
-**PROF CHANGE**, cambiando professione, applica una regola di continuità **confermata dalla fonte**: le skill già portate sopra rating 0 restano per sempre; solo le skill ancora a rating 0 concesse esclusivamente dalla professione che si lascia spariscono dalla lista disponibile. I livelli di professione sono **cumulativi**: tornare a una professione già giocata in passato ne riprende il livello da dove era rimasto (vedi "multi-classing" più sotto).
+**PROF CHANGE**, cambiando professione, applica una regola di continuità **confermata dalla fonte**: le skill già portate sopra rating 0 restano per sempre; solo le skill ancora a rating 0 concesse esclusivamente dalla professione che si lascia spariscono dalla lista disponibile. I livelli di professione sono **cumulativi**: tornare a una professione già giocata in passato ne riprende il livello da dove era rimasto (vedi "multi-classing" più sotto). Una professione **nuova** parte sempre dal livello 0, newbie o avanzata che sia (fino al 15 dicembre 2026 una professione avanzata nasceva con il livello di quella lasciata, e il livello del personaggio raddoppiava a ogni cambio).
 
 ## Skill e progressione
 
@@ -225,7 +229,7 @@ Confermato dalla fonte (`helps/prof.txt`):
 | **TRAIN** | `train`, `train <attributo>`, `train hp\|mana\|movimento\|practice\|sanity` | *Train* (guadagnati salendo di livello) | Aumenta un attributo di 1 punto (il costo sale di 1 train ogni volta che si allena lo stesso attributo: 1ª volta 1 train, 2ª volta 2, ecc. — confermato dalla fonte, `helps/train.txt`), oppure aumenta HP/mana/movimento/practice/sanity massimi. **Fortuna non è allenabile** (confermato dalla fonte: "Luck cannot even be trained"). |
 | **PRACTICE** | `practice`, `practice <skill>` | 1 *practice* | Migliora da soli una skill già posseduta (anche a rating 0), senza insegnante. Guadagno casuale (in questo porting 1-5 punti), fino a un tetto di **75%** (`CAP_PRACTICE`) oltre il quale serve un insegnante. |
 | **LEARN** | `learn <insegnante> [skill]` | 1 *practice* | Impara o migliora una skill da un NPC insegnante presente nella stanza (o da un altro giocatore con la skill Insegnare/TEACH, secondo la fonte). Senza argomento skill, elenca cosa l'insegnante può insegnare. Può introdurre skill mai possedute prima. Tetto in questo porting: **90%** (`CAP_LEARN`); un insegnante non può comunque portare oltre il proprio stesso rating. |
-| **DEBATE** | `debate <personaggio> <skill>` | Gratuito in practice, ma **drena movimento** (15 punti a round in questo porting) | Dibattito gratuito con un altro personaggio/NPC su una skill già conosciuta da entrambi; richiede di conoscere la skill Dibattito (Debating). Vince chi ha il rating di Dibattito più alto (con una componente casuale); il vincitore guadagna XP e pratica la skill, il perdente ne perde un po'. Tetto in questo porting: **50%** (`CAP_DEBATE`). |
+| **DEBATE** | `debate <personaggio> <skill>` | Gratuito in practice, ma **drena movimento** (15 punti a round in questo porting) | Dibattito gratuito con un altro personaggio/NPC presente nella stanza su una skill già conosciuta da entrambi; richiede che **tutti e due** conoscano la skill Dibattito (Debating): la fonte avverte che "not every character or NPC is capable of debating". Non si dibatte con se stessi, con la stanza o con un oggetto (fino al 15 dicembre 2026 si poteva, e valevano Dibattito 0: esperienza gratis). Vince chi ha il rating di Dibattito più alto (con una componente casuale); il vincitore guadagna XP e pratica la skill, il perdente ne perde un po'. Tetto in questo porting: **50%** (`CAP_DEBATE`). |
 | **RESEARCH** | `research <skill>` | Gratuito | Mostra nome, categoria, il proprio rating attuale e la descrizione di una skill — nessuna crescita, solo consultazione. |
 
 I tre tetti numerici (75/90/50%) e i guadagni casuali per PRACTICE/LEARN non sono specificati con cifre esatte dalla fonte (che pure conferma l'esistenza di una gerarchia PRACTICE < LEARN < insegnamento tra giocatori in efficacia) e sono **scelte di design del porting**, facili da ritarare.

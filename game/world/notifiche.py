@@ -28,13 +28,29 @@ def notifica_nuovo_account(username, indirizzo_ip):
     if not destinatario:
         return
 
+    # Analisi del 13 dicembre 2026: send_mail() e' sincrono e girava nel
+    # thread del reattore di Twisted, cioe' quello che fa girare l'intero
+    # gioco. Finche' il relay SMTP non rispondeva, ogni giocatore restava
+    # fermo; e non c'era nemmeno un timeout. Ora l'invio va in un thread a
+    # parte (deferToThread) e settings.py fissa EMAIL_TIMEOUT.
+    from twisted.internet.threads import deferToThread
+
+    d = deferToThread(_invia, username, indirizzo_ip, destinatario)
+    d.addErrback(lambda fallimento: logger.log_err(
+        f"Invio della notifica email di nuova registrazione fallito: {fallimento.getErrorMessage()}"
+    ))
+
+
+def _invia(username, indirizzo_ip, destinatario):
+    """Il vero invio, eseguito fuori dal thread del reattore."""
     try:
         from django.core.mail import send_mail
 
         send_mail(
-            subject=f"[CthulhuMud] Nuova registrazione: {username}",
+            # email allo staff: resta in italiano
+            subject=f"[CthulhuMud] Nuova registrazione: {username}",  # non tradurre
             message=(
-                f"E' stato appena creato un nuovo account su CthulhuMud.\n\n"
+                f"E' stato appena creato un nuovo account su CthulhuMud.\n\n"  # non tradurre
                 f"Nome utente: {username}\n"
                 f"Indirizzo IP: {indirizzo_ip}\n"
             ),

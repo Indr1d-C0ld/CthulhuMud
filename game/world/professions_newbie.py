@@ -15,15 +15,20 @@ pronte per essere allenate con PRACTICE).
 "start_tag" punta alla stanza di RECALL creata da world/rooms_newbie.py.
 """
 
+from world.lingua import T
+
 NEWBIE_PROFESSIONS = {
     "apprendista": {
-        "nome_m": "Apprendista", "nome_f": "Apprendista",
+        "nome_m": T("Apprendista", "Apprentice"), "nome_f": T("Apprendista", "Apprentice"),
         "razza": "human",
-        "luogo": "Universita' Miskatonic, Arkham",
+        "luogo": T("Universita' Miskatonic, Arkham", "Miskatonic University, Arkham"),
         "start_tag": "arkham_miskatonic",
-        "descrizione": (
+        "descrizione": T(
             "Un giovane che lavora e studia sotto un maestro di un mestiere "
-            "particolare. Background misto tra skill pratiche ed educative."
+            "particolare. Background misto tra skill pratiche ed educative.",
+            "A young person who works and studies under a master of a "
+            "particular trade. A mixed background of practical and "
+            "educational skills.",
         ),
         "attributi": {"str": 3, "int": 2, "wis": 3, "dex": 3, "con": 2, "luck": 2, "cha": 2,
                       "primario": "dex"},
@@ -42,14 +47,17 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "cacciatore_di_cervelli": {
-        "nome_m": "Cacciatore di Cervelli", "nome_f": "Cacciatrice di Cervelli",
+        "nome_m": T("Cacciatore di Cervelli", "Brain Hunter"), "nome_f": T("Cacciatrice di Cervelli", "Brain Hunter"),
         "razza": "mi_go",
-        "luogo": "Nave Madre della Forza di Spedizione Mi-Go",
+        "luogo": T("Nave Madre della Forza di Spedizione Mi-Go", "Mothership of the Mi-Go Expeditionary Force"),
         "start_tag": "migo_mothership",
-        "descrizione": (
+        "descrizione": T(
             "Giovane esploratore Mi-Go incaricato di trovare cervelli umani "
             "freschi per scopi sperimentali. Addestrato nel travestimento e "
-            "nella chirurgia cerebrale."
+            "nella chirurgia cerebrale.",
+            "A young Mi-Go explorer charged with finding fresh human brains"
+            " for experimental purposes. Trained in disguise and brain "
+            "surgery.",
         ),
         "attributi": {"str": 2, "int": 3, "wis": 2, "dex": 2, "con": 2, "luck": 2, "cha": 2,
                       "primario": "int"},
@@ -71,13 +79,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "cadetto": {
-        "nome_m": "Cadetto", "nome_f": "Cadetta",
+        "nome_m": T("Cadetto", "Cadet"), "nome_f": T("Cadetta", "Cadet"),
         "razza": "human",
-        "luogo": "Universita' Miskatonic, Arkham",
+        "luogo": T("Universita' Miskatonic, Arkham", "Miskatonic University, Arkham"),
         "start_tag": "arkham_miskatonic",
-        "descrizione": (
+        "descrizione": T(
             "Un giovane in addestramento per le forze armate o le forze "
-            "dell'ordine. Skill fisiche senza trascurare l'educazione."
+            "dell'ordine. Skill fisiche senza trascurare l'educazione.",
+            "A young person in training for the armed forces or law "
+            "enforcement. Physical skills, without neglecting education.",
         ),
         "attributi": {"str": 3, "int": 2, "wis": 2, "dex": 2, "con": 3, "luck": 2, "cha": 2,
                       "primario": "con"},
@@ -99,13 +109,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "cacciatore_di_molluschi": {
-        "nome_m": "Cacciatore di Molluschi", "nome_f": "Cacciatrice di Molluschi",
+        "nome_m": T("Cacciatore di Molluschi", "Clam Hunter"), "nome_f": T("Cacciatrice di Molluschi", "Clam Hunter"),
         "razza": "deep_one",
-        "luogo": "Nido dei Profondi, Y'ha-nthlei",
+        "luogo": T("Nido dei Profondi, Y'ha-nthlei", "Nest of the Deep Ones, Y'ha-nthlei"),
         "start_tag": "yhanthlei",
-        "descrizione": (
+        "descrizione": T(
             "Giovane Profondo in addestramento per diventare un forte "
-            "guerriero. Skill fisiche."
+            "guerriero. Skill fisiche.",
+            "A young Deep One in training to become a strong warrior. "
+            "Physical skills.",
         ),
         "attributi": {"str": 3, "int": 1, "wis": 2, "dex": 2, "con": 3, "luck": 2, "cha": 1,
                       "primario": "str"},
@@ -125,13 +137,16 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "studentessa_conventuale": {
-        "nome_m": "Studente Conventuale", "nome_f": "Studentessa Conventuale",
+        "nome_m": T("Studente Conventuale", "Convent Undergraduate"), "nome_f": T("Studentessa Conventuale", "Convent Undergraduate"),
         "razza": "human",
-        "luogo": "Universita' Miskatonic, Arkham",
+        "luogo": T("Universita' Miskatonic, Arkham", "Miskatonic University, Arkham"),
         "start_tag": "arkham_miskatonic",
-        "descrizione": (
+        "descrizione": T(
             "Giovane che studia alla Miskatonic University con un'educazione "
-            "precedente ricevuta in convento. Skill oscure ed esoteriche."
+            "precedente ricevuta in convento. Skill oscure ed esoteriche.",
+            "A young person studying at Miskatonic University after an "
+            "earlier education received in a convent. Dark and esoteric "
+            "skills.",
         ),
         "attributi": {"str": 2, "int": 2, "wis": 3, "dex": 2, "con": 3, "luck": 3, "cha": 1,
                       "primario": "wis"},
@@ -151,13 +166,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "teppista": {
-        "nome_m": "Teppista", "nome_f": "Teppista",
+        "nome_m": T("Teppista", "Hoodlum"), "nome_f": T("Teppista", "Hoodlum"),
         "razza": "human",
-        "luogo": "Universita' Miskatonic, Arkham",
+        "luogo": T("Universita' Miskatonic, Arkham", "Miskatonic University, Arkham"),
         "start_tag": "arkham_miskatonic",
-        "descrizione": (
+        "descrizione": T(
             "Giovane cresciuto per strada, tra bande e ambienti criminali. "
-            "Buon background di skill fisiche."
+            "Buon background di skill fisiche.",
+            "A young person raised on the streets, among gangs and criminal"
+            " circles. A good background of physical skills.",
         ),
         "attributi": {"str": 3, "int": 1, "wis": 2, "dex": 3, "con": 3, "luck": 2, "cha": 1,
                       "primario": "str"},
@@ -177,13 +194,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "iniziato": {
-        "nome_m": "Iniziato", "nome_f": "Iniziata",
+        "nome_m": T("Iniziato", "Initiate"), "nome_f": T("Iniziata", "Initiate"),
         "razza": "human",
-        "luogo": "Tempio di Ulthar, Dreamlands",
+        "luogo": T("Tempio di Ulthar, Dreamlands", "Temple of Ulthar, Dreamlands"),
         "start_tag": "ulthar_temple",
-        "descrizione": (
+        "descrizione": T(
             "Giovane che studia le arti arcane nella citta' di Ulthar. "
-            "Skill oscure ed esoteriche."
+            "Skill oscure ed esoteriche.",
+            "A young person studying the arcane arts in the city of Ulthar."
+            " Dark and esoteric skills.",
         ),
         "attributi": {"str": 2, "int": 3, "wis": 3, "dex": 2, "con": 1, "luck": 1, "cha": 2,
                       "primario": "wis"},
@@ -203,13 +222,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "maghetto": {
-        "nome_m": "Maghetto", "nome_f": "Maghetta",
+        "nome_m": T("Maghetto", "Mageling"), "nome_f": T("Maghetta", "Mageling"),
         "razza": "zoog",
-        "luogo": "Villaggio degli Zoog, Bosco Incantato, Dreamlands",
+        "luogo": T("Villaggio degli Zoog, Bosco Incantato, Dreamlands", "Zoog Village, Enchanted Wood, Dreamlands"),
         "start_tag": "zoog_village",
-        "descrizione": (
+        "descrizione": T(
             "Giovane Zoog che studia le arti arcane. Skill oscure ed "
-            "esoteriche."
+            "esoteriche.",
+            "A young Zoog studying the arcane arts. Dark and esoteric "
+            "skills.",
         ),
         "attributi": {"str": 1, "int": 3, "wis": 2, "dex": 3, "con": 2, "luck": 4, "cha": 1,
                       "primario": "int"},
@@ -228,14 +249,18 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "scienziato_migo": {
-        "nome_m": "Scienziato Mi-Go", "nome_f": "Scienziata Mi-Go",
+        # Audit del 15 dicembre 2026 (LIN-11a): Mi-Go, come nel resto del gioco
+        "nome_m": T("Scienziato Mi-Go", "Mi-Go Scientist"), "nome_f": T("Scienziata Mi-Go", "Mi-Go Scientist"),
         "razza": "mi_go",
-        "luogo": "Struttura di Addestramento Primario, Yuggoth",
+        "luogo": T("Struttura di Addestramento Primario, Yuggoth", "Primary Training Facility, Yuggoth"),
         "start_tag": "yuggoth_training",
-        "descrizione": (
+        "descrizione": T(
             "Giovane Mi-Go che preferisce restare sul pianeta natale invece "
             "di cacciare cervelli nelle aree coloniali. Fornisce le basi per "
-            "diventare chirurgo cerebrale."
+            "diventare chirurgo cerebrale.",
+            "A young Mi-Go who prefers to stay on the home planet rather "
+            "than hunt brains in the colonial areas. Provides the basis for"
+            " becoming a brain surgeon.",
         ),
         "attributi": {"str": 1, "int": 4, "wis": 2, "dex": 2, "con": 1, "luck": 2, "cha": 3,
                       "primario": "int"},
@@ -261,13 +286,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "scudiero": {
-        "nome_m": "Scudiero", "nome_f": "Scudiera",
+        "nome_m": T("Scudiero", "Squire"), "nome_f": T("Scudiera", "Squire"),
         "razza": "human",
-        "luogo": "Tempio di Ulthar, Dreamlands",
+        "luogo": T("Tempio di Ulthar, Dreamlands", "Temple of Ulthar, Dreamlands"),
         "start_tag": "ulthar_temple",
-        "descrizione": (
+        "descrizione": T(
             "Giovane in addestramento per diventare un guerriero nella citta' "
-            "di Ulthar. Skill fisiche."
+            "di Ulthar. Skill fisiche.",
+            "A young person in training to become a warrior in the city of "
+            "Ulthar. Physical skills.",
         ),
         "attributi": {"str": 2, "int": 2, "wis": 2, "dex": 2, "con": 3, "luck": 1, "cha": 3,
                       "primario": "con"},
@@ -289,14 +316,17 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "melma": {
-        "nome_m": "Melma", "nome_f": "Melma",
+        "nome_m": T("Melma", "Slime"), "nome_f": T("Melma", "Slime"),
         "razza": "shuggoth",
-        "luogo": "Nido dei Profondi, Y'ha-nthlei",
+        "luogo": T("Nido dei Profondi, Y'ha-nthlei", "Nest of the Deep Ones, Y'ha-nthlei"),
         "start_tag": "yhanthlei",
-        "descrizione": (
+        "descrizione": T(
             "Gli Shoggoth Melma sono ex servitori degli Old Ones divenuti "
             "indipendenti; inglobano vittime stordite per assorbirne skill "
-            "e abilita'."
+            "e abilita'.",
+            "Slime Shoggoths are former servants of the Old Ones who have "
+            "become independent; they engulf stunned victims to absorb "
+            "their skills and abilities.",
         ),
         "attributi": {"str": 3, "int": 2, "wis": 1, "dex": 2, "con": 4, "luck": 1, "cha": 1,
                       "primario": "con"},
@@ -321,11 +351,14 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "tentacolo_di_dagon": {
-        "nome_m": "Tentacolo di Dagon", "nome_f": "Tentacolo di Dagon",
+        "nome_m": T("Tentacolo di Dagon", "Tentacle of Dagon"), "nome_f": T("Tentacolo di Dagon", "Tentacle of Dagon"),
         "razza": "deep_one",
-        "luogo": "Nido dei Profondi, Y'ha-nthlei",
+        "luogo": T("Nido dei Profondi, Y'ha-nthlei", "Nest of the Deep Ones, Y'ha-nthlei"),
         "start_tag": "yhanthlei",
-        "descrizione": "Giovane Profondo che studia per diventare Sacerdote di Dagon.",
+        "descrizione": T(
+            "Giovane Profondo che studia per diventare Sacerdote di Dagon.",
+            "A young Deep One studying to become a Priest of Dagon.",
+        ),
         "attributi": {"str": 2, "int": 2, "wis": 3, "dex": 2, "con": 3, "luck": 2, "cha": 2,
                       "primario": "wis"},
         "skill_per_livello": {
@@ -344,13 +377,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "universitario": {
-        "nome_m": "Universitario", "nome_f": "Universitaria",
+        "nome_m": T("Universitario", "Undergraduate"), "nome_f": T("Universitaria", "Undergraduate"),
         "razza": "human",
-        "luogo": "Universita' Miskatonic, Arkham",
+        "luogo": T("Universita' Miskatonic, Arkham", "Miskatonic University, Arkham"),
         "start_tag": "arkham_miskatonic",
-        "descrizione": (
+        "descrizione": T(
             "Giovane che studia alla Miskatonic University. Buon background "
-            "generalista in svariate skill."
+            "generalista in svariate skill.",
+            "A young person studying at Miskatonic University. A good all-"
+            "round background in a variety of skills.",
         ),
         "attributi": {"str": 2, "int": 3, "wis": 2, "dex": 2, "con": 3, "luck": 2, "cha": 2,
                       "primario": "int"},
@@ -371,13 +406,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "monello": {
-        "nome_m": "Monello", "nome_f": "Monella",
+        "nome_m": T("Monello", "Urchin"), "nome_f": T("Monella", "Urchin"),
         "razza": "human",
-        "luogo": "Riformatorio Minorile, Dylath-Leen, Dreamlands",
+        "luogo": T("Riformatorio Minorile, Dylath-Leen, Dreamlands", "Youth Reformatory, Dylath-Leen, Dreamlands"),
         "start_tag": "dylath_reformatory",
-        "descrizione": (
+        "descrizione": T(
             "Giovane cresciuto per strada nella citta' onirica di "
-            "Dylath-Leen, tra bande e criminalita'. Skill fisiche."
+            "Dylath-Leen, tra bande e criminalita'. Skill fisiche.",
+            "A young person raised on the streets of the dream city of "
+            "Dylath-Leen, among gangs and crime. Physical skills.",
         ),
         "attributi": {"str": 3, "int": 1, "wis": 1, "dex": 3, "con": 3, "luck": 2, "cha": 1,
                       "primario": "str"},
@@ -400,15 +437,18 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "esploratore_yithiano": {
-        "nome_m": "Esploratore Yithiano", "nome_f": "Esploratrice Yithiana",
+        "nome_m": T("Esploratore Yithiano", "Yithian Explorer"), "nome_f": T("Esploratrice Yithiana", "Yithian Explorer"),
         "razza": "yithian",
-        "luogo": "Grande Biblioteca Yithiana",
+        "luogo": T("Grande Biblioteca Yithiana", "Great Library of the Yithians"),
         "start_tag": "yithian_library",
-        "descrizione": (
+        "descrizione": T(
             "Membro della Grande Razza di Yith che aspira a scoprire i "
             "segreti dell'universo. Forte background scientifico. "
             "Professione con progressione molto lunga (fino al 60esimo "
-            "livello)."
+            "livello).",
+            "A member of the Great Race of Yith who aspires to discover the"
+            " secrets of the universe. A strong scientific background. A "
+            "profession with a very long progression (up to level 60).",
         ),
         "attributi": {"str": 2, "int": 3, "wis": 3, "dex": 2, "con": 1, "luck": 1, "cha": 2,
                       "primario": "wis"},
@@ -448,13 +488,15 @@ NEWBIE_PROFESSIONS = {
         },
     },
     "zefiro": {
-        "nome_m": "Zefiro", "nome_f": "Zefiro",
+        "nome_m": T("Zefiro", "Zephyr"), "nome_f": T("Zefiro", "Zephyr"),
         "razza": "zoog",
-        "luogo": "Villaggio degli Zoog, Bosco Incantato, Dreamlands",
+        "luogo": T("Villaggio degli Zoog, Bosco Incantato, Dreamlands", "Zoog Village, Enchanted Wood, Dreamlands"),
         "start_tag": "zoog_village",
-        "descrizione": (
+        "descrizione": T(
             "Giovane Zoog che impara i modi delle selvagge foreste delle "
-            "Dreamlands. Skill fisiche."
+            "Dreamlands. Skill fisiche.",
+            "A young Zoog learning the ways of the wild forests of the "
+            "Dreamlands. Physical skills.",
         ),
         "attributi": {"str": 2, "int": 2, "wis": 2, "dex": 4, "con": 2, "luck": 3, "cha": 1,
                       "primario": "dex"},

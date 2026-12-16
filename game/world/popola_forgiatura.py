@@ -8,24 +8,50 @@ priva di un'incudine vera e propria).
 
 from evennia.utils import search
 
-from world.economia import crea_mercante
+from world.economia import allinea_mercante, crea_mercante
+from world.lingua import T, imposta_bilingue, imposta_inglese
 from world.rooms_ulthar import crea_ulthar, FUCINA_MARO_TAG, TAG_CATEGORY as ULTHAR_TAG_CATEGORY
 
+# Nome e descrizione di Maro (bilingui: vedi world/economia.py).
+MARO = (
+    T("Maro, il fabbro", "Maro, the blacksmith"),
+    T("Un uomo dalle spalle larghe e le braccia coperte di cicatrici da "
+      "ustione, che valuta ogni cliente dalla presa della stretta di mano.",
+      "A broad-shouldered man with arms covered in burn scars, who judges "
+      "every customer by the grip of their handshake."),
+)
+
 MATERIALI_MARO = [
-    {"chiave": "cristallo", "nome": "un cristallo grezzo", "prezzo": 25,
-     "descrizione": "Un cristallo dalle sfaccettature irregolari, buono per forgiare.",
+    {"chiave": T("cristallo", "crystal"), "nome": T("un cristallo grezzo", "a raw crystal"), "prezzo": 25,
+     "descrizione": T("Un cristallo dalle sfaccettature irregolari, buono per forgiare.",
+                      "A crystal with uneven facets, good for forging."),
      "materiale_forgiatura": 10},
-    {"chiave": "oro", "nome": "una pepita d'oro", "prezzo": 45,
-     "descrizione": "Una pepita d'oro grezzo, pesante in mano.",
+    {"chiave": T("oro", "gold"), "nome": T("una pepita d'oro", "a gold nugget"), "prezzo": 45,
+     "descrizione": T("Una pepita d'oro grezzo, pesante in mano.",
+                      "A nugget of raw gold, heavy in the hand."),
      "materiale_forgiatura": 20},
-    {"chiave": "diamante", "nome": "un diamante grezzo", "prezzo": 80,
-     "descrizione": "Un diamante non tagliato, che cattura la luce della forgia.",
+    {"chiave": T("diamante", "diamond"), "nome": T("un diamante grezzo", "a rough diamond"), "prezzo": 80,
+     "descrizione": T("Un diamante non tagliato, che cattura la luce della forgia.",
+                      "An uncut diamond that catches the light of the forge."),
      "materiale_forgiatura": 35},
-    {"chiave": "mithril", "nome": "una scheggia di mithril", "prezzo": 150,
-     "descrizione": "Un frammento di un metallo leggerissimo e freddo al tatto, "
-                    "raro anche nelle Dreamlands.",
+    {"chiave": "mithril", "nome": T("una scheggia di mithril", "a mithril shard"), "prezzo": 150,
+     "descrizione": T("Un frammento di un metallo leggerissimo e freddo al tatto, "
+                      "raro anche nelle Dreamlands.",
+                      "A fragment of a very light metal, cold to the touch, "
+                      "rare even in the Dreamlands."),
      "materiale_forgiatura": 50},
 ]
+
+NOME_INCUDINE = T("un'incudine", "an anvil")
+DESC_INCUDINE = T("Una pesante incudine di ferro, annerita da anni di lavoro.",
+                  "A heavy iron anvil, blackened by years of work.")
+
+
+def _allinea_incudine(incudine):
+    if incudine.key == NOME_INCUDINE.per("it"):
+        imposta_inglese(incudine, nome=NOME_INCUDINE.per("en"), alias=("anvil",),
+                        desc=DESC_INCUDINE.per("en") if incudine.db.desc == DESC_INCUDINE.per("it") else None)
+    return incudine
 
 
 def _crea_incudine(stanza):
@@ -33,16 +59,16 @@ def _crea_incudine(stanza):
 
     esistente = [o for o in stanza.contents if o.db.incudine]
     if esistente:
-        return esistente[0]
+        return _allinea_incudine(esistente[0])
     incudine = create.create_object(
         "typeclasses.objects.Object",
-        key="un'incudine",
+        key=NOME_INCUDINE.per("it"),
         location=stanza,
     )
-    incudine.db.desc = "Una pesante incudine di ferro, annerita da anni di lavoro."
+    imposta_bilingue(incudine, "desc", DESC_INCUDINE)
     incudine.db.incudine = True
     incudine.locks.add("get:false()")
-    return incudine
+    return _allinea_incudine(incudine)
 
 
 def popola_forgiatura():
@@ -59,13 +85,12 @@ def popola_forgiatura():
         if obj.attributes.has("negozio") and obj.db.negozio
     ]
     if maro_esistente:
-        maro = maro_esistente[0]
+        maro = allinea_mercante(maro_esistente[0], MARO[0], MARO[1], MATERIALI_MARO)
     else:
         maro = crea_mercante(
             fucina_maro,
-            "Maro, il fabbro",
-            "Un uomo dalle spalle larghe e le braccia coperte di cicatrici da "
-            "ustione, che valuta ogni cliente dalla presa della stretta di mano.",
+            MARO[0],
+            MARO[1],
             MATERIALI_MARO,
         )
         maro.db.skills_insegnabili = ["forging", "lore"]

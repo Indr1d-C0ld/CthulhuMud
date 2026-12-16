@@ -21,16 +21,14 @@ Each dict is on the form
                           #           if the entry can be read. If 'view' is unset,
                           #           'read' is used for the index. If unset, everyone
                           #           can read/view the entry.
+     'text_en': <str>     # CthulhuMud: the English text, for English players
 
 """
 
-HELP_ENTRY_DICTS = [
-    {
-        "key": "evennia",
-        "aliases": ["ev"],
-        "category": "Generale",
-        "locks": "read:perm(Developer)",
-        "text": """
+from world.lingua import T
+
+_EVENNIA = T(
+    """
             Evennia e' il motore/framework MU* scritto in Python su cui e' costruito
             questo porting di CthulhuMud. Maggiori informazioni su https://www.evennia.com.
 
@@ -55,5 +53,54 @@ HELP_ENTRY_DICTS = [
             link: https://discord.gg/AJJpcRUhtF
 
         """,
+    """
+            Evennia is the Python MU* engine/framework this port of
+            CthulhuMud is built on. More information at https://www.evennia.com.
+
+            # subtopics
+
+            ## Installation
+
+            Installation instructions are at https://www.evennia.com.
+
+            ## Community
+
+            There are several ways to get help and talk with other developers
+            of the Evennia engine!
+
+            ### Discussions
+
+            The Discussions forum is at https://github.com/evennia/evennia/discussions.
+
+            ### Discord
+
+            There is also a Discord channel for chatting - connect through this
+            link: https://discord.gg/AJJpcRUhtF
+
+        """,
+)
+
+HELP_ENTRY_DICTS = [
+    {
+        "key": "evennia",
+        "aliases": ["ev"],
+        "category": "Generale",
+        "locks": "read:perm(Developer)",
+        "text": _EVENNIA.per("it"),
+        # Le due lingue (world/lingua.py): il testo inglese di una voce
+        # sta in "text_en", accanto a "text". Evennia ignora la chiave;
+        # la legge il comando HELP (commands/cthulhu_help.py) per chi
+        # gioca in inglese.
+        "text_en": _EVENNIA.per("en"),
     },
 ]
+
+
+def testo_inglese(chiave):
+    """Il testo inglese ("text_en") della voce d'aiuto su file con
+    questa chiave, o None se non ce l'ha."""
+    chiave = (chiave or "").lower().strip()
+    for voce in HELP_ENTRY_DICTS:
+        if str(voce.get("key", "")).lower().strip() == chiave:
+            return voce.get("text_en")
+    return None

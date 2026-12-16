@@ -13,8 +13,15 @@ quando il negozio riapre.
 
 from evennia.commands.default.muxcommand import MuxCommand
 
-from world.economia import trova_mercante
+from world.economia import (
+    chiave_voce, imposta_inglese_da_voce, testo_voce, trova_mercante, trova_voce,
+)
+from world.lingua import N, T, lingua_attiva
 from world.tempo import negozio_aperto
+
+NESSUN_MERCANTE = T("Non c'e' nessun mercante qui.", "There is no merchant here.")
+BOTTEGA_CHIUSA = T("{mercante} ha chiuso bottega. Usa HOURS per sapere quando riapre.",
+                   "{mercante} has closed up shop. Use HOURS to find out when it reopens.")
 
 
 class CmdList(MuxCommand):
@@ -29,6 +36,17 @@ class CmdList(MuxCommand):
     quale prezzo in Oro.
     """
 
+    help_en = """
+    show the goods a merchant has for sale
+
+    Usage:
+      list
+      lista
+
+    If there is a merchant in the room, shows what they sell and at
+    what price in Gold.
+    """
+
     key = "list"
     aliases = ["lista"]
     locks = "cmd:all()"
@@ -37,15 +55,19 @@ class CmdList(MuxCommand):
         caller = self.caller
         mercante = trova_mercante(caller.location) if caller.location else None
         if not mercante:
-            caller.msg("Non c'e' nessun mercante qui.")
+            caller.msg(NESSUN_MERCANTE)
             return
         if not negozio_aperto(caller.location):
-            caller.msg(f"{mercante.key} ha chiuso bottega. Usa HOURS per sapere quando riapre.")
+            caller.msg(BOTTEGA_CHIUSA.format(mercante=N(mercante)))
             return
 
-        righe = [f"|w{mercante.key} vende:|n"]
+        lingua = lingua_attiva()
+        righe = [T("|w{mercante} vende:|n", "|w{mercante} sells:|n").format(mercante=N(mercante))]
         for voce in mercante.db.negozio:
-            righe.append(f"  {voce['chiave']:<20s} {voce['nome']:<40s} {voce['prezzo']} oro")
+            righe.append(T("  {chiave:<20s} {nome:<40s} {prezzo} oro",
+                           "  {chiave:<20s} {nome:<40s} {prezzo} gold").format(
+                chiave=chiave_voce(voce, lingua), nome=testo_voce(voce, "nome").per(lingua),
+                prezzo=voce["prezzo"]))
         caller.msg("\n".join(righe))
 
 
@@ -61,6 +83,17 @@ class CmdBuy(MuxCommand):
     hai abbastanza Oro. Usa list/lista per vedere cosa e' in vendita.
     """
 
+    help_en = """
+    buy an item from a merchant
+
+    Usage:
+      buy <key>
+      compra <key>
+
+    Buys the item <key> from the merchant in the room, if you have
+    enough Gold. Use list/lista to see what is for sale.
+    """
+
     key = "buy"
     aliases = ["compra"]
     locks = "cmd:all()"
@@ -68,38 +101,45 @@ class CmdBuy(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args:
-            caller.msg("Uso: buy <chiave> (vedi 'list' per la merce disponibile)")
+            caller.msg(T("Uso: buy <chiave> (vedi 'list' per la merce disponibile)",
+                         "Usage: buy <key> (see 'list' for the goods available)"))
             return
 
         mercante = trova_mercante(caller.location) if caller.location else None
         if not mercante:
-            caller.msg("Non c'e' nessun mercante qui.")
+            caller.msg(NESSUN_MERCANTE)
             return
         if not negozio_aperto(caller.location):
-            caller.msg(f"{mercante.key} ha chiuso bottega. Usa HOURS per sapere quando riapre.")
+            caller.msg(BOTTEGA_CHIUSA.format(mercante=N(mercante)))
             return
 
         chiave = self.args.strip().lower()
-        voce = next((v for v in mercante.db.negozio if v["chiave"] == chiave), None)
+        voce = trova_voce(mercante.db.negozio, chiave)
         if not voce:
-            caller.msg(f"{mercante.key} non vende nulla chiamato '{chiave}'.")
+            caller.msg(T("{mercante} non vende nulla chiamato '{chiave}'.",
+                         "{mercante} sells nothing called '{chiave}'.").format(
+                mercante=N(mercante), chiave=chiave))
             return
 
         oro = caller.db.gold or 0
         if oro < voce["prezzo"]:
             caller.msg(
-                f"Non hai abbastanza oro per {voce['nome']} "
-                f"({voce['prezzo']} oro, ne hai {oro})."
+                T("Non hai abbastanza oro per {nome} ({prezzo} oro, ne hai {oro}).",
+                  "You don't have enough gold for {nome} ({prezzo} gold, you have {oro}).").format(
+                    nome=testo_voce(voce, "nome"), prezzo=voce["prezzo"], oro=oro)
             )
             return
 
         caller.db.gold = oro - voce["prezzo"]
 
         oggetto = create_object_from_voce(voce, caller)
-        caller.msg(f"Compri {oggetto.name} per {voce['prezzo']} oro.")
+        caller.msg(T("Compri {oggetto} per {prezzo} oro.", "You buy {oggetto} for {prezzo} gold.").format(
+            oggetto=N(oggetto), prezzo=voce["prezzo"]))
         if caller.location:
             caller.location.msg_contents(
-                f"{caller.key} compra {oggetto.name} da {mercante.key}.",
+                T("{compratore} compra {oggetto} da {mercante}.",
+                  "{compratore} buys {oggetto} from {mercante}."),
+                mapping={"compratore": caller, "oggetto": oggetto, "mercante": mercante},
                 exclude=caller,
             )
 
@@ -118,6 +158,18 @@ class CmdSell(MuxCommand):
     mercante).
     """
 
+    help_en = """
+    sell an item to a merchant
+
+    Usage:
+      sell <item>
+      vendi <item>
+
+    Sells the item to the merchant in the room, for half of its
+    original value. Only works with items that have a value in gold
+    (as a rule, those bought from a merchant).
+    """
+
     key = "sell"
     aliases = ["vendi"]
     locks = "cmd:all()"
@@ -125,31 +177,34 @@ class CmdSell(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args:
-            caller.msg("Uso: sell <oggetto>")
+            caller.msg(T("Uso: sell <oggetto>", "Usage: sell <item>"))
             return
 
         mercante = trova_mercante(caller.location) if caller.location else None
         if not mercante:
-            caller.msg("Non c'e' nessun mercante qui.")
+            caller.msg(NESSUN_MERCANTE)
             return
         if not negozio_aperto(caller.location):
-            caller.msg(f"{mercante.key} ha chiuso bottega. Usa HOURS per sapere quando riapre.")
+            caller.msg(BOTTEGA_CHIUSA.format(mercante=N(mercante)))
             return
 
         oggetto = caller.search(self.args, location=caller, quiet=True)
         oggetto = oggetto[0] if oggetto else None
         if not oggetto:
-            caller.msg(f"Non hai '{self.args}'.")
+            caller.msg(T("Non hai '{oggetto}'.", "You don't have '{oggetto}'.").format(oggetto=self.args))
             return
 
         valore = oggetto.db.valore
         if not valore:
-            caller.msg(f"{mercante.key} non e' interessato a {oggetto.name}.")
+            caller.msg(T("{mercante} non e' interessato a {oggetto}.",
+                         "{mercante} is not interested in {oggetto}.").format(
+                mercante=N(mercante), oggetto=N(oggetto)))
             return
 
         prezzo_vendita = max(1, valore // 2)
         caller.db.gold = (caller.db.gold or 0) + prezzo_vendita
-        caller.msg(f"Vendi {oggetto.name} per {prezzo_vendita} oro.")
+        caller.msg(T("Vendi {oggetto} per {prezzo} oro.", "You sell {oggetto} for {prezzo} gold.").format(
+            oggetto=N(oggetto), prezzo=prezzo_vendita))
         oggetto.delete()
 
 
@@ -181,6 +236,7 @@ def create_object_from_voce(voce, caller):
         location=caller,
     )
     oggetto.db.desc = voce.get("descrizione", "")
+    imposta_inglese_da_voce(oggetto, voce)
     oggetto.db.valore = voce["prezzo"]
     for chiave in _CHIAVI_EQUIPAGGIAMENTO:
         if chiave in voce:

@@ -1,0 +1,7 @@
+# Strumenti per compilare il Codex (codex/build.sh e codex/en/build.sh).
+# Audit del 15 dicembre 2026 (AGG-10): versioni fissate, le stesse che hanno
+# fatto i PDF versionati (pandoc 3.9 dentro pypandoc-binary 1.17, WeasyPrint 70.0).
+# Il lock e' requirements.txt; si rigenera con (dalla cartella codex/):
+#   uv pip compile requirements.in --python-version 3.13 --generate-hashes -o requirements.txt
+pypandoc-binary==1.17
+weasyprint==70.0

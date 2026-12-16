@@ -1,0 +1,2801 @@
+{
+ "account:@channel": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:@examine": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:@py": [
+  "Developer"
+ ],
+ "account:@reload": [
+  "Developer"
+ ],
+ "account:@reset": [
+  "Developer"
+ ],
+ "account:@shutdown": [
+  "Developer"
+ ],
+ "account:charcreate": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:chardelete": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:color": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:discord2chan": [],
+ "account:grapevine2chan": [],
+ "account:help": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:ic": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:irc2chan": [],
+ "account:ircstatus": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:language": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:look": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:nick": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:ooc": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:option": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:page": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:password": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:quell": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:quit": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:rss2chan": [],
+ "account:sessions": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:style": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "account:userpassword": [
+  "Admin",
+  "Developer"
+ ],
+ "account:who": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@about": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@accounts": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@alias": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@cmdsets": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@copy": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@cpattr": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@create": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@desc": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@destroy": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@dig": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@examine": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@find": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@link": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@lock": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@mvattr": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@name": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@objects": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@open": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@py": [
+  "Developer"
+ ],
+ "personaggio:@scripts": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@server": [
+  "Developer"
+ ],
+ "personaggio:@service": [
+  "Developer"
+ ],
+ "personaggio:@set": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@sethome": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@spawn": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@tag": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@tasks": [
+  "Developer"
+ ],
+ "personaggio:@teleport": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@tickers": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@time": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@tunnel": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@typeclass": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:@wipe": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:aargh": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:access": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:accuse": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:adjust": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:advance": [
+  "Developer"
+ ],
+ "personaggio:affects": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:air": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:apologize": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:applaud": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:aroo": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:autoassist": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:autogold": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:autokill": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:autolist": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:autoloot": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:autosac": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:autosplit": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:babble": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:backstab": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:balance": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bamfin": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bamfout": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:ban": [
+  "Developer"
+ ],
+ "personaggio:bark": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bash": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bat": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:batchcode": [],
+ "personaggio:batchcommands": [
+  "Developer"
+ ],
+ "personaggio:bcatch": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bearhug": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:beckon": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:beer": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:beg": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bird": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bitchslap": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bite": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bkiss": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bleed": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bling": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:blink": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:blush": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:boast": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:boggle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bonk": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:boot": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:booty": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bounce": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bounty": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:bow": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:brat": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:brb": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:brush": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:burp": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:buy": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cackle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:caress": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cast": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:channels": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:charge": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:chat": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cheer": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:chuckle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:clan": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:clap": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:claw": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cloak": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:close": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:collapse": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:comfort": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:commands": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:consider": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:costruiscimondo": [
+  "Developer"
+ ],
+ "personaggio:cough": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cover": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cower": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cringe": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:criticize": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cry": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cuddle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:curse": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:curtsey": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:cut": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:dance": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:daydream": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:debate": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:deed": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:deliver": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:deposit": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:dirt": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:disarm": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:dogpile": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:dream": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:drink": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:drool": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:drop": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:duck": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:duel": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:eat": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:ed": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:embrace": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:emit": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:equipment": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:exchange": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:experience": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:extinguish": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:eyebrow": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:facepalm": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:faint": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:fart": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:feed": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:feedme": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:fix": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flare": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flash": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flee": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flex": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flinch": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flip": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flirt": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flog": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flop": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:flutter": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:follow": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:fondle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:force": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:forge": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:freeze": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:french": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:frown": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:fsm": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:fume": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:gasp": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:gender": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:get": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:giggle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:give": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:glare": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:goose": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:gossip": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:goto": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:grats": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:grimace": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:grin": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:groan": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:grope": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:group": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:grovel": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:growl": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:grumble": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:gtell": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:gunsmith": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:hand": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:handshake": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:headbutt": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:help": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:hero": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:hiccup": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:highfive": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:holylight": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:home": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:hop": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:horn": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:hours": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:howl": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:hug": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:hum": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:hush": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:ignore": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:immtalk": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:incarnate": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:innocent": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:insane": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:inventory": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:investigatortalk": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:jig": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:kick": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:kill": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:kiss": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:knee": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:laces": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:laugh": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:learn": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lich": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lick": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:light": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lightbulb": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lineage": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:list": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lock": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:locker": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lodge": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lol": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:look": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lore": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:love": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:lust": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:manicure": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:massage": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:meditate": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:mindtransfer": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:mission": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:moan": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:money": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:moo": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:moon": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:mosh": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:mourn": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:murder": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:music": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:mutter": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:newlock": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:nibble": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:nick": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:nod": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:nofollow": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:noloot": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:noogie": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:nudge": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:nuzzle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:open": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:order": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:pant": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:passout": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:pat": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:peace": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:peck": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:peer": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:perm": [
+  "Developer"
+ ],
+ "personaggio:permapk": [
+  "Developer"
+ ],
+ "personaggio:pick": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:pie": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:pinch": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:point": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:poke": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:ponder": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:pose": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:pounce": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:pout": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:practice": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:privacy": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:prof": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:propose": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:psychology": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:puke": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:punch": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:purr": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:pwn": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:quest": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:question": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:quiet": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:raffects": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:ramble": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:raspberry": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:refit": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:reload": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:remort": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:remove": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:remtalk": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:reply": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:research": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:rest": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:restore": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:return": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:righteouskill": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:ritual": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:rofl": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:roll": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:rose": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:rub": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:ruffle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:run": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sacrifice": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:salute": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:say": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:score": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:scream": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sell": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:serenade": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:setdesc": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sethelp": [
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:shake": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:shiver": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:shrug": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sigh": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:skill": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:skills": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:skip": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:slap": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:slay": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sleep": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:slobber": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:smile": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:smirk": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:snap": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:snarl": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sneeze": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:snicker": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sniff": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:snore": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:snort": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:snowball": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:snuggle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sob": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:spank": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:spell": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:spells": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:spit": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:split": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:squeal": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:squeeze": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:stagger": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:stand": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:stare": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:stretch": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:strip": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:stroke": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:strut": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:subrace": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:sulk": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:switch": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:swoon": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:tackle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:tag": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:tame": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:tap": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:tease": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:thank": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:therapy": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:threaten": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:tickle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:time": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:tip": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:tongue": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:train": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:trip": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:twiddle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:type": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:unban": [
+  "Developer"
+ ],
+ "personaggio:undress": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:unlink": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:unlock": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:use": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:userpassword": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:vampire": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:voodoo": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wake": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wall": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wave": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wear": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:were": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:whine": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:whisper": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:whistle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wield": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wiggle": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wimpy": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wince": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wink": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:withdraw": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wizinvis": [
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wizlock": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:wonder": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:worry": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:worship": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:yae": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:yawn": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:yith": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:yithabduct": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ]
+}

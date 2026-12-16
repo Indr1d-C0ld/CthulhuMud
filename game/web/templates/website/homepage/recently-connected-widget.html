@@ -1,10 +1,10 @@
 <div class="card">
-    <h4 class="card-header text-center">Connessi di recente</h4>
+    <h4 class="card-header text-center">{% T "Connessi di recente" "Recently Connected" %}</h4>
 
     <div class="card-body px-0 py-0">
         <ul class="list-group">
             {% for account in accounts_connected_recent %}
-            <li class="list-group-item">{{account.username}}&mdash;<em>{{account.last_login|timesince}} fa</em></li>
+            <li class="list-group-item">{{account.username}}&mdash;<em>{% if en %}{{account.last_login|timesince}} ago{% else %}{{account.last_login|timesince}} fa{% endif %}</em></li>
             {% endfor %}
         </ul>
     </div>

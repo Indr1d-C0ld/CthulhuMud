@@ -2,12 +2,15 @@
 Menu tradotto in italiano (Fase K, pre-release, punto 9) - copiato e
 adattato dal template di default di Evennia
 (evennia/web/templates/website/_menu.html), che era interamente in
-inglese.
+inglese. Dal dicembre 2026 in due lingue ({% T %}, web/lingua_web.py),
+con il selettore Italiano/English: sempre visibile, anche a menu chiuso
+sui telefoni (fuori dal riquadro che si comprime, in fondo a destra
+sugli schermi larghi).
 {% endcomment %}
 {% load static %}
 <nav class="navbar navbar-dark font-weight-bold navbar-expand-md">
   <button class="navbar-toggler navbar-toggler-right" type="button" data-toggle="collapse" data-target="#menu-content"
-    aria-controls="menu-content" aria-expanded="false" aria-label="Attiva/disattiva la navigazione">
+    aria-controls="menu-content" aria-expanded="false" aria-label="{% T "Attiva/disattiva la navigazione" "Toggle navigation" %}">
     <span class="navbar-toggler-icon"></span>
   </button>
 
@@ -23,10 +26,25 @@ inglese.
         alt="logo {{game_name}}" />
       <div class="media-body">
         {{ game_name }}<br />
-        <small>{{game_slogan}}</small>
+        <small>{{ slogan }}</small>
       </div>
     </div>
   </a>
+
+  {% comment %}
+  Il selettore della lingua: torna alla stessa pagina nell'altra lingua
+  (vista cambia_lingua, cookie cthulhumud_lingua).
+  {% endcomment %}
+  <div class="navbar-text lingua-sito order-md-last ml-auto ml-md-3 mr-2" role="navigation" aria-label="{% T "Lingua" "Language" %}">
+    {% for codice, nome in lingue_sito %}
+      {% if not forloop.first %}<span class="text-muted">|</span>{% endif %}
+      {% if codice == lingua %}
+      <strong class="text-white" lang="{{ codice }}" aria-current="true">{{ nome }}</strong>
+      {% else %}
+      <a class="text-white-50" lang="{{ codice }}" hreflang="{{ codice }}" href="{% url 'cambia-lingua' codice %}?next={{ request.get_full_path|urlencode }}">{{ nome }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
 
   <div class="collapse navbar-collapse" id="menu-content">
     <ul class="navbar-nav">
@@ -35,19 +53,20 @@ inglese.
         <a class="nav-link" href="{% url 'index' %}">Home</a>
       </li>
       <!-- game views -->
-      <li><a class="nav-link" href="{% url 'characters' %}">Personaggi</a></li>
-      <li><a class="nav-link" href="{% url 'channels' %}">Canali</a></li>
-      <li><a class="nav-link" href="{% url 'help' %}">Aiuto</a></li>
+      <li><a class="nav-link" href="{% url 'characters' %}">{% T "Personaggi" "Characters" %}</a></li>
+      <li><a class="nav-link" href="{% url 'channels' %}">{% T "Canali" "Channels" %}</a></li>
+      <li><a class="nav-link" href="{% url 'help' %}">{% T "Aiuto" "Help" %}</a></li>
       <!-- end game views -->
 
       {% if webclient_enabled %}
-      <li><a class="nav-link" href="{% url 'webclient:index' %}">Gioca Online</a></li>
+      <li><a class="nav-link" href="{% url 'webclient:index' %}">{% T "Gioca Online" "Play Online" %}</a></li>
       {% endif %}
 
       {% if user.is_staff %}
-      <li><a class="nav-link" href="{% url 'admin:index' %}">Amministrazione</a></li>
+      <li><a class="nav-link" href="{% url 'admin:index' %}">{% T "Amministrazione" "Admin" %}</a></li>
       {% if rest_api_enabled %}
-      <li><a class="nav-link" href="/api">API</a></li>
+      {% comment %}Audit del 15 dicembre 2026 (DOC-22): {% url %} e non "/api", che sotto /cthulhumud/ porterebbe fuori dal sito{% endcomment %}
+      <li><a class="nav-link" href="{% url 'api:api-root' %}">API</a></li>
       {% endif %}
       {% endif %}
       {% endblock %}
@@ -61,32 +80,32 @@ inglese.
       <li class="nav-item dropdown">
         <a class="nav-link dropdown-toggle" data-toggle="dropdown" href="#" id="user_options" aria-expanded="false">
           {% if puppet %}
-          Benvenuto/a, {{ puppet }}! <span class="text-muted">({{ account.username }})</span> <span class="caret"></span>
+          {% T "Benvenuto/a," "Welcome," %} {{ puppet }}! <span class="text-muted">({{ account.username }})</span> <span class="caret"></span>
           {% else %}
-          Connesso/a come {{ account.username }} <span class="caret"></span>
+          {% T "Connesso/a come" "Logged in as" %} {{ account.username }} <span class="caret"></span>
           {% endif %}
         </a>
         <div class="dropdown-menu" aria-labelledby="user_options">
-          <a class="dropdown-item" href="{% url 'character-create' %}">Crea Personaggio</a>
-          <a class="dropdown-item" href="{% url 'character-manage' %}">Gestisci Personaggi</a>
+          <a class="dropdown-item" href="{% url 'character-create' %}">{% T "Crea Personaggio" "Create Character" %}</a>
+          <a class="dropdown-item" href="{% url 'character-manage' %}">{% T "Gestisci Personaggi" "Manage Characters" %}</a>
           <div class="dropdown-divider"></div>
           {% for character in account.characters|slice:"10" %}
           <a class="dropdown-item" href="{{ character.web_get_puppet_url }}?next={{ request.path }}">{{ character }}</a>
           {% empty %}
-          <a class="dropdown-item" href="#">Nessun personaggio trovato!</a>
+          <a class="dropdown-item" href="#">{% T "Nessun personaggio trovato!" "No characters found!" %}</a>
           {% endfor %}
           <div class="dropdown-divider"></div>
-          <a class="dropdown-item" href="{% url 'password_change' %}">Cambia Password</a>
+          <a class="dropdown-item" href="{% url 'password_change' %}">{% T "Cambia Password" "Change Password" %}</a>
           <form method="post" action="{% url 'logout' %}" style="display:inline;">
             {% csrf_token %}
-            <button type="submit" class="dropdown-item">Esci</button>
+            <button type="submit" class="dropdown-item">{% T "Esci" "Log Out" %}</button>
           </form>
         </div>
       </li>
       <li>
         <form method="post" action="{% url 'logout' %}" style="display:inline;">
           {% csrf_token %}
-          <button type="submit" class="nav-link btn btn-link">Esci</button>
+          <button type="submit" class="nav-link btn btn-link">{% T "Esci" "Log Out" %}</button>
         </form>
       </li>
       {% else %}
@@ -94,12 +113,12 @@ inglese.
         <form method="post" action="{% url 'login' %}" style="display:inline;">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.path }}">
-          <button type="submit" class="nav-link btn btn-link">Accedi</button>
+          <button type="submit" class="nav-link btn btn-link">{% T "Accedi" "Log In" %}</button>
         </form>
       </li>
       {% if register_enabled %}
       <li>
-        <a class="nav-link" href="{% url 'register' %}">Registrati</a>
+        <a class="nav-link" href="{% url 'register' %}">{% T "Registrati" "Register" %}</a>
       </li>
       {% endif %}
       {% endif %}

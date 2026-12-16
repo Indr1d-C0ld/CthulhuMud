@@ -10,6 +10,8 @@ stationary light source").
 
 from evennia.commands.default.muxcommand import MuxCommand
 
+from world.lingua import N, T
+
 
 def _cerca_oggetto_luce(caller, testo):
     """Cerca sia nell'inventario che a terra nella stanza (LIGHT/EXTINGUISH
@@ -38,6 +40,18 @@ class CmdLight(MuxCommand):
     acceso a terra come fonte di luce fissa.
     """
 
+    help_en = """
+    light a light source
+
+    Usage:
+      light <object>
+      accendi <object>
+
+    Works on a light source (torch/lantern/candle) that you carry or
+    that lies on the ground in the room - useful for leaving one lit on
+    the ground as a fixed source of light.
+    """
+
     key = "light"
     aliases = ["accendi"]
     locks = "cmd:all()"
@@ -45,22 +59,25 @@ class CmdLight(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args:
-            caller.msg("Accendere cosa?")
+            caller.msg(T("Accendere cosa?", "Light what?"))
             return
         oggetto = _cerca_oggetto_luce(caller, self.args.strip())
         if not oggetto:
-            caller.msg(f"Non trovi '{self.args.strip()}'.")
+            caller.msg(T("Non trovi '{cosa}'.", "You can't find '{cosa}'.").format(cosa=self.args.strip()))
             return
         if not oggetto.db.luce:
-            caller.msg(f"{oggetto.key} non e' un oggetto che si puo' accendere.")
+            caller.msg(T("{oggetto} non e' un oggetto che si puo' accendere.",
+                         "{oggetto} is not something that can be lit.").format(oggetto=N(oggetto)))
             return
         if oggetto.db.luce_accesa:
-            caller.msg(f"{oggetto.key} e' gia' accesa/o.")
+            caller.msg(T("{oggetto} e' gia' accesa/o.", "{oggetto} is already lit.").format(oggetto=N(oggetto)))
             return
         oggetto.db.luce_accesa = True
-        caller.msg(f"Accendi {oggetto.key}.")
+        caller.msg(T("Accendi {oggetto}.", "You light {oggetto}.").format(oggetto=N(oggetto)))
         if caller.location:
-            caller.location.msg_contents(f"{caller.key} accende {oggetto.key}.", exclude=caller)
+            caller.location.msg_contents(
+                T("{attore} accende {oggetto}.", "{attore} lights {oggetto}."),
+                mapping={"attore": caller, "oggetto": oggetto}, exclude=caller)
 
 
 class CmdExtinguish(MuxCommand):
@@ -72,6 +89,14 @@ class CmdExtinguish(MuxCommand):
       spegni <oggetto>
     """
 
+    help_en = """
+    put out a light source
+
+    Usage:
+      extinguish <object>
+      spegni <object>
+    """
+
     key = "extinguish"
     aliases = ["spegni"]
     locks = "cmd:all()"
@@ -79,19 +104,22 @@ class CmdExtinguish(MuxCommand):
     def func(self):
         caller = self.caller
         if not self.args:
-            caller.msg("Spegnere cosa?")
+            caller.msg(T("Spegnere cosa?", "Extinguish what?"))
             return
         oggetto = _cerca_oggetto_luce(caller, self.args.strip())
         if not oggetto:
-            caller.msg(f"Non trovi '{self.args.strip()}'.")
+            caller.msg(T("Non trovi '{cosa}'.", "You can't find '{cosa}'.").format(cosa=self.args.strip()))
             return
         if not oggetto.db.luce:
-            caller.msg(f"{oggetto.key} non e' un oggetto che si puo' spegnere.")
+            caller.msg(T("{oggetto} non e' un oggetto che si puo' spegnere.",
+                         "{oggetto} is not something that can be put out.").format(oggetto=N(oggetto)))
             return
         if not oggetto.db.luce_accesa:
-            caller.msg(f"{oggetto.key} e' gia' spenta/o.")
+            caller.msg(T("{oggetto} e' gia' spenta/o.", "{oggetto} is already out.").format(oggetto=N(oggetto)))
             return
         oggetto.db.luce_accesa = False
-        caller.msg(f"Spegni {oggetto.key}.")
+        caller.msg(T("Spegni {oggetto}.", "You put out {oggetto}.").format(oggetto=N(oggetto)))
         if caller.location:
-            caller.location.msg_contents(f"{caller.key} spegne {oggetto.key}.", exclude=caller)
+            caller.location.msg_contents(
+                T("{attore} spegne {oggetto}.", "{attore} puts out {oggetto}."),
+                mapping={"attore": caller, "oggetto": oggetto}, exclude=caller)

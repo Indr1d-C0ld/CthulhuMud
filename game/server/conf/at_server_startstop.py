@@ -21,8 +21,13 @@ at_server_cold_stop()
 def at_server_init():
     """
     This is called first as the server is starting up, regardless of how.
+
+    Le due lingue: aggancia a Evennia l'aiuto inglese dei comandi
+    (world/lingua.installa).
     """
-    pass
+    from world.lingua import installa
+
+    installa()
 
 
 def at_server_start():
@@ -91,6 +96,54 @@ def at_server_start():
             f"at_server_start: rimossi {rimossi} script effimeri rimasti "
             "orfani del proprio oggetto."
         )
+
+    # Stati "in corso" rimasti appesi (analisi del 13 dicembre 2026).
+    # Il lancio di un incantesimo e la seduta di PSYCHOLOGY si chiudono
+    # con un delay() che vive solo in memoria: se il server si riavvia
+    # nel mezzo, la callback si perde e il flag resta per sempre. Il
+    # personaggio risultava "gia' impegnato in un lancio" o "gia' in una
+    # seduta" senza alcun modo di uscirne (PSYCHOLOGY bloccata a vita).
+    # Qui non si riprende l'azione - dopo un riavvio non avrebbe senso -
+    # ma la si annulla, come se fosse stata interrotta.
+    from evennia.objects.models import ObjectDB
+    annullati = 0
+    for chiave in ("incantesimo_in_corso", "sessione_psicologia_in_corso"):
+        for obj in ObjectDB.objects.get_by_attribute(key=chiave):
+            # Audit del 15 dicembre 2026 (MAG-20): un lancio finito lasciava
+            # l'attributo a None, e qui veniva contato come azione «rimasta
+            # in corso». Si tolgono tutti, ma si contano solo quelli veri.
+            if obj.attributes.get(chiave):
+                annullati += 1
+            obj.attributes.remove(chiave)
+    if annullati:
+        logger.log_info(
+            f"at_server_start: annullate {annullati} azioni rimaste in corso "
+            "dal riavvio precedente (lanci di incantesimi, sedute di psicologia)."
+        )
+
+    # Audit del 15 dicembre 2026 (LIN-4): l'alias "ooc" del canale gossip
+    # era diventato un nick di ogni iscritto e rubava il comando OOC. Tolto
+    # da world/canali.py, va ripulito anche nei database gia' esistenti:
+    # e' idempotente e costa una query, quindi si fa a ogni avvio.
+    try:
+        from world.canali import togli_alias_dismessi
+
+        tolti = togli_alias_dismessi()
+        if tolti:
+            logger.log_info(f"at_server_start: tolti {tolti} alias di canale dismessi (ooc).")  # non tradurre
+    except Exception:
+        logger.log_trace("at_server_start: pulizia degli alias di canale non riuscita")  # non tradurre
+
+    # Audit del 15 dicembre 2026 (ACC-8): il Limbo dei database gia'
+    # esistenti ha ancora la descrizione di Evennia per gli amministratori.
+    # Idempotente: tocca solo quella (o una vuota).
+    try:
+        from server.conf.at_initial_setup import descrivi_limbo
+
+        if descrivi_limbo():
+            logger.log_info("at_server_start: descrizione di gioco data al Limbo.")  # non tradurre
+    except Exception:
+        logger.log_trace("at_server_start: descrizione del Limbo non riuscita")  # non tradurre
 
     # Controllo del "battito cardiaco" (audit globale pre-beta).
     # Motivo: l'audit ha trovato RigenerazioneScript fermo in produzione

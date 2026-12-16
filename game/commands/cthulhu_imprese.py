@@ -14,10 +14,12 @@ far avanzare le quest costruite in world/quest.py.
 
 from evennia import Command
 
+from world.lingua import T, unisci
+
 from world.imprese import elenco_imprese, rendi_pubblica
 from world.quest import (
     inizia_risveglio, completa_risveglio, QUEST_RISVEGLIO_ID,
-    completa_quest_semplice, QUESTS_SEMPLICI,
+    completa_quest_semplice, QUESTS_SEMPLICI, elenco_quest, id_quest, nome_id_quest,
 )
 
 
@@ -35,6 +37,15 @@ class CmdDeed(Command):
       deed brag <numero>
     """
 
+    help_en = """
+    show the deeds accomplished by you or by another character
+
+    Usage:
+      deed
+      deed <character>
+      deed brag <number>
+    """
+
     key = "deed"
     locks = "cmd:all()"
 
@@ -45,7 +56,7 @@ class CmdDeed(Command):
         if args.lower().startswith("brag"):
             resto = args[4:].strip()
             if not resto.isdigit():
-                caller.msg("Uso: deed brag <numero>")
+                caller.msg(T("Uso: deed brag <numero>", "Usage: deed brag <number>"))
                 return
             ok, messaggio = rendi_pubblica(caller, f"deed_{resto}")
             caller.msg(messaggio)
@@ -54,10 +65,10 @@ class CmdDeed(Command):
         if not args:
             voci = elenco_imprese(caller)
             if not voci:
-                caller.msg("Non hai ancora compiuto imprese degne di nota.")
+                caller.msg(T("Non hai ancora compiuto imprese degne di nota.", "You have not yet accomplished any noteworthy deeds."))
                 return
             righe = [f"  #{_numero_deed(did):<6} {titolo}" for did, titolo, _, _ in voci]
-            caller.msg("Le tue imprese:\n" + "\n".join(righe))
+            caller.msg(T("Le tue imprese:", "Your deeds:") + "\n" + unisci("\n", righe))
             return
 
         bersaglio = caller.search(args)
@@ -65,10 +76,12 @@ class CmdDeed(Command):
             return
         voci = elenco_imprese(bersaglio, per_altri=True)
         if not voci:
-            caller.msg(f"{bersaglio.key} non ha imprese pubbliche note.")
+            caller.msg(T("{nome} non ha imprese pubbliche note.", "{nome} has no known public deeds.").format(
+                nome=bersaglio.get_display_name(caller)))
             return
         righe = [f"  #{_numero_deed(did):<6} {titolo}" for did, titolo, _, _ in voci]
-        caller.msg(f"Le imprese di {bersaglio.key}:\n" + "\n".join(righe))
+        caller.msg(T("Le imprese di {nome}:", "The deeds of {nome}:").format(nome=bersaglio.get_display_name(caller))
+                   + "\n" + unisci("\n", righe))
 
 
 class CmdQuest(Command):
@@ -77,8 +90,27 @@ class CmdQuest(Command):
 
     Uso:
       quest
+      quest list
       quest start <id>
       quest complete <id>
+
+    QUEST LIST elenca tutte le quest, con l'id da usare, l'impresa che
+    assegnano e che cosa ti manca per completarle. Gli id si possono
+    scrivere in italiano o in inglese.
+    """
+
+    help_en = """
+    show your quests in progress, or start/complete one
+
+    Usage:
+      quest
+      quest list
+      quest start <id>
+      quest complete <id>
+
+    QUEST LIST shows every quest, with the id to use, the deed it grants
+    and what you still lack to complete it. Ids can be written in English
+    or in Italian.
     """
 
     key = "quest"
@@ -91,15 +123,26 @@ class CmdQuest(Command):
         if not args:
             progresso = caller.db.quest_progress or {}
             if not progresso:
-                caller.msg("Non hai quest in corso.")
+                caller.msg(T("Non hai quest in corso. QUEST LIST elenca tutte le quest.",
+                             "You have no quests in progress. QUEST LIST shows every quest."))
                 return
-            righe = [f"  {quest_id}: tappa {tappa}" for quest_id, tappa in progresso.items()]
-            caller.msg("Le tue quest in corso:\n" + "\n".join(righe))
+            righe = ["  " + T("{quest}: tappa {tappa}", "{quest}: stage {tappa}").format(
+                quest=nome_id_quest(quest_id), tappa=tappa) for quest_id, tappa in progresso.items()]
+            caller.msg(T("Le tue quest in corso:", "Your quests in progress:") + "\n" + unisci("\n", righe))
             return
 
         sotto, _, resto = args.partition(" ")
         sotto = sotto.lower()
-        resto = resto.strip().lower()
+        # Audit del 15 dicembre 2026 (ECO-11): id anche in inglese
+        resto = id_quest(resto) or resto.strip().lower()
+
+        if sotto == "list":
+            righe = [T("Quest (id, impresa, stato):", "Quests (id, deed, status):")]
+            for quest_id, titolo, stato in elenco_quest(caller):
+                righe.append(unisci("", ["  |w", nome_id_quest(quest_id), "|n - ", titolo]))
+                righe.append(unisci("", ["      ", stato]))
+            caller.msg(unisci("\n", righe))
+            return
 
         if sotto == "start" and resto == QUEST_RISVEGLIO_ID:
             _, messaggio = inizia_risveglio(caller)
@@ -115,4 +158,5 @@ class CmdQuest(Command):
                 caller.msg(messaggio)
                 return
 
-        caller.msg("Uso: quest | quest start <id> | quest complete <id>")
+        caller.msg(T("Uso: quest | quest list | quest start <id> | quest complete <id>",
+                     "Usage: quest | quest list | quest start <id> | quest complete <id>"))

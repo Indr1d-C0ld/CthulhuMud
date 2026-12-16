@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#13100c">
+<title>Regia di CthulhuMUD</title>
+<link rel="icon" href="img/icona.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/pannello.css">
+<link rel="stylesheet" href="css/mappa.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="sigillo" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="32" cy="32" r="24.5" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="2 3"/>
+      <path d="M32 9 L37 26 L55 26 L40.5 36.5 L46 54 L32 43.5 L18 54 L23.5 36.5 L9 26 L27 26 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M22 32 Q32 22 42 32 Q32 42 22 32 Z" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="32" cy="32" r="3.6" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-panoramica" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></g></symbol>
+    <symbol id="i-giocatori" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c2.8 0 4.8 1.6 5.5 5"/></g></symbol>
+    <symbol id="i-mappa" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g></symbol>
+    <symbol id="i-statistiche" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></g></symbol>
+    <symbol id="i-telemetria" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 13h4l3-8 4 15 3-9h6"/></g></symbol>
+    <symbol id="i-console" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="4" width="19" height="16" rx="1.5"/><path d="M6 9l3 3-3 3M11 15h6"/></g></symbol>
+    <symbol id="i-moderazione" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z"/></g></symbol>
+    <symbol id="i-regolazioni" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></g></symbol>
+    <symbol id="i-mondo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g></symbol>
+    <symbol id="i-eventi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></g></symbol>
+    <symbol id="i-impostazioni" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></symbol>
+  </defs>
+</svg>
+
+<!-- ======================================================== accesso -->
+<div class="accesso" id="accesso" hidden>
+  <form id="modulo-accesso" autocomplete="on">
+    <svg class="sigillo"><use href="#sigillo"/></svg>
+    <h1>Regia di CthulhuMUD</h1>
+    <p>Solo per chi custodisce le chiavi.</p>
+    <label class="campo">Utente <input name="utente" autocomplete="username" required value="admin"></label>
+    <label class="campo">Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="errore" id="errore-accesso" role="alert"></div>
+    <button class="primario" type="submit">Entra</button>
+  </form>
+</div>
+
+<!-- ======================================================== pannello -->
+<div id="pannello" hidden>
+  <header class="testata">
+    <svg class="sigillo"><use href="#sigillo"/></svg>
+    <h1>Regia di CthulhuMUD <small>Arkham · Balthasar</small></h1>
+    <div class="spazio"></div>
+    <span class="chip-stato" id="chip-stato"><span class="lampada" id="lampada"></span><span id="testo-stato">…</span></span>
+    <span class="utente" id="utente"></span>
+    <button class="piccolo" id="esci" type="button">Esci</button>
+  </header>
+
+  <div class="corpo">
+    <nav class="navigazione" id="navigazione" aria-label="Sezioni">
+      <a href="#panoramica"><svg><use href="#i-panoramica"/></svg>Panoramica</a>
+      <a href="#giocatori"><svg><use href="#i-giocatori"/></svg>Giocatori</a>
+      <a href="#mappa"><svg><use href="#i-mappa"/></svg>Mappa</a>
+      <a href="#statistiche"><svg><use href="#i-statistiche"/></svg>Statistiche</a>
+      <a href="#telemetria"><svg><use href="#i-telemetria"/></svg>Telemetria</a>
+      <a href="#console"><svg><use href="#i-console"/></svg>Console</a>
+      <a href="#moderazione"><svg><use href="#i-moderazione"/></svg>Moderazione</a>
+      <a href="#regolazioni"><svg><use href="#i-regolazioni"/></svg>Regolazioni</a>
+      <a href="#mondo"><svg><use href="#i-mondo"/></svg>Mondo</a>
+      <a href="#eventi"><svg><use href="#i-eventi"/></svg>Eventi</a>
+      <a href="#impostazioni"><svg><use href="#i-impostazioni"/></svg>Impostazioni</a>
+      <div class="piede" id="piede-nav">Regia</div>
+    </nav>
+
+    <main id="principale">
+      <section class="pagina" id="pagina-panoramica" hidden>
+        <header><h2>Panoramica</h2><p id="sottotitolo-panoramica"></p></header>
+        <div id="panoramica"></div>
+      </section>
+
+      <section class="pagina" id="pagina-giocatori" hidden>
+        <header><h2>Giocatori</h2><p>Sessioni, account e personaggi.</p></header>
+        <div id="giocatori"></div>
+      </section>
+
+      <section class="pagina" id="pagina-mappa" hidden>
+        <header><h2>Mappa</h2><p>Arkham e dintorni, dal vivo.</p></header>
+        <div id="mappa"></div>
+      </section>
+
+      <section class="pagina" id="pagina-statistiche" hidden>
+        <header><h2>Statistiche</h2><p>Chi abita il mondo, e come ne esce.</p><div class="spazio"></div><button class="piccolo" id="aggiorna-statistiche" type="button">Aggiorna</button></header>
+        <div id="statistiche"></div>
+      </section>
+
+      <section class="pagina" id="pagina-telemetria" hidden>
+        <header><h2>Telemetria</h2><p id="nota-telemetria"></p><div class="spazio"></div>
+          <div class="periodi" id="periodi" role="group" aria-label="Periodo">
+            <button type="button" data-periodo="2h" class="attiva">2 ore</button><button type="button" data-periodo="24h">24 ore</button><button type="button" data-periodo="7g">7 giorni</button><button type="button" data-periodo="30g">30 giorni</button>
+          </div>
+        </header>
+        <div id="telemetria"></div>
+      </section>
+
+      <section class="pagina" id="pagina-console" hidden>
+        <header><h2>Console</h2><p>Log dal vivo e comandi di gioco.</p></header>
+        <div id="console"></div>
+      </section>
+
+      <section class="pagina" id="pagina-moderazione" hidden>
+        <header><h2>Moderazione</h2><p>Canali, ban, annunci e messaggi.</p></header>
+        <div id="moderazione"></div>
+      </section>
+
+      <section class="pagina" id="pagina-regolazioni" hidden>
+        <header><h2>Regolazioni</h2><p>Le costanti del gioco, attive subito.</p></header>
+        <div id="regolazioni"></div>
+      </section>
+
+      <section class="pagina" id="pagina-mondo" hidden>
+        <header><h2>Mondo</h2><p>Script globali, costruzione e stanze.</p></header>
+        <div id="mondo"></div>
+      </section>
+
+      <section class="pagina" id="pagina-eventi" hidden>
+        <header><h2>Eventi</h2><p>Il registro del gioco e quello della regia.</p></header>
+        <div id="eventi"></div>
+      </section>
+
+      <section class="pagina" id="pagina-impostazioni" hidden>
+        <header><h2>Impostazioni</h2><p>Il pannello stesso.</p></header>
+        <div id="impostazioni"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="avvisi" id="avvisi" aria-live="polite"></div>
+
+<script src="js/comune.js"></script>
+<script src="js/grafici.js"></script>
+<script src="js/panoramica.js"></script>
+<script src="js/giocatori.js"></script>
+<script src="js/statistiche.js"></script>
+<script src="js/console.js"></script>
+<script src="js/moderazione.js"></script>
+<script src="js/regolazioni.js"></script>
+<script src="js/mondo.js"></script>
+<script src="js/impostazioni.js"></script>
+<script src="js/mappa.js"></script>
+<script src="js/avvio.js"></script>
+</body>
+</html>

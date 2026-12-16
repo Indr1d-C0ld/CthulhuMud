@@ -30,6 +30,8 @@ sotto sono una scelta di design esplicita, facile da ritarare.
 
 import random
 
+from world.lingua import N, T
+
 IN_PIEDI = "in_piedi"
 RIPOSO = "riposo"
 DORMENDO = "dormendo"
@@ -92,9 +94,12 @@ def applica_tick_rigenerazione(personaggio):
     chiamare periodicamente (vedi typeclasses/scripts.py:
     RigenerazioneScript) su ogni Character vivo."""
     moltiplicatore = moltiplicatore_regen(personaggio)
+    from world.sopravvivenza import blocca_rigenerazione_hp
 
     hp_max = personaggio.db.hp_max or 0
-    if hp_max and (personaggio.db.hp or 0) < hp_max:
+    # Audit del 15 dicembre 2026 (CMB-20): con fame o sete critiche gli HP
+    # non si rigenerano, altrimenti il danno da digiuno non uccideva mai.
+    if hp_max and (personaggio.db.hp or 0) < hp_max and not blocca_rigenerazione_hp(personaggio):
         personaggio.db.hp = min(hp_max, (personaggio.db.hp or 0) + REGEN_BASE_HP * moltiplicatore)
 
     mana_max = personaggio.db.mana_max or 0
@@ -112,28 +117,107 @@ def applica_tick_rigenerazione(personaggio):
         tenta_ricarica_lumen(personaggio)
 
 
+def _in_combattimento(personaggio):
+    return bool(getattr(personaggio, "in_combattimento", False))
+
+
+# Audit del 15 dicembre 2026 (CMB-15): SLEEP e REST non limitavano nulla,
+# si dormiva camminando, parlando e combattendo, con la rigenerazione
+# sestuplicata. Chi dorme puo' usare solo i comandi qui sotto (chiavi dei
+# comandi del personaggio, alias compresi), piu' tutti i comandi fuori dal
+# personaggio (OOC, QUIT, PAGE, canali, opzioni). Lo staff (Builder) non e'
+# toccato. Il movimento e' rifiutato in Character.at_pre_move.
+COMANDI_PERMESSI_NEL_SONNO = frozenset({
+    "wake", "stand", "sleep", "rest", "look", "score", "help", "who", "quit",
+    "inventory", "equipment", "affects", "experience", "skills", "spells",
+    "time", "nick", "lineage", "tell", "reply", "language", "commands",
+    # revisione della tornata 3: DREAM si fa proprio dormendo (SLEEP, poi DREAM).
+    # Audit del 15 dicembre 2026 (LIN-13): la chiave del prontuario e' tornata
+    # "commands" ("comandi" e' un alias, e qui contano le chiavi).
+    "dream",
+})
+
+
+def dorme(personaggio):
+    """Vero se il personaggio dorme per sua scelta (SLEEP)."""
+    return _posizione(personaggio) == DORMENDO if getattr(personaggio, "db", None) else False
+
+
+def comando_permesso_nel_sonno(personaggio, testo):
+    """Vero se `testo` (una riga scritta dal giocatore) si puo' eseguire
+    mentre `personaggio` dorme. Si cercano i comandi del personaggio (non
+    quelli dell'account, che restano sempre liberi): se la prima parola e'
+    la chiave o un alias di un comando del personaggio che non e' fra i
+    COMANDI_PERMESSI_NEL_SONNO, il comando e' rifiutato."""
+    from django.conf import settings
+
+    testo = (testo or "").strip()
+    if not testo:
+        return True
+    try:
+        # i nick (alias personali e dei canali) si espandono come fa Evennia
+        testo = personaggio.nicks.nickreplace(
+            testo, categories=("inputline", "channel"), include_account=True)
+    except Exception:
+        pass
+    parola = testo.split(None, 1)[0].lower()
+    prefissi = getattr(settings, "CMD_IGNORE_PREFIXES", "") or ""
+    if len(parola) > 1 and parola[0] in prefissi:
+        parola = parola[1:]
+    # le uscite della stanza (il passo e' rifiutato anche da at_pre_move,
+    # ma cosi' il giocatore riceve un messaggio solo)
+    for uscita in (personaggio.location.exits if personaggio.location else []):
+        if parola in {uscita.key.lower()} | {a.lower() for a in uscita.aliases.all()}:
+            return False
+    try:
+        comandi = personaggio.cmdset.current.commands if personaggio.cmdset.current else []
+    except Exception:
+        return True
+    for comando in comandi:
+        nomi = {comando.key.lower()} | {a.lower() for a in (comando.aliases or [])}
+        if parola in nomi:
+            return comando.key.lower() in COMANDI_PERMESSI_NEL_SONNO
+    return True
+
+
+MESSAGGIO_SONNO = T("Stai dormendo: prima svegliati (WAKE o STAND).",
+                    "You are asleep: wake up first (WAKE or STAND).")
+
+
 def tenta_rest(personaggio):
     posizione = _posizione(personaggio)
+    if _in_combattimento(personaggio):
+        # Audit del 15 dicembre 2026 (CMB-15)
+        return False, T("Non puoi riposare mentre combatti!", "You can't rest while fighting!")
     if posizione == RIPOSO:
-        return False, "Ti stai gia' riposando."
+        return False, T("Ti stai gia' riposando.", "You are already resting.")
     personaggio.db.posizione = RIPOSO
     if personaggio.location:
         personaggio.location.msg_contents(
-            f"{personaggio.key} si siede a riposare.", exclude=personaggio
+            T("{chi} si siede a riposare.", "{chi} sits down to rest."),
+            mapping={"chi": personaggio}, exclude=personaggio
         )
-    return True, "Ti siedi a riposare. Recuperi le forze piu' in fretta, ma sei piu' vulnerabile."
+    return True, T("Ti siedi a riposare. Recuperi le forze piu' in fretta, ma sei piu' vulnerabile.",
+                   "You sit down to rest. You recover your strength faster, but you are more vulnerable.")
 
 
 def tenta_sleep(personaggio):
     posizione = _posizione(personaggio)
+    if _in_combattimento(personaggio):
+        # Audit del 15 dicembre 2026 (CMB-15)
+        return False, T("Non puoi dormire mentre combatti!", "You can't sleep while fighting!")
     if posizione == DORMENDO:
-        return False, "Stai gia' dormendo."
+        return False, T("Stai gia' dormendo.", "You are already asleep.")
     personaggio.db.posizione = DORMENDO
     if personaggio.location:
         personaggio.location.msg_contents(
-            f"{personaggio.key} si addormenta.", exclude=personaggio
+            T("{chi} si addormenta.", "{chi} falls asleep."),
+            mapping={"chi": personaggio}, exclude=personaggio
         )
-    return True, "Ti addormenti. Recuperi le forze molto piu' in fretta, ma non ti accorgerai di quasi nulla intorno a te, e sei piu' vulnerabile."
+    return True, T("Ti addormenti. Recuperi le forze molto piu' in fretta, ma non ti accorgerai di quasi nulla "
+                   "intorno a te, e sei piu' vulnerabile.",
+                   "You fall asleep. You recover your strength much faster, but you will notice almost nothing "
+                   "around you, and you are more vulnerable.")
 
 
 def tenta_stand(personaggio):
@@ -142,17 +226,21 @@ def tenta_stand(personaggio):
         # using the STAND command" - vale anche se sei gia' in piedi.
         from world.magic import interrompi_lancio
         interrompi_lancio(personaggio, None)
-        return True, "Interrompi il lancio dell'incantesimo."
+        return True, T("Interrompi il lancio dell'incantesimo.", "You stop casting your spell.")
     posizione = _posizione(personaggio)
     if posizione == IN_PIEDI:
-        return False, "Sei gia' in piedi."
+        return False, T("Sei gia' in piedi.", "You are already standing.")
     personaggio.db.posizione = IN_PIEDI
-    verbo = "ti svegli e ti alzi in piedi" if posizione == DORMENDO else "ti alzi in piedi"
+    if posizione == DORMENDO:
+        verbo = T("ti svegli e ti alzi in piedi", "wakes up and gets to their feet")
+    else:
+        verbo = T("ti alzi in piedi", "gets to their feet")
     if personaggio.location:
         personaggio.location.msg_contents(
-            f"{personaggio.key} {verbo}.", exclude=personaggio
+            T("{chi} {verbo}.", "{chi} {verbo}."),
+            mapping={"chi": personaggio, "verbo": verbo}, exclude=personaggio
         )
-    return True, f"Ti alzi in piedi."
+    return True, T("Ti alzi in piedi.", "You get to your feet.")
 
 
 def tenta_wake(personaggio, testo):
@@ -173,14 +261,16 @@ def tenta_wake(personaggio, testo):
         ok, messaggio = tenta_stand(personaggio)
         return messaggio
     if not getattr(bersaglio, "db", None):
-        return f"Non puoi svegliare {bersaglio.key}."
+        return T("Non puoi svegliare {nome}.", "You cannot wake {nome}.").format(nome=N(bersaglio))
 
     addormentato_magicamente = bool((bersaglio.db.stati or {}).get("addormentato"))
     if _posizione(bersaglio) != DORMENDO and not addormentato_magicamente:
-        return f"{bersaglio.key} non sta dormendo."
+        return T("{nome} non sta dormendo.", "{nome} is not asleep.").format(nome=N(bersaglio))
 
     if addormentato_magicamente and random.random() < PROBABILITA_FALLIMENTO_WAKE_MAGICO:
-        personaggio.msg(f"Provi a svegliare {bersaglio.key}, ma non si muove: il suo sonno non e' naturale.")
+        personaggio.msg(T("Provi a svegliare {nome}, ma non si muove: il suo sonno non e' naturale.",
+                          "You try to wake {nome}, but they do not stir: their sleep is not natural.").format(
+            nome=N(bersaglio)))
         return ""
 
     bersaglio.db.posizione = IN_PIEDI
@@ -193,19 +283,32 @@ def tenta_wake(personaggio, testo):
     # Dreamlands - WAKE su un ALTRO personaggio non lo riportava mai dal
     # sogno al mondo reale, solo in piedi sul posto. Vedi world/dreamlands.py.
     from world.dreamlands import in_dreamlands, sveglia_da_sogno
+    if in_dreamlands(bersaglio.location) and _in_combattimento(bersaglio):
+        # Audit del 15 dicembre 2026 (CMB-9): svegliare dal sogno chi sta
+        # combattendo era una fuga gratuita (e un richiamo).
+        bersaglio.db.posizione = IN_PIEDI
+        return T("{nome} e' nel pieno di uno scontro: non puoi strapparlo/a dal sogno adesso.",
+                 "{nome} is in the middle of a fight: you can't pull them out of the dream now.").format(
+            nome=N(bersaglio))
     if in_dreamlands(bersaglio.location):
         sveglia_da_sogno(bersaglio, None)
-        bersaglio.msg(f"{personaggio.key} ti scuote finche' non ti svegli di soprassalto, riportandoti dal sogno.")
+        bersaglio.msg(T("{nome} ti scuote finche' non ti svegli di soprassalto, riportandoti dal sogno.",
+                        "{nome} shakes you until you wake with a start, pulling you back from the dream.").format(
+            nome=N(personaggio)))
         if bersaglio.location:
-            bersaglio.location.msg_contents(f"{bersaglio.key} riemerge da un sogno.", exclude=[bersaglio])
-        return f"Svegli {bersaglio.key}, che riemerge dal sogno."
+            bersaglio.location.msg_contents(T("{chi} riemerge da un sogno.", "{chi} emerges from a dream."),
+                                            mapping={"chi": bersaglio}, exclude=[bersaglio])
+        return T("Svegli {nome}, che riemerge dal sogno.",
+                 "You wake {nome}, who emerges from the dream.").format(nome=N(bersaglio))
 
-    bersaglio.msg(f"{personaggio.key} ti scuote finche' non ti svegli di soprassalto.")
+    bersaglio.msg(T("{nome} ti scuote finche' non ti svegli di soprassalto.",
+                    "{nome} shakes you until you wake with a start.").format(nome=N(personaggio)))
     if bersaglio.location:
         bersaglio.location.msg_contents(
-            f"{bersaglio.key} si sveglia di soprassalto.", exclude=[personaggio, bersaglio]
+            T("{chi} si sveglia di soprassalto.", "{chi} wakes with a start."),
+            mapping={"chi": bersaglio}, exclude=[personaggio, bersaglio]
         )
-    return f"Svegli {bersaglio.key}."
+    return T("Svegli {nome}.", "You wake {nome}.").format(nome=N(bersaglio))
 
 
 def avvia_rigenerazione():

@@ -10,10 +10,16 @@ from django.urls import path
 
 from evennia.web.webclient.urls import urlpatterns as evennia_webclient_urlpatterns
 
+from web.webclient.views import webclient
+
 # add patterns here
+#
+# Il client nella lingua del sito (web/webclient/views.py): stesso
+# indirizzo della vista di Evennia, che resta dietro. Il nome e' diverso
+# apposta: "index" qui, senza namespace, si confonderebbe con la homepage
+# (i collegamenti usano 'webclient:index', che da' lo stesso indirizzo).
 urlpatterns = [
-    # path("url-pattern", imported_python_view),
-    # path("url-pattern", imported_python_view),
+    path("", webclient, name="webclient-bilingue"),
 ]
 
 # read by Django

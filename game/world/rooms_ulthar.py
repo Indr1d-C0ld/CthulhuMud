@@ -24,39 +24,54 @@ serviranno, andranno popolati con lo stesso approccio usato per Arkham.
 
 from evennia.utils import create, search
 
+from world.altri_mondi_lingua import allinea, it
+from world.lingua import T
+
 TAG_CATEGORY = "ulthar_room"
 
 STREETS = {
     "hatheg_way": (
-        "Hatheg Way",
-        "La via settentrionale di Ulthar, che prende il nome dalla "
-        "città gemella al di la' delle colline. Gatti di ogni colore "
-        "sonnecchiano sui davanzali delle case di pietra.",
+        T("Hatheg Way", "Hatheg Way"),
+        T("La via settentrionale di Ulthar, che prende il nome dalla "
+          "città gemella al di la' delle colline. Gatti di ogni colore "
+          "sonnecchiano sui davanzali delle case di pietra.",
+          "The northern street of Ulthar, named after the twin town beyond the "
+          "hills. Cats of every color doze on the windowsills of the stone "
+          "houses."),
     ),
     "barzai_street": (
-        "Barzai Street",
-        "Una via acciottolata che porta il nome del saggio Barzai, "
-        "che tanto amava studiare gli dei da salire un giorno troppo "
-        "in alto per fare ritorno.",
+        T("Barzai Street", "Barzai Street"),
+        T("Una via acciottolata che porta il nome del saggio Barzai, "
+          "che tanto amava studiare gli dei da salire un giorno troppo "
+          "in alto per fare ritorno.",
+          "A cobbled street bearing the name of Barzai the Wise, who so loved "
+          "to study the gods that one day he climbed too high to ever return."),
     ),
     "xarnes_street": (
-        "Xarnes Street",
-        "Una stretta via commerciale nella parte orientale della "
-        "città, dove i mercanti onirici espongono le loro merci più "
-        "strane.",
+        T("Xarnes Street", "Xarnes Street"),
+        T("Una stretta via commerciale nella parte orientale della "
+          "città, dove i mercanti onirici espongono le loro merci più "
+          "strane.",
+          "A narrow shopping street in the eastern part of town, where dream "
+          "merchants display their strangest wares."),
     ),
     "atal_way": (
-        "Atal Way",
-        "Una via ampia che porta il nome del compagno di Barzai, "
-        "l'unico tornato a raccontare cosa si trova oltre le vette "
-        "proibite.",
+        T("Atal Way", "Atal Way"),
+        T("Una via ampia che porta il nome del compagno di Barzai, "
+          "l'unico tornato a raccontare cosa si trova oltre le vette "
+          "proibite.",
+          "A broad street bearing the name of Barzai's companion, the only one "
+          "who came back to tell what lies beyond the forbidden peaks."),
     ),
     "calico_cross": (
-        "Calico Cross",
-        "La via meridionale di Ulthar, cosi' chiamata per il "
-        "viavai instancabile di gatti maculati che vi si radunano "
-        "ogni crepuscolo. Il grande tempio domina la vista verso "
-        "nord.",
+        T("Calico Cross", "Calico Cross"),
+        T("La via meridionale di Ulthar, cosi' chiamata per il "
+          "viavai instancabile di gatti maculati che vi si radunano "
+          "ogni crepuscolo. Il grande tempio domina la vista verso "
+          "nord.",
+          "The southern street of Ulthar, so called for the tireless coming "
+          "and going of the calico cats that gather there every dusk. The "
+          "great temple dominates the view to the north."),
     ),
 }
 
@@ -87,26 +102,35 @@ TEMPLE_KEY = "ulthar_temple_interior"
 def _get_or_create_street(chiave):
     tag_key = f"street_{chiave}"
     existing = search.search_tag(tag_key, category=TAG_CATEGORY)
-    if existing:
-        return existing[0]
     nome, descrizione = STREETS[chiave]
-    room = create.create_object("typeclasses.rooms.Room", key=nome)
-    room.db.desc = descrizione
+    if existing:
+        return allinea(existing[0], nome=nome, desc=descrizione)
+    room = create.create_object("typeclasses.rooms.Room", key=it(nome))
+    room.db.desc = it(descrizione)
     room.tags.add(tag_key, category=TAG_CATEGORY)
-    return room
+    return allinea(room, nome=nome, desc=descrizione)
 
 
-def _get_or_create_exit(origine, destinazione, chiave, alias):
+def _get_or_create_exit(origine, destinazione, chiave, alias, inglese=None):
+    """inglese: (nome, alias) inglesi delle uscite che non sono direzioni
+    (le direzioni li prendono da sole, vedi typeclasses/exits.py)."""
+    uscita = None
     for obj in origine.exits:
         if obj.destination and obj.destination.id == destinazione.id:
-            return obj
-    return create.create_object(
-        "typeclasses.exits.Exit",
-        key=chiave,
-        aliases=[alias] if alias else [],
-        location=origine,
-        destination=destinazione,
-    )
+            uscita = obj
+            break
+    if uscita is None:
+        uscita = create.create_object(
+            "typeclasses.exits.Exit",
+            key=chiave,
+            aliases=[alias] if alias else [],
+            location=origine,
+            destination=destinazione,
+        )
+    if inglese and uscita.key == chiave:
+        nome_en, alias_en = inglese
+        allinea(uscita, nome=T(chiave, nome_en), alias=alias_en)
+    return uscita
 
 
 def _get_plaza():
@@ -128,34 +152,44 @@ def _get_crypt():
 def _get_or_create_temple_interior():
     """L'interno del grande tempio dal tetto rosso, tra la piazza e la cripta."""
     existing = search.search_tag(TEMPLE_KEY, category=TAG_CATEGORY)
+    nome = T("Il Grande Tempio di Ulthar",
+             "The Great Temple of Ulthar")
+    desc = T("Colonne di pietra bianca sorreggono un tetto di tegole rosse, "
+             "visibile da ogni angolo della città. Statue di gatti "
+             "accovacciati vegliano lungo le pareti, e l'aria odora di "
+             "incenso e di qualcosa di piu' antico dell'incenso stesso.",
+             "White stone columns hold up a roof of red tiles, visible from every "
+             "corner of the town. Statues of crouching cats keep watch along the "
+             "walls, and the air smells of incense and of something older than "
+             "the incense itself.")
     if existing:
-        return existing[0]
-    room = create.create_object("typeclasses.rooms.Room", key="Il Grande Tempio di Ulthar")
-    room.db.desc = (
-        "Colonne di pietra bianca sorreggono un tetto di tegole rosse, "
-        "visibile da ogni angolo della città. Statue di gatti "
-        "accovacciati vegliano lungo le pareti, e l'aria odora di "
-        "incenso e di qualcosa di piu' antico dell'incenso stesso."
-    )
+        return allinea(existing[0], nome=nome, desc=desc)
+    room = create.create_object("typeclasses.rooms.Room", key=it(nome))
+    room.db.desc = it(desc)
     room.tags.add(TEMPLE_KEY, category=TAG_CATEGORY)
-    return room
+    return allinea(room, nome=nome, desc=desc)
 
 
 def _get_or_create_fucina_maro():
     """La bottega del fabbro Maro, con la sua incudine (vedi
     world/forgiatura.py)."""
     existing = search.search_tag(FUCINA_MARO_TAG, category=TAG_CATEGORY)
+    nome = T("La Fucina di Maro",
+             "Maro's Forge")
+    desc = T("Il calore di una forgia sempre accesa riempie questa piccola "
+             "bottega, ricavata a ridosso di Xarnes Street. Un'incudine "
+             "annerita dagli anni occupa il centro della stanza, circondata "
+             "da attrezzi appesi con cura maniacale.",
+             "The heat of an ever-burning forge fills this small shop, built up "
+             "against Xarnes Street. An anvil blackened by the years stands in "
+             "the middle of the room, surrounded by tools hung with obsessive "
+             "care.")
     if existing:
-        return existing[0]
-    room = create.create_object("typeclasses.rooms.Room", key="La Fucina di Maro")
-    room.db.desc = (
-        "Il calore di una forgia sempre accesa riempie questa piccola "
-        "bottega, ricavata a ridosso di Xarnes Street. Un'incudine "
-        "annerita dagli anni occupa il centro della stanza, circondata "
-        "da attrezzi appesi con cura maniacale."
-    )
+        return allinea(existing[0], nome=nome, desc=desc)
+    room = create.create_object("typeclasses.rooms.Room", key=it(nome))
+    room.db.desc = it(desc)
     room.tags.add(FUCINA_MARO_TAG, category=TAG_CATEGORY)
-    return room
+    return allinea(room, nome=nome, desc=desc)
 
 
 def crea_ulthar():
@@ -192,7 +226,7 @@ def crea_ulthar():
         _get_or_create_exit(vie["barzai_street"], plaza, "est", "e")
 
         tempio = _get_or_create_temple_interior()
-        _get_or_create_exit(plaza, tempio, "tempio", "tempio")
+        _get_or_create_exit(plaza, tempio, "tempio", "tempio", ("temple", ()))
         _get_or_create_exit(tempio, plaza, "fuori", "fu")
 
         cripta = _get_crypt()
@@ -218,6 +252,6 @@ def crea_ulthar():
         if len(set(chiavi)) != len(chiavi):
             problemi.append((room.key, chiavi))
     if problemi:
-        raise RuntimeError(f"Conflitti di direzione a Ulthar: {problemi}")
+        raise RuntimeError(f"Conflitti di direzione a Ulthar: {problemi}")  # non tradurre
 
     return vie

@@ -43,13 +43,34 @@ sistema di valute REALE (possederle, vederle, cambiarle in banca), non
 si smantella l'economia esistente basata sull'Oro.
 """
 
+from world.lingua import T
+
 NOMI_VALUTE = {
-    "dollari": "Dollari",
-    "oro": "Oro",
-    "corone": "Corone",
-    "rame": "Rame",
-    "yuggos": "Yuggos",
+    "dollari": T("Dollari", "Dollars"),
+    "oro": T("Oro", "Gold"),
+    "corone": T("Corone", "Crowns"),
+    "rame": T("Rame", "Copper"),
+    "yuggos": T("Yuggos", "Yuggos"),
 }
+
+# I nomi che il giocatore puo' scrivere (TRADUZIONE.md 3.6): oltre
+# all'identificativo italiano, l'inglese e i singolari.
+NOMI_SCRITTI = {
+    "dollars": "dollari", "dollar": "dollari", "dollaro": "dollari",
+    "gold": "oro",
+    "crowns": "corone", "crown": "corone", "corona": "corone",
+    "copper": "rame",
+    "yuggo": "yuggos",
+}
+
+
+def valuta_da_nome(parola):
+    """L'identificativo di una valuta ("dollari") dal nome scritto dal
+    giocatore, in italiano o in inglese; None se sconosciuta."""
+    parola = (parola or "").strip().lower()
+    if parola in NOMI_VALUTE:
+        return parola
+    return NOMI_SCRITTI.get(parola)
 
 CAMPO_PER_VALUTA = {
     "dollari": "dollari",
@@ -113,15 +134,25 @@ def cambia_valuta(personaggio, valuta_da, valuta_a, quantita, tasso):
     exchange rate will vary from location to location") - il tasso e'
     passato dal chiamante (vedi commands/cthulhu_bank.py, dichiarato)."""
     if valuta_da not in NOMI_VALUTE or valuta_a not in NOMI_VALUTE:
-        return False, "Valuta sconosciuta."
+        return False, T("Valuta sconosciuta.", "Unknown currency.")
     if valuta_da == valuta_a:
-        return False, "Non puoi cambiare una valuta con se stessa."
+        return False, T("Non puoi cambiare una valuta con se stessa.",
+                        "You can't exchange a currency for itself.")
+    # Audit del 15 dicembre 2026 (ECO-1): con quantita 0 il max(1, ...) qui
+    # sotto regalava una moneta a ogni EXCHANGE, senza togliere nulla.
+    if quantita <= 0:
+        return False, T("Devi indicare una quantita' positiva.", "You must give a positive amount.")
     if saldo(personaggio, valuta_da) < quantita:
-        return False, f"Non hai {quantita} {NOMI_VALUTE[valuta_da]}."
-    ricevuto = max(1, int(quantita * tasso))
+        return False, T("Non hai {quantita} {valuta}.", "You don't have {quantita} {valuta}.").format(
+            quantita=quantita, valuta=NOMI_VALUTE[valuta_da])
+    ricevuto = int(quantita * tasso)
+    if ricevuto < 1:
+        return False, T("Troppo poco per un cambio: non ne ricaveresti nemmeno una moneta.",
+                        "Too little to exchange: you wouldn't get even a single coin.")
     aggiungi(personaggio, valuta_da, -quantita)
     aggiungi(personaggio, valuta_a, ricevuto)
-    return True, (
-        f"Cambi {quantita} {NOMI_VALUTE[valuta_da]} in {ricevuto} {NOMI_VALUTE[valuta_a]} "
-        f"(tasso {tasso})."
-    )
+    return True, T(
+        "Cambi {quantita} {da} in {ricevuto} {a} (tasso {tasso}).",
+        "You exchange {quantita} {da} for {ricevuto} {a} (rate {tasso}).",
+    ).format(quantita=quantita, da=NOMI_VALUTE[valuta_da], ricevuto=ricevuto,
+             a=NOMI_VALUTE[valuta_a], tasso=tasso)

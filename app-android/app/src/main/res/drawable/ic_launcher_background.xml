@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inchiostro del pannello con un alone d'ottone dietro il sigillo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#13100C" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#1D1812" android:pathData="M54,10 a44,44 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#231E18" android:pathData="M54,20 a34,34 0 1,0 0.01,0 Z" />
+</vector>

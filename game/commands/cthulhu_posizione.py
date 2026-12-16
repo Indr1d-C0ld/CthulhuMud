@@ -23,6 +23,17 @@ class CmdRest(Command):
     vulnerabile agli attacchi finche' non ti rialzi (STAND).
     """
 
+    help_en = """
+    sit down to rest
+
+    Usage:
+      rest
+      riposa
+
+    You recover HP, Mana and Movement faster, but you are more
+    vulnerable to attacks until you get up (STAND).
+    """
+
     key = "rest"
     aliases = ["riposa"]
     locks = "cmd:all()"
@@ -48,6 +59,18 @@ class CmdSleep(Command):
     alzi da solo/a (STAND).
     """
 
+    help_en = """
+    go to sleep
+
+    Usage:
+      sleep
+      dormi
+
+    You recover HP, Mana and Movement much faster, but you will notice
+    almost nothing around you and you are more vulnerable to attacks
+    until someone wakes you (WAKE) or you get up on your own (STAND).
+    """
+
     key = "sleep"
     aliases = ["dormi"]
     locks = "cmd:all()"
@@ -69,6 +92,17 @@ class CmdStand(Command):
 
     Torni in posizione eretta, di default, interrompendo anche REST o
     SLEEP.
+    """
+
+    help_en = """
+    stand up
+
+    Usage:
+      stand
+      alzati
+
+    You return to your default, upright position, which also ends REST
+    or SLEEP.
     """
 
     key = "stand"
