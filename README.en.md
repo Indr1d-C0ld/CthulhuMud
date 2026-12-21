@@ -33,6 +33,8 @@
 > **This is the public version of the project**: all the code of the game, the website, the control-room panel and the Android app, the Codex and the Mudlet package. It does not contain the secrets, the database of the live game or the research corpus (a mirror of cthulhumud.com's documentation, which is not ours). It is updated with `strumenti/esporta_pubblico.py` from the private working repository.
 >
 > Play at `timrouter.dns.army`, port 8889 (telnet), or in the browser at [timrouter.dns.army/cthulhumud](https://timrouter.dns.army/cthulhumud/?lang=en).
+>
+> [Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) is a cross-platform client for Windows, Linux, macOS and Android. [Download the client](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest).
 
 ## Contents
 
@@ -237,6 +239,16 @@ The scripts print the versions they use and warn if they differ from the lock; t
 The website's help page links to the Codex in the reader's language.
 
 ## Playing with Mudlet
+
+### Arkham for desktop and Android
+
+[Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) uses the game’s GMCP messages to draw your map, update four status bars and guide you between visited rooms. Search your journal notes to find a place again.
+
+The [Arkham releases](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest) include a **portable Windows x64 ZIP** with Mudlet bundled (extract it and run `Arkham.cmd`), a Linux launcher, a Mudlet package for macOS, Windows and Linux, and an Android APK. See the [illustrated setup guide in Italian](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#readme). Telnet is unencrypted, so use a dedicated password.
+
+If you use Arkham, keep the package below in a separate profile to prevent the two mappers from interfering with each other.
+
+### Mudlet package included in this repository
 
 The package in [`client/mudlet/`](client/mudlet) adds to [Mudlet](https://www.mudlet.org/) a map that draws itself as you walk, and four status bars: Health, Mana, Movement and Sanity.
 

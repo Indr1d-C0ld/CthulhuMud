@@ -33,6 +33,8 @@
 > **Questa è la versione pubblica del progetto**: tutto il codice del gioco, del sito, del pannello di regia e dell'app Android, il Codex e il pacchetto Mudlet. Non contiene i segreti, il database del gioco in esercizio e il corpus di ricerca (un mirror della documentazione di cthulhumud.com, che non è nostro). Si aggiorna con `strumenti/esporta_pubblico.py` dal repository privato di lavoro.
 >
 > Si gioca su `timrouter.dns.army`, porta 8889 (telnet), o dal browser su [timrouter.dns.army/cthulhumud](https://timrouter.dns.army/cthulhumud/).
+>
+> Il client multipiattaforma [Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) è disponibile per Windows, Linux, macOS e Android. [Scarica il client](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest).
 
 ## Indice
 
@@ -226,6 +228,16 @@ PATH=$P:/tmp/venv-codex/bin:$PATH bash codex/build.sh      # e codex/en/build.sh
 Gli script scrivono le versioni che usano e avvisano se non sono quelle del lock; copiano il PDF anche negli statici del sito (poi `evennia collectstatic`). `CODEX_DATA=AAAA-MM-GG` davanti al comando rifà un'edizione con la sua data.
 
 ## Giocare con Mudlet
+
+### Arkham per PC e Android
+
+[Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) usa i messaggi GMCP del gioco per disegnare la mappa, aggiornare i quattro indicatori e guidarti fra le stanze visitate. Il taccuino permette di ritrovare un luogo cercando nelle note.
+
+Nelle [release di Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest) trovi lo **ZIP portatile Windows x64** con Mudlet incluso (estrai tutto e avvia `Arkham.cmd`), il client Linux, il pacchetto per Mudlet su macOS, Windows e Linux e l’APK Android. Segui la [guida illustrata](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#readme) per l’installazione. Il collegamento Telnet è in chiaro, usa una password dedicata.
+
+Se usi Arkham, tieni il pacchetto qui sotto in un profilo separato per evitare conflitti fra i due mapper.
+
+### Pacchetto Mudlet incluso in questo repository
 
 Il pacchetto in [`client/mudlet/`](client/mudlet) aggiunge a [Mudlet](https://www.mudlet.org/) una mappa che si disegna da sola mentre si cammina e quattro barre di stato: Vita, Mana, Movimento e Sanità mentale.
 
