@@ -85,7 +85,7 @@ Italian remains the source language of the port: every text is born in Italian a
 
 <sub>The same scene in the Miskatonic Common Room, seen at the same moment by Ellery, who plays in English, and by Bruno, who plays in Italian: even Dr. Armitage answers each of them in their own language.</sub>
 
-The code holds **7,586 bilingual texts** (`T(italian, english)`), none left in Italian only according to the checker [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); rooms, exits, objects and NPCs carry their English name and description in the `nome_en` and `desc_en` attributes.
+The code holds **7,774 bilingual texts** (`T(italian, english)`), none left in Italian only according to the checker [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); rooms, exits, objects and NPCs carry their English name and description in the `nome_en` and `desc_en` attributes.
 
 ## Start in a minute
 
@@ -95,19 +95,32 @@ The code holds **7,586 bilingual texts** (`T(italian, english)`), none left in I
 
 Beginners also get a short help page (`help`; the full index is `help all`) and some protection: below level 3, monsters do not attack first (adjustable from the control room). The final fight is tuned for a level 0 character: with fixed-seed dice it is won 58 times out of 60.
 
+## The Arkham investigations
+
+After the Harlow Case, which teaches, come the real investigations: you solve them by reasoning, and the game does not spell out every next step. The engine ([`game/world/indagini/`](game/world/indagini/)) is shared by all cases.
+
+- **`look`** and **`ask`** gather the clues, in any order, from the places and people of the town.
+- **`notebook`** keeps them. **`combine <clue> <clue>`** draws a deduction from two of them, if the link is there; a wrong link costs one point of sanity.
+- **`choose`** decides the ending, in the right place and once you have understood enough.
+- **`notebook hint`** gives a suggestion to those who are stuck. Skills open shortcuts, but none is required and there is no fighting.
+
+The first case is **Tomorrow's Obituary**: the Arkham Observer is receiving obituaries of people who are still alive, and the latest bears the player's name. Twelve clues, four deductions, three new places and **three endings**. It begins with `ask reporter`, in the newsroom. The reward is 300 experience points, 150 gold pieces, 3 practices and a deed. It is original content of this port.
+
+The 33 residents of Arkham's buildings also answer `ask`, from the archivist to the cemetery caretaker: each has a trade, some rumors and a piece of advice or two.
+
 ## The game in numbers
 
 | | | | |
 |---:|:---|---:|:---|
-| **244** | rooms | **502** | exits |
+| **247** | rooms | **508** | exits |
 | **218** | NPCs in the live world | **12** | monster types in the bestiary |
 | **6** | playable races | **3** | permanent subraces (Lich, Vampire, Werewolf) |
 | **16** | starting professions | **39** | advanced professions |
 | **289** | skills | **235** | spells |
-| **204** | socials | **403** | commands (socials included) |
-| **6** | secret societies | **19** | quests, plus 19 deeds |
+| **204** | socials | **405** | commands (socials included) |
+| **6** | secret societies | **20** | quests, plus 20 deeds |
 | **≈ 67,000** | lines of Python (71,000 with the control room) | **159 + 155** | pages of Codex, in Italian and in English |
-| **7,586** | bilingual texts | **49** | game settings from the control room |
+| **7,774** | bilingual texts | **49** | game settings from the control room |
 
 The races are Humans, Deep Ones, Mi-Go, Shoggoths, Yithians and Zoogs. The societies include the Masonic Lodge of Arkham, the Esoteric Order of Dagon and the Warriors of Light.
 
@@ -141,13 +154,13 @@ The images come from real games on a test server, in Italian: telnet is from 13 
 
 The world is split into two halves, waking and dreaming, which touch at a single point: the Great Library of the Yithians.
 
-- **The waking world** (202 rooms, counting the 10 of the Great Library) revolves around **Arkham**: 36 streets and 72 buildings, from Miskatonic University to the police station. It also includes the sunken **wreck of the U-29**, **Cairo** with its Bazaar and the Sphinx, and the **non-human realms**: the sunken city of Y'ha-nthlei, the Mi-Go Mothership and Yuggoth.
+- **The waking world** (205 rooms, counting the 10 of the Great Library) revolves around **Arkham**: 36 streets and 72 buildings, from Miskatonic University to the police station. It also includes the sunken **wreck of the U-29**, **Cairo** with its Bazaar and the Sphinx, and the **non-human realms**: the sunken city of Y'ha-nthlei, the Mi-Go Mothership and Yuggoth.
 - **The Dreamlands** (41 rooms) are reached by dreaming, with the `DREAM` command. They hold **Ulthar**, the **Zoog Village**, the Reformatory and the Bounty Office of **Dylath-Leen**, and the paths between them.
 - **The Great Library** of the Yithians (10 rooms, already counted in the waking world) is an area of its own: players of a Yithian are born there, and from there a gate leads on foot to the Dreamlands Crossroads. For the dream rules (`DREAM`, `WAKE`) it belongs to the waking world.
 
-Each starting profession has its own **recall** room, its own **respawn** room and, almost always, its own **morgue**. These are the "starting places" on the map, plus the four rooms of the Harlow Case.
+Each starting profession has its own **recall** room, its own **respawn** room and, almost always, its own **morgue**. These are the "starting places" on the map, plus the four rooms of the Harlow Case and the three of *Tomorrow's Obituary*.
 
-About a third of the exits (184 of 502) have a proper name (in Italian `tribunale`, `navata`; each one has its English name too) instead of a direction, as in the original MUD; 158 rooms out of 243 have only compass exits, counting `in` and `out` too. The figures are those of the world rebuilt from scratch.
+About a third of the exits (190 of 508) have a proper name (in Italian `tribunale`, `navata`; each one has its English name too) instead of a direction, as in the original MUD; 156 rooms out of 246 have only compass exits, counting `in` and `out` too. The figures are those of the world rebuilt from scratch.
 
 ## Game systems
 
@@ -295,12 +308,12 @@ The server sends exits in two groups: compass exits go on the grid, named exits 
 
 ```
 game/                         the game (Evennia game folder)
-├── commands/                 46 command modules: game, staff, building, socials
+├── commands/                 47 command modules: game, staff, building, socials
 ├── typeclasses/              characters, NPCs, rooms, objects, scripts
 ├── tests/                    automated tests (evennia test) and the permission table
 ├── requirements.in           direct dependencies; requirements.txt is the lock with hashes
 ├── requirements-override.txt Twisted 26.10 over Evennia 6.1.0's twisted<25 constraint
-├── world/                    94 modules: rules, registries, world building
+├── world/                    104 modules: rules, registries, world building
 │   ├── lingua.py             the two languages: T(italian, english), account language
 │   ├── ban.py                bans: one rule for BAN, the control room and every way in
 │   ├── regia/                the control room's internal API, events, settings
@@ -308,6 +321,7 @@ game/                         the game (Evennia game folder)
 │   ├── verifica_mondo.py     consistency checks (costruiscimondo/verifica)
 │   ├── gioca_subito.py       a ready-made character with a single command
 │   ├── caso_harlow.py        the guided investigation for beginners
+│   ├── indagini/             the investigation engine, the cases and the voices of Arkham's people
 │   ├── grazia.py             the grace period when the connection drops in combat
 │   ├── insegnanti.py         who teaches what, and up to which level
 │   ├── rooms_*.py            area topology
@@ -470,10 +484,10 @@ Before putting an update live (of Evennia, Django, Twisted or any library) and a
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-The tests ([`game/tests/`](game/tests/), 271) use a test database that they create and delete on their own: the real database is not touched. They cover:
+The tests ([`game/tests/`](game/tests/), 295) use a test database that they create and delete on their own: the real database is not touched. They cover:
 
 - the game's hooks into Evennia: two languages, saving, input functions, internal names;
-- the permission matrix of 432 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
+- the permission matrix of 434 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
 - the defences of the public edge: players' text, bans, chat, names, channels, `pose`;
 - the magic catalogue and one cast of every spell;
 - combat, subraces, sleep, hunger and thirst, doors, missions, clans, forging, bank and gold;
@@ -481,6 +495,7 @@ The tests ([`game/tests/`](game/tests/), 271) use a test database that they crea
 - the world's consistency and the translation checker;
 - the web client's map and bars, and the links to Arkham on the home page;
 - the way into the game and the Harlow Case, with both endings and the difficulty of the fight;
+- the investigations: the case played through in both languages, the three endings, the hints, the doors, the highlighted words that must always get an answer;
 - the dependencies: the lock's Twisted, the telnet defence with Twisted 24.11 and 26.10, the panel's and the Codex's locks, the website libraries with their hashes, no deprecated Python calls.
 
 A known finding not yet fixed can be documented with a test marked `@unittest.expectedFailure`: once fixed it becomes an "unexpected success", and the mark has to go (as happened with MAG-1 and MAG-13 in the third round). If a lock changes on purpose, the permission table is regenerated by putting `CTHULHU_AGGIORNA_PERMESSI=1` in front of the test command.
@@ -517,7 +532,7 @@ Since 14 December 2026 CthulhuMUD has an administration panel, like Balthasar's 
 |---|---|
 | Overview | game status; start, reload, restart and shutdown with a warning to players in both languages; online players; resources; heartbeat of the global scripts |
 | Players | sessions, accounts and characters with the full sheet; messages, teleport, restore, freeze, kick, ban, permissions, password, language |
-| Map | the 244 rooms area by area, like an archive chart, with players live, monsters and NPCs; click a room for details and teleport |
+| Map | the 247 rooms area by area, like an archive chart, with players live, monsters and NPCs; click a room for details and teleport |
 | Statistics | accounts, characters by race, profession, level and language, economy, leaderboards, events of the week, monsters by species |
 | Telemetry | online players, server and portal CPU and RAM, Balthasar's load: 2 hours, 24 hours, 7 and 30 days |
 | Console | live server and portal logs; staff commands (those that run code, such as `py`, are refused) |
@@ -740,6 +755,8 @@ Only telnet over IPv6 from outside remains to be tested.
 | 22 December 2026 | The front door: `create` logs in at once, `play`, help for beginners, a home page with link previews, and the guided investigation *The Harlow Case* (live the same evening) |
 | 22 December 2026 | [Logbook note 109](https://timrouter.dns.army/?post=109&lang=en): the Harlow Case and the three commands to begin |
 | 22 December 2026 | The game in the [Evennia game index](http://games.evennia.com/); the home page credits and links the original CthulhuMUD, from which this project is independent |
+| 22 December 2026 | [Logbook note 130](https://timrouter.dns.army/?post=130&lang=en): the Arkham investigations and *Tomorrow's Obituary* |
+| 22 December 2026 | The Arkham investigations: a shared engine, `combine` and `choose`, 33 residents who answer `ask`, and the first case, *Tomorrow's Obituary* (live the same evening) |
 | 22 December 2026 | [Logbook note 120](https://timrouter.dns.army/?post=120&lang=en): the map in the browser and Arkham in the foreground |
 | 22 December 2026 | Arkham featured on the home page, with downloads, releases and manuals; map, bars and buttons in the web client too (live the same evening) |
 | 22 December 2026 | The audit is complete: [logbook note 83](https://timrouter.dns.army/?post=83&lang=en) and X post |

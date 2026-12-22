@@ -54,6 +54,8 @@ Each building is a single room reached by a dedicated exit from the street, with
 
 Inside and beneath the campus there are also four rooms of the investigation *The Harlow Case* (chapter *Getting Started*): the **dormitory** and the **cellars**, from the entrance, then the **tunnels** and the **walled chamber**. The cellars stay locked until the night porter, Ezra Pym, trusts you; cellars and tunnels are always dark.
 
+Three places open only to those who follow the investigation *Tomorrow's Obituary*: the **composing room** below the Arkham Observer, the **printer's grave** behind the hedge of Olde Towne Cemetery and **Tobias Reed's room** in Dombrowski's Boarding House.
+
 ### Clothing shops (6)
 
 | Name | Address | Hours |

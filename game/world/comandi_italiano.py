@@ -108,6 +108,8 @@ ALIAS_ITALIANI = {
     "say": ("dici", "dire"),
     "ask": ("chiedi", "parla"),
     "notebook": ("taccuino", "indizi"),
+    "combine": ("collega",),
+    "choose": ("scegli",),
     "setdesc": ("descriviti",),
     "subrace": ("sottorazza",),
     "trip": ("sgambetto",),

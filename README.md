@@ -77,7 +77,7 @@ L'italiano resta la lingua di partenza: ogni testo ha l'inglese accanto, nello s
 
 <sub>La stessa scena nella Sala Comune della Miskatonic, vista nello stesso momento da Ellery, che gioca in inglese, e da Bruno, che gioca in italiano: anche il Dr. Armitage risponde a ciascuno nella sua lingua.</sub>
 
-Nel codice ci sono **7.586 testi bilingui** (`T(italiano, inglese)`), nessuno rimasto solo in italiano secondo lo strumento di controllo [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); stanze, uscite, oggetti e PNG hanno nome e descrizione inglesi negli attributi `nome_en` e `desc_en`.
+Nel codice ci sono **7.774 testi bilingui** (`T(italiano, inglese)`), nessuno rimasto solo in italiano secondo lo strumento di controllo [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); stanze, uscite, oggetti e PNG hanno nome e descrizione inglesi negli attributi `nome_en` e `desc_en`.
 
 ## Cominciare in un minuto
 
@@ -87,19 +87,32 @@ Nel codice ci sono **7.586 testi bilingui** (`T(italiano, inglese)`), nessuno ri
 
 Per chi comincia ci sono anche una pagina d'aiuto breve (`aiuto`; l'indice completo è `aiuto tutto`) e una protezione: sotto il livello 3 i mostri non attaccano per primi (si regola dalla regia). Lo scontro finale è tarato su un personaggio di livello 0: con dadi a seme fisso si vince 58 volte su 60.
 
+## Le indagini di Arkham
+
+Dopo il caso Harlow, che insegna, ci sono le indagini vere: si risolvono ragionando, senza che il gioco dica ogni volta il passo successivo. Il motore ([`game/world/indagini/`](game/world/indagini/)) è comune a tutti i casi.
+
+- **`guarda`** e **`chiedi`** raccolgono gli indizi, in qualunque ordine, dai luoghi e dai personaggi della città.
+- **`taccuino`** li conserva. **`collega <indizio> <indizio>`** (`combine`) ne ricava una deduzione, se il nesso c'è; un nesso sbagliato costa un punto di sanità.
+- **`scegli`** (`choose`) decide il finale, nel luogo giusto e quando si è capito abbastanza.
+- **`taccuino aiuto`** dà un suggerimento a chi si è fermato. Le abilità aprono scorciatoie, ma nessuna è obbligatoria e non si combatte.
+
+Il primo caso è **Il necrologio di domani**: all'Osservatore di Arkham arrivano necrologi di persone ancora vive, e l'ultimo porta il nome di chi gioca. Dodici indizi, quattro deduzioni, tre luoghi nuovi e **tre finali**. Si comincia con `chiedi giornalista`, in redazione. Premio: 300 punti esperienza, 150 monete d'oro, 3 practice e un'impresa. È un contenuto originale di questo porting.
+
+Rispondono a `chiedi` anche i 33 abitanti fissi degli edifici di Arkham, dall'archivista al custode del cimitero: ognuno ha il suo mestiere, le sue voci e qualche consiglio.
+
 ## Il gioco in cifre
 
 | | | | |
 |---:|:---|---:|:---|
-| **244** | stanze | **502** | uscite |
+| **247** | stanze | **508** | uscite |
 | **218** | PNG nel mondo in esercizio | **12** | tipi di mostri nel bestiario |
 | **6** | razze giocabili | **3** | sottorazze permanenti (Lich, Vampiro, Licantropo) |
 | **16** | professioni di partenza | **39** | professioni avanzate |
 | **289** | skill | **235** | incantesimi |
-| **204** | social | **403** | comandi (social compresi) |
-| **6** | società segrete | **19** | missioni, più 19 imprese |
+| **204** | social | **405** | comandi (social compresi) |
+| **6** | società segrete | **20** | missioni, più 20 imprese |
 | **≈ 67.000** | righe di Python (71.000 con la regia) | **159 + 155** | pagine di Codex, in italiano e in inglese |
-| **7.586** | testi bilingui | **49** | regolazioni del gioco dal pannello di regia |
+| **7.774** | testi bilingui | **49** | regolazioni del gioco dal pannello di regia |
 
 Le razze sono Umani, Profondi, Mi-Go, Shoggoth, Yithiani e Zoog. Fra le società ci sono la Loggia Massonica di Arkham, l'Ordine Esoterico di Dagon e i Guerrieri della Luce.
 
@@ -133,13 +146,13 @@ Le immagini vengono da partite vere su un server di prova: il telnet è del 13 d
 
 Il mondo è diviso in due metà, la veglia e il sogno, che si toccano in un punto solo: la Grande Biblioteca degli Yithiani.
 
-- **Il mondo della veglia** (202 stanze, contando le 10 della Grande Biblioteca) ruota intorno ad **Arkham**: 36 vie e 72 edifici, dalla Miskatonic University al Commissariato. Ne fanno parte anche il **relitto dello U-29** sommerso, **il Cairo** con il suo Bazaar e la Sfinge, e le **aree non umane**: la città sommersa di Y'ha-nthlei, la Nave Madre dei Mi-Go e Yuggoth.
+- **Il mondo della veglia** (205 stanze, contando le 10 della Grande Biblioteca) ruota intorno ad **Arkham**: 36 vie e 72 edifici, dalla Miskatonic University al Commissariato. Ne fanno parte anche il **relitto dello U-29** sommerso, **il Cairo** con il suo Bazaar e la Sfinge, e le **aree non umane**: la città sommersa di Y'ha-nthlei, la Nave Madre dei Mi-Go e Yuggoth.
 - **Le Dreamlands** (41 stanze) si raggiungono sognando, con il comando `DREAM`. Contengono **Ulthar**, il **Villaggio degli Zoog**, il Riformatorio e l'Ufficio Taglie di **Dylath-Leen** e i sentieri che li collegano.
 - **La Grande Biblioteca** degli Yithiani (10 stanze, già contate nella veglia) è un'area a sé: ci nasce chi gioca uno Yithiano, e da lì un varco porta a piedi al Crocevia delle Dreamlands. Per le regole del sogno (`DREAM`, `WAKE`) è nel mondo della veglia.
 
-Ogni professione di partenza ha la propria stanza di **recall**, di **respawn** e, quasi sempre, un proprio **obitorio**. I "luoghi di partenza" della mappa sono questi, più le quattro stanze del caso Harlow.
+Ogni professione di partenza ha la propria stanza di **recall**, di **respawn** e, quasi sempre, un proprio **obitorio**. I "luoghi di partenza" della mappa sono questi, più le quattro stanze del caso Harlow e le tre del *Necrologio di domani*.
 
-Circa un terzo delle uscite (184 su 502) ha un nome proprio (`tribunale`, `navata`) invece di una direzione, come nel MUD originale; 158 stanze su 243 hanno solo uscite cardinali, contando anche `dentro` e `fuori`. Le cifre sono quelle del mondo ricostruito da zero.
+Circa un terzo delle uscite (190 su 508) ha un nome proprio (`tribunale`, `navata`) invece di una direzione, come nel MUD originale; 156 stanze su 246 hanno solo uscite cardinali, contando anche `dentro` e `fuori`. Le cifre sono quelle del mondo ricostruito da zero.
 
 ## I sistemi di gioco
 
@@ -284,12 +297,12 @@ Il server manda le uscite in due gruppi: le cardinali finiscono sulla griglia, q
 
 ```
 game/                         il gioco (cartella di gioco di Evennia)
-├── commands/                 46 moduli di comandi: gioco, staff, building, social
+├── commands/                 47 moduli di comandi: gioco, staff, building, social
 ├── typeclasses/              personaggi, PNG, stanze, oggetti, script
 ├── tests/                    test automatici (evennia test) e tabella dei permessi
 ├── requirements.in           dipendenze dirette; requirements.txt e' il lock con gli hash
 ├── requirements-override.txt Twisted 26.10 sopra il vincolo twisted<25 di Evennia 6.1.0
-├── world/                    94 moduli: regole, registri, costruzione del mondo
+├── world/                    104 moduli: regole, registri, costruzione del mondo
 │   ├── lingua.py             le due lingue: T(italiano, inglese), lingua dell'account
 │   ├── ban.py                i ban: una regola sola per BAN, regia e ogni via d'accesso
 │   ├── regia/                API interna del pannello di regia, eventi, regolazioni
@@ -297,6 +310,7 @@ game/                         il gioco (cartella di gioco di Evennia)
 │   ├── verifica_mondo.py     controlli di coerenza (costruiscimondo/verifica)
 │   ├── gioca_subito.py       un personaggio pronto con un comando solo
 │   ├── caso_harlow.py        l'indagine guidata di chi comincia
+│   ├── indagini/             il motore delle indagini, i casi e le voci della gente di Arkham
 │   ├── grazia.py             il tempo di grazia quando cade la linea in combattimento
 │   ├── insegnanti.py         chi insegna che cosa, e fino a quale livello
 │   ├── rooms_*.py            topologia delle aree
@@ -459,15 +473,16 @@ Prima di mettere in esercizio un aggiornamento (di Evennia, Django, Twisted o di
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-I test ([`game/tests/`](game/tests/), 271) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
+I test ([`game/tests/`](game/tests/), 295) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
 
 - gli agganci del gioco dentro Evennia: due lingue, salvataggi, funzioni d'ingresso, nomi interni;
-- la matrice dei permessi di 432 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
+- la matrice dei permessi di 434 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
 - le difese del bordo pubblico: testo dei giocatori, ban, chat, nomi, canali, `pose`;
 - il catalogo della magia e un lancio di ogni incantesimo;
 - combattimento, sottorazze, sonno, fame e sete, porte, missioni, clan, forgiatura, banca e oro;
 - le regole PK, il cambio di valuta, i filtri e le regolazioni della regia;
 - l'ingresso nel gioco e il caso Harlow, con i due finali e la difficoltà dello scontro;
+- le indagini: il caso giocato per intero nelle due lingue, i tre finali, gli aiuti, le porte, le parole in evidenza che devono sempre rispondere;
 - la coerenza del mondo e il controllo delle traduzioni;
 - mappa e barre del client web, e i collegamenti ad Arkham nella home;
 - le dipendenze: la Twisted del lock, la difesa telnet con Twisted 24.11 e 26.10, i lock del pannello e del Codex, le librerie del sito con il loro hash, nessuna chiamata deprecata di Python.
@@ -506,7 +521,7 @@ Dal 14 dicembre 2026 CthulhuMUD ha un pannello di amministrazione, come gli altr
 |---|---|
 | Panoramica | stato del gioco; avvio, reload, riavvio e spegnimento con avviso ai giocatori nelle due lingue; connessi; risorse; battito degli script globali |
 | Giocatori | sessioni, account e personaggi con scheda completa; messaggi, teletrasporto, ristoro, congelamento, espulsione, ban, permessi, password, lingua |
-| Mappa | le 244 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
+| Mappa | le 247 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
 | Statistiche | account, personaggi per razza, professione, livello e lingua, economia, classifiche, eventi della settimana, mostri per specie |
 | Telemetria | connessi, CPU e RAM di server e portal, carico di Balthasar: 2 ore, 24 ore, 7 e 30 giorni |
 | Console | log dal vivo di server e portal; comandi di staff (rifiutati quelli che eseguono codice, come `py`) |
@@ -729,6 +744,8 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 22 dicembre 2026 | La porta d'ingresso: `create` entra subito, `gioca`, aiuto per chi comincia, home con anteprime per i link, e l'indagine guidata *Il caso Harlow* (in esercizio la sera stessa) |
 | 22 dicembre 2026 | [Nota 109 del diario](https://timrouter.dns.army/?post=109): il caso Harlow e i tre comandi per cominciare |
 | 22 dicembre 2026 | Il gioco nell'[indice dei giochi Evennia](http://games.evennia.com/); la home cita e collega il CthulhuMUD originale, da cui il progetto è indipendente |
+| 22 dicembre 2026 | [Nota 130 del diario](https://timrouter.dns.army/?post=130): le indagini di Arkham e *Il necrologio di domani* |
+| 22 dicembre 2026 | Le indagini di Arkham: motore comune, `collega` e `scegli`, 33 abitanti che rispondono a `chiedi`, e il primo caso, *Il necrologio di domani* (in esercizio la sera stessa) |
 | 22 dicembre 2026 | [Nota 120 del diario](https://timrouter.dns.army/?post=120): la mappa nel browser e Arkham in primo piano |
 | 22 dicembre 2026 | Arkham in primo piano nella home, con download, versioni e manuali; mappa, barre e pulsanti anche nel client web (in esercizio la sera stessa) |
 | 22 dicembre 2026 | L'audit è concluso: [nota 83 del diario](https://timrouter.dns.army/?post=83) e post per X |

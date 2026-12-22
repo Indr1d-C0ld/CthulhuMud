@@ -724,6 +724,13 @@
   "Admin",
   "Developer"
  ],
+ "personaggio:choose": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
  "personaggio:chuckle": [
   "Player",
   "Helper",
@@ -765,6 +772,13 @@
   "Developer"
  ],
  "personaggio:collapse": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:combine": [
   "Player",
   "Helper",
   "Builder",

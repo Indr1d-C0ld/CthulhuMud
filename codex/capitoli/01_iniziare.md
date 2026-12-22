@@ -71,6 +71,28 @@ Chi comincia alla Miskatonic University trova il Dr. Armitage in sala comune: `C
 
 **La protezione dei primi passi.** Sotto il livello 3 i mostri non attaccano per primi. Se sei tu ad attaccarli si difendono, quindi `VALUTA` (`CONSIDER`) prima di `ATTACCA`.
 
+## Le indagini: Il necrologio di domani
+
+Il caso Harlow ti prende per mano; le altre indagini no. Si risolvono ragionando, e gli indizi si trovano in qualunque ordine.
+
+| Comando | A che cosa serve |
+|---|---|
+| `GUARDA <cosa>`, `CHIEDI <chi> <argomento>` | trovare gli indizi; le parole in evidenza sono quelle che rispondono |
+| `TACCUINO` | rileggere indizi e deduzioni |
+| `COLLEGA <indizio> <indizio>` (`COMBINE`) | unire due indizi: se il nesso c'è, nasce una deduzione |
+| `SCEGLI` (`CHOOSE`) | decidere il finale, nel luogo giusto e quando hai capito abbastanza |
+| `TACCUINO AIUTO` (`NOTEBOOK HINT`) | un suggerimento, se ti sei fermato |
+
+Un nesso sbagliato costa un punto di sanità (una volta sola per coppia, e mai sotto i 30 punti). Le abilità aprono qualche scorciatoia, ma nessuna è obbligatoria.
+
+**Il necrologio di domani** comincia all'Osservatore di Arkham, in via College Est: `CHIEDI GIORNALISTA`. Quattro persone sono morte il giorno dopo che il giornale aveva ricevuto il loro necrologio, e il quinto porta il tuo nome.
+
+- Non si combatte: va bene per qualunque personaggio, anche al livello 0.
+- Ha **tre finali**. Uno richiede di scoprire un nome che il gioco non ti dirà.
+- Il premio è 300 punti esperienza, 150 monete d'oro, 3 practice e un'impresa (n. 20002), una volta sola per personaggio.
+
+A `CHIEDI` rispondono anche gli altri abitanti degli edifici di Arkham: il loro mestiere, le voci che girano, qualche consiglio.
+
 ## I comandi si scrivono in italiano
 
 Ogni comando del gioco si può scrivere **sia in italiano sia in inglese**:
@@ -191,9 +213,9 @@ da sola e in quattro barre — Vita, Mana, Movimento e Sanità mentale.
 
 ### Perché una parte della mappa resta storta
 
-Nel mondo di CthulhuMUD circa un terzo delle uscite (184 su 502) ha un
+Nel mondo di CthulhuMUD circa un terzo delle uscite (190 su 508) ha un
 **nome proprio** (`tribunale`, `navata`) invece di una direzione
-cardinale, e 158 stanze su 243 hanno solo uscite cardinali, contando
+cardinale, e 156 stanze su 246 hanno solo uscite cardinali, contando
 anche `dentro` e `fuori`.
 È una caratteristica del MUD originale, che questo porting ha conservato.
 

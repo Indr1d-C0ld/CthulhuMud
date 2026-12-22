@@ -868,6 +868,7 @@ PROSSIMI_PASSI = T(
     "  |wTHERAPY|n                 il dottor Wilmarth, in sala comune, cura la mente scossa\n"
     "  |wATRIO|n, poi |wFUORI|n        Arkham. I mostri delle strade sono piu' forti di te: "
     "|wVALUTA|n prima di attaccare\n"
+    "  |wCHIEDI GIORNALISTA|n      un altro caso ti aspetta all'Osservatore di Arkham, in via College Est\n"
     "  |wINCARICHI LIST|n          tutte le quest",
     "\nWhat now?\n"
     "  |wLEARN ARMITAGE OCCULT|n   Armitage teaches the Occult: at 20 points a quest opens, the Awakening\n"
@@ -875,6 +876,7 @@ PROSSIMI_PASSI = T(
     "  |wTHERAPY|n                 Dr. Wilmarth, in the common room, treats a shaken mind\n"
     "  |wENTRANCE HALL|n, |wOUT|n      Arkham. The monsters in the streets are stronger than you: "
     "|wCONSIDER|n before you attack\n"
+    "  |wASK REPORTER|n            another case is waiting at the Arkham Observer, on East College Street\n"
     "  |wQUEST LIST|n              all the quests")
 
 

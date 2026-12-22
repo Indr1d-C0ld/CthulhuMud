@@ -54,6 +54,8 @@ Ogni edificio è una singola stanza raggiungibile con un'uscita dedicata dalla v
 
 Sotto e dentro il campus ci sono anche quattro stanze dell'indagine *Il caso Harlow* (capitolo *Iniziare a Giocare*): il **dormitorio** e le **cantine**, dall'ingresso, poi le **gallerie** e la **camera murata**. Le cantine sono chiuse a chiave finché il custode, Ezra Pym, non si fida di te; cantine e gallerie sono sempre buie.
 
+Tre luoghi si aprono solo a chi segue l'indagine *Il necrologio di domani*: la **tipografia** sotto l'Osservatore di Arkham, la **fossa dello stampatore** dietro la siepe del Cimitero della Città Vecchia e la **stanza di Tobias Reed** nella Pensione di Dombrowski.
+
 ### Negozi di abbigliamento (6)
 
 | Nome | Indirizzo | Orari |

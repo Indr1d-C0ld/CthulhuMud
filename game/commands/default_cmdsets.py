@@ -97,7 +97,7 @@ from commands.cthulhu_illuminazione import CmdLight, CmdExtinguish
 from commands.cthulhu_mosse_speciali import (
     CmdKick, CmdBash, CmdTrip, CmdDisarm, CmdDirtKicking, CmdBackstab,
 )
-from commands.cthulhu_indagine import CmdAsk, CmdNotebook
+from commands.cthulhu_indagine import CmdAsk, CmdChoose, CmdCombine, CmdNotebook
 from commands.cthulhu_prontuario import CmdComandi
 from commands import cthulhu_evennia_tradotti as evennia_tradotti
 from commands.cthulhu_staff import (
@@ -141,6 +141,8 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdSay)
         self.add(CmdAsk)
         self.add(CmdNotebook)
+        self.add(CmdCombine)
+        self.add(CmdChoose)
         self.add(CmdCast)
         self.add(CmdRitual)
         self.add(CmdSpell)

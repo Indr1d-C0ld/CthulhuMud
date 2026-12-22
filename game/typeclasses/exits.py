@@ -53,6 +53,11 @@ class Exit(ObjectParent, DefaultExit):
             from world.caso_harlow import uscita_permessa
             if not uscita_permessa(self, traversing_object):
                 return
+        if self.db.indagine:
+            # Le uscite che si aprono solo a chi indaga (world/indagini/)
+            from world import indagini
+            if not indagini.uscita_permessa(self, traversing_object):
+                return
         super().at_traverse(traversing_object, target_location, **kwargs)
 
     def at_failed_traverse(self, traversing_object, **kwargs):

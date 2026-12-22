@@ -211,7 +211,10 @@ class TestQuest(EvenniaTest):
     def test_id_inglesi_e_elenco(self):
         from world.quest import ID_QUEST_EN, QUESTS_SEMPLICI, elenco_quest, id_quest
 
-        self.assertEqual(set(ID_QUEST_EN), set(QUESTS_SEMPLICI) | {"risveglio", "caso_harlow"})
+        from world.indagini import casi
+
+        self.assertEqual(set(ID_QUEST_EN),
+                         set(QUESTS_SEMPLICI) | {"risveglio", "caso_harlow"} | {c.id for c in casi()})
         self.assertEqual(len(set(ID_QUEST_EN.values())), len(ID_QUEST_EN))
         self.assertEqual(id_quest("graduation"), "laurea")
         self.assertEqual(id_quest("first case"), "primo_caso")

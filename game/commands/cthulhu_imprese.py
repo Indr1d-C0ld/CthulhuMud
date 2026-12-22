@@ -16,7 +16,7 @@ from evennia import Command
 
 from world.lingua import T, unisci
 
-from world import caso_harlow
+from world import caso_harlow, indagini
 from world.imprese import elenco_imprese, rendi_pubblica
 from world.quest import (
     inizia_risveglio, completa_risveglio, QUEST_RISVEGLIO_ID,
@@ -127,8 +127,11 @@ class CmdQuest(Command):
             caso_aperto = caso_harlow.NON_INIZIATO < attuale < caso_harlow.CONCLUSO
             if caso_aperto:
                 caller.msg(caso_harlow.taccuino(caller))
+            in_corso = indagini.casi_in_corso(caller)
+            for caso in in_corso:
+                caller.msg(caso.taccuino(caller))
             if not progresso:
-                if caso_aperto:
+                if caso_aperto or in_corso:
                     return
                 if attuale == caso_harlow.NON_INIZIATO:
                     caller.msg(caso_harlow.taccuino(caller))
@@ -156,6 +159,11 @@ class CmdQuest(Command):
         if sotto in ("start", "complete") and resto == caso_harlow.QUEST_ID:
             # si gioca parlando e guardando: il taccuino dice il prossimo passo
             caller.msg(caso_harlow.taccuino(caller))
+            return
+        caso = indagini.caso_con_id(resto)
+        if sotto in ("start", "complete") and caso is not None:
+            aperto = caso.stato(caller).fase != indagini.NON_INIZIATO
+            caller.msg(caso.taccuino(caller) if aperto else caso.inizio)
             return
         if sotto == "start" and resto == QUEST_RISVEGLIO_ID:
             _, messaggio = inizia_risveglio(caller)

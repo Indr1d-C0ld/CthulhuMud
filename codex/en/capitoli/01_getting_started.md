@@ -71,6 +71,28 @@ It is original content of this port: it does not come from the original CthulhuM
 
 **Protection for your first steps.** Below level 3, monsters do not attack you first. If you attack them they defend themselves, so `CONSIDER` before you `KILL`.
 
+## The investigations: Tomorrow's Obituary
+
+The Harlow Case takes you by the hand; the other investigations do not. You solve them by reasoning, and the clues can be found in any order.
+
+| Command | What it is for |
+|---|---|
+| `LOOK <thing>`, `ASK <who> <topic>` | finding clues; the highlighted words are the ones that get an answer |
+| `NOTEBOOK` | reading your clues and deductions again |
+| `COMBINE <clue> <clue>` | linking two clues: if the link is there, you make a deduction |
+| `CHOOSE` | deciding the ending, in the right place and once you have understood enough |
+| `NOTEBOOK HINT` | a suggestion, if you are stuck |
+
+A wrong link costs one point of sanity (only once per pair, and never below 30 points). Skills open a few shortcuts, but none is required.
+
+**Tomorrow's Obituary** begins at the Arkham Observer, on East College Street: `ASK REPORTER`. Four people died the day after the newspaper received their obituary, and the fifth bears your name.
+
+- There is no fighting: it suits any character, even at level 0.
+- It has **three endings**. One requires finding out a name that the game will not tell you.
+- The reward is 300 experience points, 150 gold pieces, 3 practices and a deed (no. 20002), once per character.
+
+The other residents of Arkham's buildings answer `ASK` too: their trade, the rumors going round, a piece of advice or two.
+
 ## Commands in two languages
 
 Every command in the game can be typed **in English or in Italian**: they are the same command. `LOOK` and `GUARDA` do the same thing, as do `HUG` and `ABBRACCIA`, `KILL` and `ATTACCA`, `SCORE` and `SCHEDA`. This holds for the account commands you use outside your character too: `WHO` (`CHI`), `QUIT` (`ESCI`), `PAGE` (`SCRIVI`), `IC` (`GIOCA`), `OOC` (`FUORIPERSONAGGIO`), `CHARCREATE` (`CREAPERSONAGGIO`), `CHARDELETE` (`ELIMINAPERSONAGGIO`), `SESSIONS` (`SESSIONI`), `OPTION` (`OPZIONI`), `COLOR` (`COLORI`), `STYLE` (`STILE`), `PASSWORD` (`CAMBIAPASSWORD`), `@CHANNEL` (`CANALE`), `HELP` (`AIUTO`), `LANGUAGE` (`LINGUA`).
@@ -149,7 +171,7 @@ The server sends two out-of-band packages: the current room at every move (numbe
 
 ### Why part of the map stays crooked
 
-In the world of CthulhuMUD about a third of the exits (184 of 502) have a **proper name** (`courthouse`, `nave`) instead of a compass direction, and 158 rooms out of 243 have only compass exits, `in` and `out` included. This is a feature of the original MUD, and this port has kept it.
+In the world of CthulhuMUD about a third of the exits (190 of 508) have a **proper name** (`courthouse`, `nave`) instead of a compass direction, and 156 rooms out of 246 have only compass exits, `in` and `out` included. This is a feature of the original MUD, and this port has kept it.
 
 Mudlet can only lay out compass directions on its grid. So the server sends the exits **split into two groups**, and the package treats them accordingly: the compass exits go on the grid, while the ones with a proper name become special links, clickable and usable for speedwalking, but without a geometric position.
 

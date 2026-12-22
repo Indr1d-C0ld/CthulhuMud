@@ -51,6 +51,8 @@ REGISTRO_IMPRESE = {
     "deed_9071": (T("Cavaliere di Ulthar!", "Knight of Ulthar!"), "pubblico", "buono"),
     # Non della fonte: l'indagine guidata di chi comincia (world/caso_harlow.py)
     "deed_20001": (T("Ha riportato indietro Thomas Harlow", "Brought Thomas Harlow back"), "pubblico", "buono"),
+    # Le indagini di Arkham (world/indagini/)
+    "deed_20002": (T("Ha corretto il necrologio di domani", "Corrected tomorrow's obituary"), "pubblico", None),
 }
 
 

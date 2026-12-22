@@ -105,7 +105,8 @@ mostra tutto l'indice. I nomi inglesi dei comandi valgono sempre.
   |wLOOK|n                where you are; |wLOOK <thing>|n for a detail of the room
   |wENTRANCE HALL|n, |wNORTH|n... to move, type the name of the exit
   |wASK <who>|n           talk with a character; |wASK <who> <topic>|n
-  |wNOTEBOOK|n            your clues and the next step of the investigation
+  |wNOTEBOOK|n            your clues and the next step of the investigation;
+                      later on, |wCOMBINE|n links two clues
   |wINVENTORY|n           what you carry; |wGET|n and |wDROP|n objects
   |wSCORE|n               who you are and how you are doing
   |wCONSIDER <who>|n      how strong they are, before you |wKILL <who>|n; |wFLEE|n to escape

@@ -66,14 +66,14 @@ MSSPTable = {
     "AREAS": "10",
     # voci d'aiuto: i comandi con aiuto (social compresi) piu' le voci a
     # file, come le elenca il sito a un account di staff; un giocatore ne
-    # vede 355
-    "HELPFILES": "428",
+    # vede 357
+    "HELPFILES": "430",
     "MOBILES": "218",  # PNG nel mondo, mostri compresi
     # 0 di proposito: gli oggetti nascono da negozi, mostri e missioni, e
     # il loro numero cambia con il gioco (6 nel mondo appena ricostruito,
     # 960 nel database del 13 dicembre)
     "OBJECTS": "0",
-    "ROOMS": "244",  # use 0 if room-less
+    "ROOMS": "247",  # use 0 if room-less
     "CLASSES": "16",  # professioni di partenza (piu' 39 avanzate)
     "LEVELS": "0",  # use 0 if level-less (qui: nessun tetto fisso, remort dal 201)
     "RACES": "6",  # use 0 if race-less
@@ -105,7 +105,7 @@ MSSPTable = {
     # Extended variables
     # World
     "DBSIZE": "0",
-    "EXITS": "502",
+    "EXITS": "508",
     "EXTRA DESCRIPTIONS": "0",  # non tradurre
     "MUDPROGS": "0",
     "MUDTRIGS": "0",
