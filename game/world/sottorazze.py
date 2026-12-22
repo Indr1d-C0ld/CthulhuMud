@@ -185,18 +185,71 @@ def _induzione_valida(maestro, vittima, tipo):
     return True, None
 
 
+def offri_morso_di_lupo(lanciatore, vittima):
+    """Audit del 15 dicembre 2026 (MAG-12), decisione dell'utente del 17
+    dicembre: l'incantesimo Morso di Lupo (world/magic.py:_effetto_wolfbite)
+    non rende piu' licantropo all'istante chi e' nel gruppo del lanciatore,
+    ma gli offre il morso, come BESTOW ed EMBRACE offrono il lignaggio
+    (CMB-14). La vittima, che non ha ancora una sottorazza, accetta con WERE
+    ACCEPT entro DURATA_OFFERTA_INDUZIONE secondi. Ritorna (ok, messaggio
+    per il lanciatore)."""
+    import time
+    if vittima.db.sottorazza:
+        return False, T("{nome} e' gia' {sottorazza}.", "{nome} is already a {sottorazza}.").format(
+            nome=N(vittima), sottorazza=NOMI_SOTTORAZZA.get(vittima.db.sottorazza, vittima.db.sottorazza))
+    vittima.ndb.offerta_induzione = {
+        "maestro": lanciatore, "tipo": "were", "morso_di_lupo": True,
+        "scade": time.time() + DURATA_OFFERTA_INDUZIONE,
+    }
+    vittima.msg(T(
+        "{maestro} ti offre il morso del lupo: diventeresti Licantropo (generazione {generazione}). "
+        "Il cambiamento e' permanente e non si torna indietro. "
+        "Per accettare: |wwere accept|n (entro {secondi} secondi).",
+        "{maestro} offers you the wolf's bite: you would become a Werewolf (generation {generazione}). "
+        "The change is permanent and cannot be undone. "
+        "To accept: |wwere accept|n (within {secondi} seconds).",
+    ).format(maestro=N(lanciatore), generazione=GENERAZIONE_INIZIALE, secondi=DURATA_OFFERTA_INDUZIONE))
+    return True, T("Offri il morso del lupo a {nome}: deve accettare con were accept.",
+                   "You offer the wolf's bite to {nome}: they must accept with were accept.").format(nome=N(vittima))
+
+
+def _accetta_morso_di_lupo(vittima, lanciatore):
+    """WERE ACCEPT di un'offerta di Morso di Lupo: i controlli si ripetono
+    (stessa stanza, ancora senza sottorazza), poi la vittima diventa
+    Licantropo."""
+    if vittima.db.sottorazza:
+        return False, T("Sei gia' {sottorazza}.", "You are already a {sottorazza}.").format(
+            sottorazza=NOMI_SOTTORAZZA.get(vittima.db.sottorazza, vittima.db.sottorazza))
+    ok, messaggio = diventa_sottorazza(vittima, "were")
+    if not ok:
+        return False, messaggio
+    from world.colori import orrore
+    vittima.msg(orrore(T("Un dolore lancinante ti attraversa: qualcosa di ferino si e' "
+                         "risvegliato dentro di te...",
+                         "A piercing pain runs through you: something feral has awakened "
+                         "within you...")))
+    if vittima.location:
+        vittima.location.msg_contents(messaggio, exclude=[vittima])
+    return True, messaggio
+
+
 def accetta_induzione(vittima, tipo):
     """<sottorazza> accept: la vittima accetta l'offerta ricevuta con
-    induce(). Ritorna (ok, messaggio)."""
+    induce() (o, per i Licantropi, con l'incantesimo Morso di Lupo:
+    offri_morso_di_lupo). Ritorna (ok, messaggio)."""
     import time
     offerta = vittima.ndb.offerta_induzione
     if not offerta or offerta.get("tipo") != tipo or offerta.get("scade", 0) < time.time():
         vittima.ndb.offerta_induzione = None
+        if tipo == "were" and not vittima.db.sottorazza:
+            return False, T("Nessuno ti ha offerto il morso del lupo.", "Nobody has offered you the wolf's bite.")
         return False, T("Nessuno ti ha offerto il proprio lignaggio.", "Nobody has offered you their lineage.")
     maestro = offerta.get("maestro")
     vittima.ndb.offerta_induzione = None
     if not maestro or not maestro.pk or maestro.location != vittima.location:
         return False, T("Chi ti ha fatto l'offerta non e' piu' qui.", "Whoever made you the offer is no longer here.")
+    if offerta.get("morso_di_lupo"):
+        return _accetta_morso_di_lupo(vittima, maestro)
     ok, messaggio = _induzione_valida(maestro, vittima, tipo)
     if not ok:
         return False, messaggio

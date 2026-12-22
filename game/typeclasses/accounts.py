@@ -208,6 +208,14 @@ class Account(ContribChargenAccount):
             originale.db.mente_altrove = None
             self.db._last_puppet = originale
             if originale.location is not None and not originale.sessions.count():
+                # Audit del 15 dicembre 2026 (CMB-9): se il corpo vero sta
+                # combattendo resta per il tempo di grazia, come chiunque
+                # perda la linea in combattimento (world/grazia.py); al
+                # rientro IC (senza argomenti) torna a questo corpo.
+                from world.grazia import avvia_grazia
+
+                if avvia_grazia(originale):
+                    continue
                 originale.db.prelogout_location = originale.location
                 originale.location = None
 
@@ -263,6 +271,12 @@ class Account(ContribChargenAccount):
 
         with con_lingua(lingua_di(self)):
             super().at_post_login(session=session, **kwargs)
+        # Audit del 15 dicembre 2026 (CMB-9): si entra fuori dal personaggio
+        # (AUTO_PUPPET_ON_LOGIN = False); se il personaggio sta ancora
+        # combattendo nel tempo di grazia, lo si dice e si suggerisce IC.
+        from world.grazia import avviso_al_rientro
+
+        avviso_al_rientro(self, session)
 
     def _allinea_lingua(self, session):
         """Le due lingue (world/lingua.py). Se la sessione ha scelto una

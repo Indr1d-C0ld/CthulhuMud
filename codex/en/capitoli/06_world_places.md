@@ -164,6 +164,12 @@ Each of the game's four hotels (the three in Arkham plus the Anubis Hotel in Cai
 
 **Verified total: 7 + 6 + 6 + 23 + 7 + 2 + 3 + 3 + 16 = 73/73**, all built (`world/rooms_arkham_edifici.py:crea_tutti_edifici()`).
 
+### The building doors
+
+Since 17 December 2026 (the user's decision, audit of 15 December, CMB-31) four buildings have a **real door** between the inside and the street, those where the source or the room description names one: **Miskatonic University** (*"when you leave Miskatonic U. from the northern door"*, `guides_avoidstarving.txt`; the gate of the main entrance), the **Miskatonic Synagogue** (the carved wooden doorway), **Barlow's Butcher Shop** (the carcasses sway "every time the door opens") and **Harold Wingham's shop** (the smell "right at the door"). The bank vault door and the hospital's unmarked door are scenery, not exits; the city gates of Cairo and the gate of Zoog Village are not buildings: they stay open passages.
+
+The doors have **no locks and no keys**: you open and close them with `OPEN` and `CLOSE` and a direction (`close out`, `open university`), on both sides at once. They are born **open**: they are shops and public places, and the university's is every new character's way into the city. A closed door **opens again on its own after five minutes** (`SECONDI_PORTA_CHIUSA`, like the doors of an area at reset in the MUDs of the source's family), even after a restart: so nobody, player or wandering monster, stays shut out or in for good. Whoever walks into a closed door reads *"The front door is closed (OPEN out to open it)"*. Wandering monsters, madness, FOLLOW and fleeing do not go through closed doors; a monster that has left its zone goes back on its own anyway (not through exits), and all four doors are inside the Arkham zone (streets and buildings). COSTRUISCIMONDO places them (`world/porte.py:metti_porte_degli_edifici`).
+
 ## Cairo
 
 Cairo is reconstructed from the official text guide (*cthulhumud.com/guides_cairo*), not from a visual map (that one, *cairo.gif*, was never found during research): *"Cairo is divided into 4 main areas: The Docks, The Bazaar, The Administrative Area, The Residential Area, The Slums."* Unlike Arkham, the source speaks of **areas**, not of individual buildings with addresses: the achievable fidelity is therefore at the district level (a single room per area), with the exception of the Bazaar, which the guide explicitly lists with 7 named businesses.

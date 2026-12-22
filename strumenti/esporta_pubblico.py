@@ -77,6 +77,8 @@ INTESTAZIONE = {
 > **Questa è la versione pubblica del progetto**: tutto il codice del gioco, del sito, del pannello di regia e dell'app Android, il Codex e il pacchetto Mudlet. Non contiene i segreti, il database del gioco in esercizio e il corpus di ricerca (un mirror della documentazione di cthulhumud.com, che non è nostro). Si aggiorna con `strumenti/esporta_pubblico.py` dal repository privato di lavoro.
 >
 > Si gioca su `timrouter.dns.army`, porta 8889 (telnet), o dal browser su [timrouter.dns.army/cthulhumud](https://timrouter.dns.army/cthulhumud/).
+>
+> Il client multipiattaforma [Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) è disponibile per Windows, Linux, macOS e Android. [Scarica il client](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest).
 
 '''),
     "README.en.md": ("## Contents", '''<p align="center">
@@ -100,6 +102,8 @@ INTESTAZIONE = {
 > **This is the public version of the project**: all the code of the game, the website, the control-room panel and the Android app, the Codex and the Mudlet package. It does not contain the secrets, the database of the live game or the research corpus (a mirror of cthulhumud.com's documentation, which is not ours). It is updated with `strumenti/esporta_pubblico.py` from the private working repository.
 >
 > Play at `timrouter.dns.army`, port 8889 (telnet), or in the browser at [timrouter.dns.army/cthulhumud](https://timrouter.dns.army/cthulhumud/?lang=en).
+>
+> [Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) is a cross-platform client for Windows, Linux, macOS and Android. [Download the client](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest).
 
 '''),
 }
@@ -245,8 +249,9 @@ def readme_pubblico(nome, testo):
 
 
 def link_ai_rapporti(testo):
-    """I rapporti d'analisi restano nel repo privato: i collegamenti diventano testo."""
-    return re.sub(r"\[([^\]]+)\]\((?:\.\./)*ANALISI_[^)]+\)", r"\1", testo)
+    """I rapporti d'analisi e il corpus di ricerca restano nel repo privato: i
+    collegamenti diventano testo."""
+    return re.sub(r"\[([^\]]+)\]\((?:\.\./)*(?:ANALISI_|research/)[^)]+\)", r"\1", testo)
 
 
 def controlla(destinazione):

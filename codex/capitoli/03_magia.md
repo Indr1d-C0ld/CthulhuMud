@@ -58,7 +58,7 @@ Nessun incantesimo ostile raggiunge un personaggio **non collegato**: fuori dal 
 
 **Ammaliati.** Con **Ammaliare** si tengono al massimo **tre** creature ammaliate alla volta, lo stesso tetto dei seguaci di RECRUIT; oltre, il lancio è rifiutato prima di pagare. **Statuetta** racchiude davvero il PNG: sparisce dalla stanza e torna solo usando la statuetta.
 
-**Morso di Lupo.** Si dona solo a un altro giocatore che sia nel proprio gruppo (FOLLOW e GROUP valgono come consenso): mai a se stessi, mai a un PNG.
+**Morso di Lupo.** Non è più un incantesimo ostile ma un'**offerta**, come BESTOW ed EMBRACE (decisione del 17 dicembre 2026): si lancia su un altro giocatore che non abbia già una sottorazza, e lui diventa Licantropo (generazione 4) solo se accetta con **`WERE ACCEPT`** entro due minuti, nella stessa stanza di chi gliel'ha offerto. Mai su se stessi né su un PNG; niente regole PK né tiro salvezza, e non serve più essere nello stesso gruppo. Chi rifiuta, o lascia passare i due minuti, resta com'è (il mana del lanciatore è speso).
 
 **Silenzio** e la corrosione di **Pioggia Acida** risparmiano, come i danni ad area, chi non si può aggredire (newbie, mercanti e gli altri PNG di servizio).
 
@@ -66,7 +66,7 @@ Nessun incantesimo ostile raggiunge un personaggio **non collegato**: fuori dal 
 
 Alcune stanze sono **private** (tag `privata`, categoria `restrizioni_stanza`): non vi si crea un'**Ancora Psichica** né un'**Ancora Materiale**, il **Varco Dimensionale** non vi porta, e **Teletrasporto** e **Visione** non le scelgono mai. Un'ancora lasciata in una stanza diventata privata in seguito si dissolve al momento del richiamo. COSTRUISCIMONDO marca privato il **Limbo**, la stanza tecnica dove Evennia parcheggia chi resta senza stanza; lo staff può marcarne altre con `tag <stanza> = privata:restrizioni_stanza`.
 
-Altre stanze sono **fuori portata** (tag `fuori_portata`): le **Dreamlands** (Ulthar, Zoog Village, Dylath-Leen con l'Ufficio Taglie, i sentieri del sogno) e la **Biblioteca Yithiana**, dove si arriva solo con una meccanica (il sogno, il rapimento degli Yithiani). **Teletrasporto** e **Visione** non le scelgono mai; ancore e varchi invece vi funzionano.
+Altre stanze sono **fuori portata** (tag `fuori_portata`): le **Dreamlands** (Ulthar, Zoog Village, Dylath-Leen con l'Ufficio Taglie, i sentieri del sogno) e la **Biblioteca Yithiana**, dove si arriva solo con una meccanica (il sogno, il rapimento degli Yithiani). **Teletrasporto** e **Visione** non le scelgono mai. Dal 17 dicembre 2026 (decisione dell'utente) **nel sogno si entra solo sognando**: in una stanza fuori portata non si crea né un'**Ancora Psichica** né un'**Ancora Materiale**, e da lì non si apre un **Portale** o un **Portale Divino**; il **Varco Dimensionale** e l'**Evocazione** non portano in una stanza fuori portata da fuori (dentro la stessa zona, per esempio fra due luoghi delle Dreamlands, funzionano). Un'ancora creata prima in una di quelle stanze si dissolve al momento del richiamo, e vale l'altra se c'è. I rifiuti arrivano prima di pagare il mana. Si entra nelle Dreamlands, come sempre, con SLEEP e DREAM e con gli incantesimi di Magia Onirica.
 
 ### Incantesimi che agiscono solo sugli oggetti
 
@@ -146,7 +146,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Portale | Portale | 25 | no | Crea un varco arcano bidirezionale nello spazio, simile per funzione all'incantesimo Gate ma piu' comodo per chi deve fare la spola tra due luoghi. |
 | Rimuovere Invisibilita' | Rimuovere Invisibilita' | 10 | si | Rimuove l'invisibilita' da un oggetto nell'inventario del lanciatore, rendendolo di nuovo visibile a tutti. |
 | Scudo Magico | Scudo Magico | 20 | no | Versione piu' potente di Scudo di Mana: avvolge il lanciatore in una sfera di energia arcana che migliora la classe armatura e riduce il danno subito (non si puo' avere entrambi gli scudi attivi insieme). |
-| ⚔ Sonno | Sonno | 15 | si | Fa sprofondare il bersaglio in un sonno profondo, da cui puo' essere molto difficile risvegliarlo. |
+| ⚔ Sonno | Sonno | 15 | si | Fa sprofondare il bersaglio in un sonno profondo, da cui puo' essere molto difficile risvegliarlo: come chi dorme con SLEEP, puo' usare solo i comandi d'informazione, e da solo/a non si sveglia (vedi il capitolo 4). |
 | Forza (incantesimo) | Forza (incantesimo) | 12 | si | Aumenta temporaneamente la Forza del bersaglio. |
 | ⚔ Evocazione | Evocazione | 25 | si | Trasporta un personaggio da un'altra stanza fino alla posizione del lanciatore; e' molto difficile evocare un personaggio di livello superiore, e alcune stanze non permettono di essere evocati ne' di evocare. |
 | Evocare Famiglio | Evocare Famiglio | 25 | no | Richiama una creatura al servizio del lanciatore, completamente obbediente ai suoi ordini; il tipo di creatura dipende dall'allineamento del lanciatore. |
@@ -189,7 +189,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | ⚔ Dissolvi Bene | Dissolvi Bene | 18 | si | Richiama la collera divina per infliggere danno a un nemico benevolo (vedi anche Dissolvi Male, la controparte). |
 | ⚔ Terremoto | Terremoto | 28 | no | Scuote violentemente il terreno sotto ogni presente nella stanza, lanciatore escluso, infliggendo danno da impatto a tutti (pagina originale assente dal corpus scansionato: effetto scelto per analogia con Fulmine a Catena/Richiamo del Fulmine, altri incantesimi d'area gia' documentati). |
 | ⚔ Drenaggio d'Energia | Drenaggio d'Energia | 20 | si | Assorbe esperienza, mana e movimento dal bersaglio. |
-| Varco Dimensionale | Varco Dimensionale | 20 | si | Trasporta istantaneamente il lanciatore nella stessa stanza di un personaggio bersaglio (alcune stanze private o Immortali non sono raggiungibili in questo modo). |
+| Varco Dimensionale | Varco Dimensionale | 20 | si | Trasporta istantaneamente il lanciatore nella stessa stanza di un personaggio bersaglio (non porta nelle stanze private, né da fuori nelle Dreamlands o nella Biblioteca Yithiana). |
 | Parola Sacra | Parola Sacra | 28 | no | Evoca un potente angelo che combatte al fianco del lanciatore contro un nemico malvagio. |
 | Percepisci Allineamento | Percepisci Allineamento | 8 | si | Rivela l'allineamento attuale del bersaglio. |
 | Protezione Minore | Protezione Minore | 10 | no | Una difesa magica di base, precedente e piu' economica di Globo di Protezione/Santuario (pagina originale assente dal corpus scansionato: effetto scelto per analogia con la serie Pelle Indurita, altri incantesimi difensivi 'a gradini' gia' documentati). |
@@ -201,7 +201,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | ⚔ Veleno (incantesimo) | Veleno (incantesimo) | 12 | si | Indebolisce la vittima e ne riduce le capacita' di combattimento infliggendole il veleno. |
 | Protezione dal Male | Protezione dal Male | 15 | no | Protegge il lanciatore dagli attacchi di nemici malvagi, riducendo di un quarto il danno subito da quell'allineamento (vedi anche Protezione dal Bene, la controparte). |
 | Protezione dal Bene | Protezione dal Bene | 15 | no | Protegge il lanciatore dagli attacchi di nemici benevoli, riducendo di un quarto il danno subito da quell'allineamento (vedi anche Protezione dal Male, la controparte). |
-| Ancora Psichica | Ancora Psichica | 15 | no | Lascia parte dell'essenza psichica del lanciatore in una stanza, creando un'ancora a cui tornare con Parola di Richiamo (le stanze private non si possono ancorare; l'ancora si spezza alla morte, alla disconnessione o non appena viene usata). |
+| Ancora Psichica | Ancora Psichica | 15 | no | Lascia parte dell'essenza psichica del lanciatore in una stanza, creando un'ancora a cui tornare con Parola di Richiamo (le stanze private e quelle fuori portata, come le Dreamlands, non si possono ancorare; l'ancora si spezza alla morte, alla disconnessione o non appena viene usata). |
 | Rigenerazione | Rigenerazione | 15 | si | Aumenta la velocita' di guarigione naturale del bersaglio per tutta la durata dell'incantesimo. |
 | Rimuovi Maledizione | Rimuovi Maledizione | 15 | si | Rimuove una maledizione attiva su un personaggio. |
 | Rimuovi Paura | Rimuovi Paura | 12 | si | Annulla gli effetti dell'incantesimo Paura su un personaggio, che altrimenti fuggirebbe (o resterebbe incapace di attaccare) finche' l'effetto non svanisce da solo. |
@@ -275,7 +275,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Crea Seme | Via della Natura | 10 | no | Crea il seme di un albero. |
 | Drena Vitalita' | Via della Natura | 15 | si | Drena mana da un albero vero, trasferendolo al lanciatore; l'albero poi riposa dieci minuti. |
 | ⚔ Maledizione degli Insetti | Via della Natura | 18 | no | Evoca numerosi sciami di insetti di basso livello a infestare l'area attuale, tormentando chiunque vi si trovi. |
-| ⚔ Morso di Lupo | Via della Natura | 30 | si | Trasforma il bersaglio in un licantropo. Solo un altro giocatore del proprio gruppo: mai se stessi, mai un PNG. |
+| Morso di Lupo | Via della Natura | 30 | si | Offre al bersaglio il morso del lupo: diventa Licantropo se accetta con WERE ACCEPT entro due minuti. Solo un altro giocatore senza sottorazza: mai se stessi, mai un PNG. |
 
 #### Via del Duellante
 
@@ -423,7 +423,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | Scudo di Mana | Scudo Magico | 12 | no | Avvolge il lanciatore in una sfera di energia arcana che migliora la classe armatura e riduce il danno subito: una versione piu' debole ed economica di Scudo Magico. |
 | Riserva di Mana | Preparare Pozioni | 0 | no | Consuma tutto il mana del lanciatore per crearne una piccola pillola (circa un quinto del totale), da mangiare in seguito per recuperarlo. |
 | Trasferisci Mana | Lancio degli Incantesimi | 10 | si | Trasferisce parte del mana del lanciatore a un altro personaggio. |
-| Ancora Materiale | Ancora Psichica | 25 | no | Come Ancora Psichica, ma crea un fulcro magico che sopravvive a morte, disconnessione e persino all'uso di Parola di Richiamo - utilizzabile piu' volte. Come l'Ancora Psichica, non si crea nei luoghi privati. |
+| Ancora Materiale | Ancora Psichica | 25 | no | Come Ancora Psichica, ma crea un fulcro magico che sopravvive a morte, disconnessione e persino all'uso di Parola di Richiamo - utilizzabile piu' volte. Come l'Ancora Psichica, non si crea nei luoghi privati né in quelli fuori portata. |
 | Parola di Potere | Lancio degli Incantesimi | 8 | no | Un incantesimo generico il cui effetto dipende dalla parola pronunciata e dal contesto esatto (di solito parte di una quest): da solo non fa nulla. |
 | ⚔ Urlo Primordiale | Voce | 22 | si | Usa energia arcana per amplificare la voce del lanciatore in un urlo che infligge danno al bersaglio. |
 | Ristoro (incantesimo) | Ristoro | 8 | si | Ripristina una piccola quantita' di movimento. |

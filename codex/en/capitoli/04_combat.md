@@ -23,6 +23,8 @@ Besides deliberate attacks, combat can start automatically:
 
 **Resting and sleeping** (`world/posizione.py`). `REST` and `SLEEP` multiply regeneration (×3 and ×6) but make you easier to hit, and since 16 December 2026 they really restrict you: they cannot be used in combat; someone resting gets up on their own to walk away; **someone asleep** cannot walk and can only use `WAKE`, `STAND` and the information commands (`LOOK`, `SCORE`, `HELP`, `WHO`, `INVENTORY`, `EQUIPMENT`, `AFFECTS`…), plus every command outside the character (`OOC`, `QUIT`, `PAGE`, the channels). Anything else gets *"You are asleep: wake up first (WAKE or STAND)"*. Before, you could sleep while walking, talking and fighting, with six times the regeneration. Death puts you back on your feet.
 
+**Magical sleep** (decision of 17 December 2026). Someone put to sleep by a spell (**Sleep**, **Enchanted Sleep**, **Accursed Sleep**) has the same restrictions as someone sleeping with SLEEP, but cannot wake on their own: `WAKE`, `STAND`, `REST` and `SLEEP` answer *"Your sleep is not natural: you cannot wake yourself up"* (in the Dreamlands too, where WAKE would otherwise take you back to the waking world), and other commands *"You are in a magical sleep..."*. The sleep ends on its own when the spell runs out (30 or 60 seconds), or when another character wakes them with `WAKE <name>`, which succeeds one time in two.
+
 ### Round resolution
 
 Every combat round is governed by `world/combat.py:risolvi_round()`, run periodically by a script (`CombatRoundScript`) for each combatant. In order:
@@ -116,7 +118,15 @@ A monster with `insegue_chi_fugge` (the equivalent of the source's `HUNTER`/`TRA
 
 ### No other way out
 
-`FLEE` is the only way to leave a fight. Since 16 December 2026 `QUIT`, `DREAM` and `WAKE` (from the Dreamlands, also on another character) are **refused in combat** with a message suggesting `FLEE`: before, they let you leave at no cost, and `DREAM` followed by `WAKE` took you to your recall room from anywhere in the world. `SLEEP` and `REST` are refused while fighting too. A dropped connection does not go through `QUIT`: the character leaves the world and the fight closes by itself on the next round (before, the round script failed with an error every 3 seconds).
+`FLEE` is the only way to leave a fight. Since 16 December 2026 `QUIT`, `DREAM` and `WAKE` (from the Dreamlands, also on another character) are **refused in combat** with a message suggesting `FLEE`: before, they let you leave at no cost, and `DREAM` followed by `WAKE` took you to your recall room from anywhere in the world. `SLEEP` and `REST` are refused while fighting too. The same goes for `OOC`, `IC` on another character and `CHARDELETE`.
+
+**Losing the connection in combat** (since 17 December 2026, `world/grazia.py`). If the connection closes while the character is fighting (it has a target, or someone in the room has it as their target), the character **does not leave the world**: it stays in the room for a **grace period of 30 seconds** (`TEMPO_DI_GRAZIA_SECONDI`, adjustable from the admin panel; 0 turns it off) and keeps fighting on its own, with the automatic attack of the rounds: it hits, takes damage, can flee with `WIMPY` and can die. The others read *"X seems absent, but keeps fighting on instinct."*. Then:
+- **whoever reconnects in time** with the same account comes in outside the character, as always, with a notice that the character is still fighting; with `IC` they take it back where it is, in the middle of the fight (*"X comes back to their senses."*);
+- **when the time runs out** the character leaves the world as on any exit, and the fight closes;
+- **if the fight ends earlier** (opponent dead or fled, flight with `WIMPY`) it leaves at once: the grace period only exists so that nobody escapes a fight;
+- **if it dies** the death of a disconnected character applies (§3): it comes back in the respawn room at the next login.
+
+During the grace period the character does not show as connected (`WHO`, admin panel), and **only those who were already fighting it** can attack it, special moves and spells included: for everyone else it *"is not in the game right now"*. The deadline survives `reload` and restarts: if the server stays down longer than 30 seconds, the character leaves as soon as it is back up. Outside combat nothing changes: a dropped connection makes you leave at once. Before the grace period, a dropped connection was a free escape.
 
 ## 3. Death
 

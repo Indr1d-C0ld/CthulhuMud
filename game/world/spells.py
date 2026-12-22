@@ -1316,20 +1316,19 @@ SPELLS = {
                          "tormenting anyone there."),
     },
     "wolfbite": {
-        "ostile": True,
+        # Audit del 15 dicembre 2026 (MAG-12): non e' piu' ostile. E' un'offerta
+        # che il bersaglio accetta (WERE ACCEPT): niente regole PK, niente tiro
+        # salvezza, e senza bersaglio non prende il lanciatore.
         "nome": T("Morso di Lupo", "Wolfbite"), "skill_richiesta": "way_of_nature", "costo_mana": 30,
         "bersaglio_richiesto": True,
-        "descrizione": T("Trasforma il bersaglio in un licantropo. Riusa lo stesso sistema "
-                         "di generazioni condiviso di WERE BITE (world/sottorazze.py): il "
-                         "bersaglio diventa un Licantropo di prima generazione rispetto al "
-                         "lanciatore, se il lanciatore stesso lo e' gia'. Si dona solo a un "
-                         "altro giocatore che sia nel tuo gruppo (FOLLOW e GROUP valgono come "
-                         "consenso): mai a se stessi, mai a un PNG.",
-                         "Turns the target into a werewolf. It reuses the same shared bloodline system as "
-                         "WERE BITE (world/sottorazze.py): the target becomes a Werewolf one generation "
-                         "after the caster, if the caster already is one. It can be given only to another "
-                         "player who is in your group (FOLLOW and GROUP count as consent): never to "
-                         "yourself, never to an NPC."),
+        "descrizione": T("Offre al bersaglio il morso del lupo: se lo accetta con WERE ACCEPT "
+                         "entro due minuti, diventa per sempre un Licantropo (generazione 4). "
+                         "Solo su un altro giocatore che non abbia gia' una sottorazza: mai su "
+                         "se stessi, mai su un PNG.",
+                         "Offers the target the wolf's bite: if they accept it with WERE ACCEPT "
+                         "within two minutes, they become a Werewolf for good (generation 4). Only "
+                         "on another player who has no subrace yet: never on yourself, never on an "
+                         "NPC."),
     },
 
     # -- Via del Duellante (7) --

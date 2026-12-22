@@ -277,6 +277,19 @@ def lancia_incantesimo(caster, spell_id, bersaglio=None, testo=None, rituale=Fal
         rifiuto = _rifiuto_morso_di_lupo(caster, bersaglio)
         if rifiuto:
             return False, rifiuto
+    # Audit del 15 dicembre 2026 (MAG-10): le stanze private e fuori portata
+    # si rifiutano prima di pagare il mana (l'effetto ricontrolla, perche'
+    # nel tempo di lancio ci si puo' spostare).
+    if spell_id in ("psychic_anchor", "material_anchor") and _ancoraggio_vietato(caster.location):
+        return False, NON_ANCORABILE
+    if spell_id in ("portal", "divine_portal") and _ancoraggio_vietato(caster.location):
+        return False, T("Da qui non riesci ad aprire un varco.", "You cannot open a portal from here.")
+    if spell_id == "gate" and bersaglio is not None and _arrivo_vietato(_stanza_di(bersaglio), caster.location):
+        return False, NON_RAGGIUNGIBILE
+    if spell_id in ("summon", "summon_old") and bersaglio is not None \
+            and _arrivo_vietato(caster.location, getattr(bersaglio, "location", None)):
+        return False, T("{bersaglio} non puo' essere richiamato/a fin qui.",
+                        "{bersaglio} cannot be summoned all the way here.").format(bersaglio=N(bersaglio))
 
     costo = _costo_effettivo(caster, spell)
     if (caster.db.mana or 0) < costo:
@@ -1431,8 +1444,11 @@ def _effetto_remove_invis(caster, bersaglio, testo):
 #   tag <stanza> = privata:restrizioni_stanza
 # - "privata": nessuna ancora (Psichica o Materiale), nessun Varco
 #   Dimensionale, nessun richiamo, nessun Teletrasporto o Visione verso di lei.
-# - "fuori_portata": solo Teletrasporto e Visione non la scelgono mai a caso
-#   (ci si arriva con una meccanica: il sogno, il rapimento degli Yithiani).
+# - "fuori_portata": Teletrasporto e Visione non la scelgono mai a caso (ci
+#   si arriva con una meccanica: il sogno, il rapimento degli Yithiani); e,
+#   per decisione dell'utente del 17 dicembre 2026, niente ancore, niente
+#   Portale da li', e niente Varco o Evocazione che ci portino da fuori
+#   (_ancoraggio_vietato, _arrivo_vietato). Dentro la zona ci si sposta.
 CATEGORIA_RESTRIZIONI_STANZA = "restrizioni_stanza"
 TAG_STANZA_PRIVATA = "privata"
 TAG_FUORI_PORTATA = "fuori_portata"
@@ -1448,6 +1464,70 @@ ZONE_FUORI_PORTATA = (
 
 def _stanza_privata(stanza):
     return bool(stanza and stanza.tags.get(TAG_STANZA_PRIVATA, category=CATEGORIA_RESTRIZIONI_STANZA))
+
+
+# Audit del 15 dicembre 2026 (MAG-10), decisione dell'utente del 17 dicembre:
+# le stanze fuori portata (Dreamlands, Biblioteca Yithiana) non si ancorano e
+# non si raggiungono da fuori con il Varco o con altri incantesimi di
+# spostamento: nel sogno si entra solo sognando. Dentro la stessa zona ci si
+# sposta come altrove.
+def _stanza_fuori_portata(stanza):
+    """Vero se la stanza e' fuori portata: il tag di COSTRUISCIMONDO o, se
+    manca, la stessa regola che lo assegna."""
+    if not stanza:
+        return False
+    return bool(stanza.tags.get(TAG_FUORI_PORTATA, category=CATEGORIA_RESTRIZIONI_STANZA)) \
+        or _e_fuori_portata(stanza)
+
+
+def _zona_riservata(stanza):
+    """La zona fuori portata della stanza ("sogno", "biblioteca", o la
+    stanza stessa per un tag messo a mano), None se non e' fuori portata."""
+    if not _stanza_fuori_portata(stanza):
+        return None
+    from world.dreamlands import in_dreamlands
+    if in_dreamlands(stanza):
+        return "sogno"
+    for categoria, prefisso in ZONE_FUORI_PORTATA:
+        for tag in stanza.tags.get(category=categoria, return_list=True) or []:
+            if isinstance(tag, str) and tag.startswith(prefisso):
+                return "biblioteca" if prefisso == "yithian_library" else "sogno"
+    return stanza.id
+
+
+def _ancoraggio_vietato(stanza):
+    """Ne' Ancora Psichica ne' Ancora Materiale: stanze private e fuori portata."""
+    return _stanza_privata(stanza) or _stanza_fuori_portata(stanza)
+
+
+def _arrivo_vietato(destinazione, origine):
+    """Vero se la magia di spostamento non puo' portare da `origine` a
+    `destinazione`: una stanza privata, o una fuori portata di un'altra zona."""
+    if not destinazione:
+        return True
+    if _stanza_privata(destinazione):
+        return True
+    zona = _zona_riservata(destinazione)
+    return zona is not None and zona != _zona_riservata(origine)
+
+
+def _dissolvi_ancore_vietate(caster):
+    """Un'ancora (Psichica o Materiale) rimasta in una stanza privata o fuori
+    portata, anche creata prima di questa regola, si dissolve con un
+    messaggio. Ritorna True se ne ha dissolta almeno una."""
+    dissolta = False
+    for campo in ("ancora_materiale", "ancora_psichica"):
+        vecchia = caster.attributes.get(campo)
+        if vecchia is not None and getattr(vecchia, "pk", None) and _ancoraggio_vietato(vecchia):
+            caster.attributes.remove(campo)
+            caster.msg(magia(T("L'ancora che avevi lasciato in {luogo} si dissolve: quel luogo la respinge.",
+                               "The anchor you left in {luogo} dissolves: that place repels it.").format(luogo=N(vecchia))))
+            dissolta = True
+    return dissolta
+
+
+NON_RAGGIUNGIBILE = T("Non riesci a raggiungere quel luogo.", "You cannot reach that place.")
+NON_ANCORABILE = T("Non puoi ancorare questo luogo.", "You cannot anchor this place.")
 
 
 def _e_stanza_di_servizio(stanza):
@@ -1530,8 +1610,10 @@ def _effetto_gate(caster, bersaglio, testo):
     # a qualcuno, e il mago si materializzava DENTRO quel personaggio,
     # da dove ne prendeva l'equipaggiamento. Ora si arriva nella stanza.
     destinazione = _stanza_di(bersaglio)
-    if not destinazione or _stanza_privata(destinazione):
-        caster.msg(T("Non riesci a raggiungere quel luogo.", "You cannot reach that place."))
+    # Audit del 15 dicembre 2026 (MAG-10): niente Varco verso una stanza
+    # fuori portata da fuori (si raggiungeva un amico che sogna)
+    if not destinazione or _arrivo_vietato(destinazione, caster.location):
+        caster.msg(NON_RAGGIUNGIBILE)
         return
     origine = caster.location
     if origine:
@@ -1544,8 +1626,9 @@ def _effetto_gate(caster, bersaglio, testo):
 
 
 def _effetto_psychic_anchor(caster, bersaglio, testo):
-    if _stanza_privata(caster.location):
-        caster.msg(T("Non puoi ancorare questo luogo.", "You cannot anchor this place."))
+    # Audit del 15 dicembre 2026 (MAG-10): ne' private ne' fuori portata
+    if _ancoraggio_vietato(caster.location):
+        caster.msg(NON_ANCORABILE)
         return
     caster.db.ancora_psichica = caster.location
     caster.msg(magia(T("Lasci un'impronta psichica in questo luogo: potrai tornarci con Parola "
@@ -1562,12 +1645,10 @@ def _effetto_word_of_recall(caster, bersaglio, testo):
     # Audit del 15 dicembre 2026 (MAG-10): un'ancora in una stanza diventata
     # privata dopo l'ancoraggio non riporta piu' li': si dissolve, e vale
     # quella psichica (se c'e' e se e' valida).
-    for campo in ("ancora_materiale", "ancora_psichica"):
-        vecchia = caster.attributes.get(campo)
-        if vecchia is not None and getattr(vecchia, "pk", None) and _stanza_privata(vecchia):
-            caster.attributes.remove(campo)
-            caster.msg(magia(T("L'ancora che avevi lasciato in {luogo} si dissolve: quel luogo la respinge.",
-                               "The anchor you left in {luogo} dissolves: that place repels it.").format(luogo=N(vecchia))))
+    # Decisione dell'utente del 17 dicembre: anche le ancore rimaste in una
+    # stanza fuori portata (Dreamlands, Biblioteca Yithiana), comprese quelle
+    # create prima nel database in esercizio.
+    _dissolvi_ancore_vietate(caster)
     ancora = caster.db.ancora_materiale or caster.db.ancora_psichica
     if not ancora or not ancora.pk:
         caster.msg(T("Non hai ancora ancorato nessun luogo.", "You have not anchored any place yet."))
@@ -1584,12 +1665,15 @@ def _effetto_word_of_recall(caster, bersaglio, testo):
 
 
 def _effetto_portal(caster, bersaglio, testo):
-    ancora = caster.db.ancora_psichica
-    if ancora is not None and getattr(ancora, "pk", None) and _stanza_privata(ancora):
-        # Audit del 15 dicembre 2026 (MAG-10): ancora rimasta in una stanza
-        # diventata privata dopo l'ancoraggio
-        caster.msg(T("Non riesci a raggiungere quel luogo.", "You cannot reach that place."))
+    # Audit del 15 dicembre 2026 (MAG-10): ancora rimasta in una stanza
+    # diventata privata o fuori portata dopo l'ancoraggio si dissolve; e da
+    # una stanza riservata non si apre un varco, che da fuori porterebbe
+    # dentro chiunque lo attraversi.
+    _dissolvi_ancore_vietate(caster)
+    if _ancoraggio_vietato(caster.location):
+        caster.msg(T("Da qui non riesci ad aprire un varco.", "You cannot open a portal from here."))
         return
+    ancora = caster.db.ancora_psichica
     if not ancora or not ancora.pk:
         caster.msg(T("Devi prima ancorare un luogo con Ancora Psichica per aprire un varco "
                      "verso di esso.",
@@ -1744,6 +1828,12 @@ def _effetto_holy_word(caster, bersaglio, testo):
 
 
 def _effetto_summon(caster, bersaglio, testo):
+    # Audit del 15 dicembre 2026 (MAG-10): nessuno viene trascinato da fuori
+    # in una stanza privata o fuori portata (nel sogno si entra sognando)
+    if _arrivo_vietato(caster.location, bersaglio.location):
+        caster.msg(T("{bersaglio} non puo' essere richiamato/a fin qui.",
+                     "{bersaglio} cannot be summoned all the way here.").format(bersaglio=N(bersaglio)))
+        return
     from world.yithian import possibilita_successo_mindtransfer
     percentuale = possibilita_successo_mindtransfer(caster, bersaglio)
     if random.uniform(0, 100) > percentuale:
@@ -1887,6 +1977,8 @@ def _effetto_create_spring(caster, bersaglio, testo):
 POZIONI_ESCLUSE = {
     "create_potion", "gate", "summon", "summon_old", "teleport", "incognito",
     "animate_weapon", "charm_person", "lesser_possession", "greater_possession",
+    # Audit del 15 dicembre 2026 (MAG-12): non piu' ostile, ma si offre solo a un altro
+    "wolfbite",
 }
 
 
@@ -2244,6 +2336,11 @@ def _effetto_mortalize(caster, bersaglio, testo):
 
 
 def _effetto_summon_old(caster, bersaglio, testo):
+    if _arrivo_vietato(caster.location, bersaglio.location):
+        # Audit del 15 dicembre 2026 (MAG-10): come Evocazione
+        caster.msg(T("{bersaglio} non puo' essere richiamato/a fin qui.",
+                     "{bersaglio} cannot be summoned all the way here.").format(bersaglio=N(bersaglio)))
+        return
     if not (bersaglio.account and bersaglio.account.check_permstring("Builder")):
         # Audit del 15 dicembre 2026 (LIN-11f): lo staff e' «Immortale», non «Antico»
         caster.msg(T("{bersaglio} non e' un Immortale: l'incantesimo non ha alcun effetto.",
@@ -2483,43 +2580,38 @@ def _effetto_insect_curse(caster, bersaglio, testo):
 def _rifiuto_morso_di_lupo(caster, bersaglio):
     """Audit del 15 dicembre 2026 (MAG-12): Morso di Lupo senza bersaglio
     prendeva il lanciatore («licantropo a volonta'») e funzionava sui PNG.
-    Ora vale solo su un altro giocatore, e solo se e' nel tuo gruppo:
-    entrare in un gruppo (FOLLOW e GROUP) chiede il consenso di entrambi,
-    ed e' il consenso che qui sostituisce una richiesta da accettare (CMB-14).
-    Ritorna il messaggio di rifiuto, o None se il morso si puo' dare."""
+    Ora vale solo su un altro giocatore, mai su se stessi ne' sui PNG.
+    Decisione dell'utente del 17 dicembre: il consenso non e' piu' il gruppo
+    (FOLLOW e GROUP) ma un'offerta da accettare con WERE ACCEPT, come per
+    BESTOW ed EMBRACE (CMB-14, world/sottorazze.py:offri_morso_di_lupo).
+    Ritorna il messaggio di rifiuto, o None se il morso si puo' offrire."""
     if bersaglio is None or bersaglio is caster:
         return T("Non puoi mordere te stesso/a: il morso del lupo si riceve da un altro.",
                  "You cannot bite yourself: the wolf's bite is received from another.")
     if not bersaglio.is_typeclass("typeclasses.characters.Character", exact=False):
         return T("Il Morso di Lupo attecchisce solo su un altro giocatore.",
                  "Wolfbite takes hold only on another player.")
-    from world.gruppo import membri_gruppo
-    if bersaglio not in membri_gruppo(caster):
-        return T("{bersaglio} non e' nel tuo gruppo: il morso del lupo si dona solo a chi lo accetta "
-                 "(FOLLOW e GROUP).",
-                 "{bersaglio} is not in your group: the wolf's bite is given only to someone who accepts "
-                 "it (FOLLOW and GROUP).").format(bersaglio=N(bersaglio))
+    if bersaglio.db.sottorazza:
+        from world.sottorazze import NOMI_SOTTORAZZA
+        return T("{bersaglio} e' gia' {v2}: il morso non avrebbe effetto.",
+                 "{bersaglio} is already a {v2}: the bite would have no effect.").format(
+            bersaglio=N(bersaglio), v2=NOMI_SOTTORAZZA.get(bersaglio.db.sottorazza, bersaglio.db.sottorazza))
     return None
 
 
 def _effetto_wolfbite(caster, bersaglio, testo):
-    from world.sottorazze import diventa_sottorazza, NOMI_SOTTORAZZA
+    from world.sottorazze import offri_morso_di_lupo
     rifiuto = _rifiuto_morso_di_lupo(caster, bersaglio)
     if rifiuto:
         caster.msg(rifiuto)
         return
-    if bersaglio.db.sottorazza:
-        caster.msg(T("{bersaglio} e' gia' {v2}: il morso non ha effetto.",
-                     "{bersaglio} is already a {v2}: the bite has no effect.").format(bersaglio=N(bersaglio), v2=NOMI_SOTTORAZZA.get(bersaglio.db.sottorazza, bersaglio.db.sottorazza)))
-        return
-    caster.location.msg_contents(magia(T("{attore} morde selvaggiamente {bersaglio}!",
-                                         "{attore} savagely bites {bersaglio}!").format(attore=N(caster), bersaglio=N(bersaglio))))
-    ok, messaggio = diventa_sottorazza(bersaglio, "were")
-    bersaglio.msg(orrore(T("Un dolore lancinante ti attraversa: qualcosa di ferino si e' "
-                           "risvegliato dentro di te...",
-                           "A piercing pain runs through you: something feral has awakened within "
-                           "you...")))
-    caster.location.msg_contents(magia(messaggio))
+    # Audit del 15 dicembre 2026 (MAG-12): il morso diventa un'offerta; il
+    # bersaglio diventa Licantropo solo se accetta (WERE ACCEPT).
+    caster.location.msg_contents(magia(T("{attore} offre a {bersaglio} il morso del lupo.",
+                                         "{attore} offers {bersaglio} the wolf's bite.").format(
+        attore=N(caster), bersaglio=N(bersaglio))))
+    ok, messaggio = offri_morso_di_lupo(caster, bersaglio)
+    caster.msg(messaggio)
 
 
 # --- Via del Duellante ------------------------------------------------
@@ -3551,12 +3643,12 @@ def _effetto_divine_portal(caster, bersaglio, testo):
         caster.msg(T("Ti servono almeno 10 punti Fama per questo incantesimo.",
                      "You need at least 10 Fame points for this spell."))
         return
-    ancora = caster.db.ancora_psichica
-    if ancora is not None and getattr(ancora, "pk", None) and _stanza_privata(ancora):
-        # Audit del 15 dicembre 2026 (MAG-10): ancora rimasta in una stanza
-        # diventata privata dopo l'ancoraggio
-        caster.msg(T("Non riesci a raggiungere quel luogo.", "You cannot reach that place."))
+    # Audit del 15 dicembre 2026 (MAG-10): come il Portale
+    _dissolvi_ancore_vietate(caster)
+    if _ancoraggio_vietato(caster.location):
+        caster.msg(T("Da qui non riesci ad aprire un varco.", "You cannot open a portal from here."))
         return
+    ancora = caster.db.ancora_psichica
     if not ancora or not ancora.pk:
         caster.msg(T("Devi prima ancorare un luogo con Ancora Psichica per aprire un varco "
                      "verso di esso.",
@@ -3826,8 +3918,9 @@ def _effetto_material_anchor(caster, bersaglio, testo):
     # Audit del 15 dicembre 2026 (MAG-10): come l'Ancora Psichica, niente
     # ancore nelle stanze private. E il nome della stanza nella lingua di
     # chi legge (MAG-17), non la chiave italiana.
-    if _stanza_privata(caster.location):
-        caster.msg(T("Non puoi ancorare questo luogo.", "You cannot anchor this place."))
+    # Decisione dell'utente del 17 dicembre: anche le stanze fuori portata
+    if _ancoraggio_vietato(caster.location):
+        caster.msg(NON_ANCORABILE)
         return
     caster.db.ancora_materiale = caster.location
     caster.msg(magia(T("Crei un'ancora materiale permanente in {v1}.",

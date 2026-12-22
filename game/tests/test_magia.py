@@ -288,16 +288,28 @@ class TestAmmaliare(_BaseMagia):
 
 
 class TestMorsoDiLupo(_BaseMagia):
-    """MAG-12: niente morso su se stessi, sui PNG o su chi non e' nel gruppo;
-    CAST di un ostile senza bersaglio fuori dal combattimento non prende piu'
-    il lanciatore."""
+    """MAG-12: niente morso su se stessi o sui PNG; CAST di un ostile senza
+    bersaglio fuori dal combattimento non prende piu' il lanciatore.
+    Decisione dell'utente del 17 dicembre 2026: il morso e' un'offerta da
+    accettare (WERE ACCEPT), non piu' legata al gruppo: le prove
+    dell'offerta sono in tests/test_scelte.py."""
 
     def test_cast_ostile_senza_bersaglio(self):
+        from commands.cthulhu import _esegui_cast
+        sid = next(s for s, v in sorted(SPELLS.items()) if v.get("ostile") and v.get("bersaglio_richiesto"))
+        self._mago(SPELLS[sid]["skill_richiesta"])
+        with mock.patch.object(self.char1, "msg") as msg:
+            _esegui_cast(self.char1, f"'{SPELLS[sid]['nome'].per('it')}'")
+        self.assertTrue(any("Indica un bersaglio" in t for t in _testi(msg)), sid)
+        self.assertFalse(self.char1.db.incantesimo_in_corso)
+        self.assertEqual(self.char1.db.mana, 1000)
+
+    def test_morso_senza_bersaglio(self):
         from commands.cthulhu import _esegui_cast
         self._mago("way_of_nature")
         with mock.patch.object(self.char1, "msg") as msg:
             _esegui_cast(self.char1, "'Morso di Lupo'")
-        self.assertTrue(any("Indica un bersaglio" in t for t in _testi(msg)))
+        self.assertTrue(any("te stesso" in t for t in _testi(msg)))
         self.assertFalse(self.char1.db.incantesimo_in_corso)
         self.assertEqual(self.char1.db.mana, 1000)
         self.assertIsNone(self.char1.db.sottorazza)
@@ -305,10 +317,9 @@ class TestMorsoDiLupo(_BaseMagia):
     def test_rifiuti(self):
         self.assertIsNotNone(magic._rifiuto_morso_di_lupo(self.char1, self.char1))
         self.assertIsNotNone(magic._rifiuto_morso_di_lupo(self.char1, self._png()))
-        self.assertIsNotNone(magic._rifiuto_morso_di_lupo(self.char1, self.char2))
-        self.char1.db.membri_gruppo = [self.char2]
-        self.char2.db.leader_gruppo = self.char1
         self.assertIsNone(magic._rifiuto_morso_di_lupo(self.char1, self.char2))
+        self.char2.db.sottorazza = "vampire"
+        self.assertIsNotNone(magic._rifiuto_morso_di_lupo(self.char1, self.char2))
 
     def test_effetto_su_un_png(self):
         png = self._png()

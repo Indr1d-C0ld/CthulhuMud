@@ -23,6 +23,8 @@ Oltre all'attacco volontario, il combattimento può iniziare automaticamente:
 
 **Riposo e sonno** (`world/posizione.py`). `REST` e `SLEEP` moltiplicano la rigenerazione (×3 e ×6) ma rendono più facili da colpire, e dal 16 dicembre 2026 limitano davvero: non si possono usare in combattimento; chi riposa si rialza da solo per incamminarsi; **chi dorme** non cammina e può usare solo `WAKE`, `STAND` e i comandi d'informazione (`LOOK`, `SCORE`, `HELP`, `WHO`, `INVENTORY`, `EQUIPMENT`, `AFFECTS`…), più tutti i comandi fuori dal personaggio (`OOC`, `QUIT`, `PAGE`, i canali). Gli altri ricevono *"Stai dormendo: prima svegliati (WAKE o STAND)"*. Prima si dormiva camminando, parlando e combattendo, con la rigenerazione sestuplicata. La morte rimette in piedi.
 
+**Sonno magico** (decisione del 17 dicembre 2026). Chi è addormentato da un incantesimo (**Sonno**, **Sonno Incantato**, **Sonno Maledetto**) ha gli stessi limiti di chi dorme con SLEEP, ma non si sveglia da solo: `WAKE`, `STAND`, `REST` e `SLEEP` rispondono *"Il tuo sonno non e' naturale: non riesci a svegliarti da solo/a"* (anche nelle Dreamlands, dove WAKE altrimenti riporterebbe al mondo reale), e gli altri comandi *"Sei immerso/a in un sonno magico..."*. Il sonno finisce da solo alla scadenza dell'incantesimo (30 o 60 secondi), oppure quando un altro personaggio lo sveglia con `WAKE <nome>`, che riesce una volta su due.
+
 ### Risoluzione dei round
 
 Ogni round di combattimento è governato da `world/combat.py:risolvi_round()`, eseguito periodicamente da uno script (`CombatRoundScript`) per ogni combattente. In ordine:
@@ -116,7 +118,15 @@ Un mostro con `insegue_chi_fugge` (equivalente ai flag `HUNTER`/`TRACKER` della 
 
 ### Niente altre vie d'uscita
 
-`FLEE` è l'unico modo di lasciare uno scontro. Dal 16 dicembre 2026 `QUIT`, `DREAM` e `WAKE` (dalle Dreamlands, anche su un altro personaggio) sono **rifiutati in combattimento** con un messaggio che suggerisce `FLEE`: prima permettevano di uscire senza costi, e `DREAM` seguito da `WAKE` portava alla stanza di richiamo da qualunque punto del mondo. Anche `SLEEP` e `REST` sono rifiutati mentre si combatte. La caduta della linea non passa da `QUIT`: il personaggio esce dal mondo e il combattimento si chiude da solo al round successivo (prima lo script del round andava in errore ogni 3 secondi).
+`FLEE` è l'unico modo di lasciare uno scontro. Dal 16 dicembre 2026 `QUIT`, `DREAM` e `WAKE` (dalle Dreamlands, anche su un altro personaggio) sono **rifiutati in combattimento** con un messaggio che suggerisce `FLEE`: prima permettevano di uscire senza costi, e `DREAM` seguito da `WAKE` portava alla stanza di richiamo da qualunque punto del mondo. Anche `SLEEP` e `REST` sono rifiutati mentre si combatte. Lo stesso vale per `OOC`, `IC` su un altro personaggio e `CHARDELETE`.
+
+**La linea che cade in combattimento** (dal 17 dicembre 2026, `world/grazia.py`). Se la connessione si chiude mentre il personaggio combatte (ha un bersaglio, o qualcuno nella stanza ha lui per bersaglio), il personaggio **non esce dal mondo**: resta nella stanza per un **tempo di grazia di 30 secondi** (`TEMPO_DI_GRAZIA_SECONDI`, regolabile dalla regia; 0 lo disattiva) e continua a battersi da solo, con l'attacco automatico dei round: colpisce, subisce, può fuggire con `WIMPY` e può morire. Gli altri leggono *"X sembra assente, ma continua a battersi d'istinto."*. Poi:
+- **chi si ricollega in tempo** con lo stesso account entra fuori dal personaggio, come sempre, con un avviso che il personaggio sta ancora combattendo; con `IC` lo riprende dov'è, in mezzo allo scontro (*"X torna in sé."*);
+- **alla scadenza** il personaggio esce dal mondo come a ogni uscita, e il combattimento si chiude;
+- **se lo scontro finisce prima** (avversario morto o fuggito, fuga con `WIMPY`) esce subito: la grazia serve solo a non sfuggire al combattimento;
+- **se muore** vale la morte da scollegato (§3): rientra nella stanza di respawn al prossimo collegamento.
+
+Durante la grazia il personaggio non risulta collegato (`WHO`, regia) e lo possono attaccare, anche con mosse speciali e incantesimi, **solo quelli che combattevano già con lui**: per gli altri *"non è in gioco in questo momento"*. La scadenza sopravvive a `reload` e riavvii: se il server resta spento oltre i 30 secondi, il personaggio esce appena riparte. Fuori dal combattimento non cambia niente: la caduta della linea fa uscire subito. Prima della grazia la caduta della linea era una fuga gratuita.
 
 ## 3. Morte
 

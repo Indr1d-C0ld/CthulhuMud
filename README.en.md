@@ -97,8 +97,8 @@ The code holds **7,448 bilingual texts** (`T(italian, english)`), none left in I
 | **289** | skills | **235** | spells |
 | **204** | socials | **401** | commands (socials included) |
 | **6** | secret societies | **18** | quests, plus 18 deeds |
-| **≈ 67,000** | lines of Python (71,000 with the control room) | **153 + 149** | pages of Codex, in Italian and in English |
-| **7,448** | bilingual texts | **46** | game settings from the control room |
+| **≈ 67,000** | lines of Python (71,000 with the control room) | **157 + 153** | pages of Codex, in Italian and in English |
+| **7,481** | bilingual texts | **47** | game settings from the control room |
 
 The races are Humans, Deep Ones, Mi-Go, Shoggoths, Yithians and Zoogs. The societies include the Masonic Lodge of Arkham, the Esoteric Order of Dagon and the Warriors of Light.
 
@@ -210,7 +210,7 @@ What follows is the list of implemented systems. Each one is described in full i
   <img src="docs/immagini/codex.png" alt="Cover, table of contents and races chapter of the Codex" width="94%">
 </p>
 
-The [CthulhuMud Codex](codex/codex_cthulhumud_en.pdf) is the complete game manual, as a PDF. The English edition's Markdown sources are in [`codex/en/capitoli/`](codex/en/capitoli); the Italian original, 153 pages, is [`codex/codex_cthulhumud.pdf`](codex/codex_cthulhumud.pdf), with its sources in [`codex/capitoli/`](codex/capitoli).
+The [CthulhuMud Codex](codex/codex_cthulhumud_en.pdf) is the complete game manual, as a PDF. The English edition's Markdown sources are in [`codex/en/capitoli/`](codex/en/capitoli); the Italian original, 157 pages, is [`codex/codex_cthulhumud.pdf`](codex/codex_cthulhumud.pdf), with its sources in [`codex/capitoli/`](codex/capitoli).
 
 | Chapter | Contents |
 |---|---|
@@ -277,12 +277,14 @@ game/                         the game (Evennia game folder)
 ├── tests/                    automated tests (evennia test) and the permission table
 ├── requirements.in           direct dependencies; requirements.txt is the lock with hashes
 ├── requirements-override.txt Twisted 26.10 over Evennia 6.1.0's twisted<25 constraint
-├── world/                    92 modules: rules, registries, world building
+├── world/                    94 modules: rules, registries, world building
 │   ├── lingua.py             the two languages: T(italian, english), account language
 │   ├── ban.py                bans: one rule for BAN, the control room and every way in
 │   ├── regia/                the control room's internal API, events, settings
 │   ├── costruisci_mondo.py   single entry point to rebuild the world
 │   ├── verifica_mondo.py     consistency checks (costruiscimondo/verifica)
+│   ├── grazia.py             the grace period when the connection drops in combat
+│   ├── insegnanti.py         who teaches what, and up to which level
 │   ├── rooms_*.py            area topology
 │   ├── popola_*.py           NPCs, monsters, shops, scenery
 │   ├── spells.py, magic.py   spells and their effects
@@ -390,17 +392,23 @@ The watchdog has an `ExecCondition` on the switch `/var/lib/balthasar/interrutto
 
 ### Updating the code
 
-On Balthasar, in the game folder:
+The private repository is no longer on GitHub (since 22 December 2026): the full history is on Melchior and on Balthasar, and commits travel directly over ssh. From Melchior:
 
 ```bash
-cd ~/Claude/balthasar-cthulhumud && git pull && cd game && ../venv/bin/evennia reload
+bash strumenti/invia_balthasar.sh
+```
+
+The script moves `main` forward on Balthasar only if the history is linear, then says what is needed. If the game changed, on Balthasar:
+
+```bash
+cd ~/Claude/balthasar-cthulhumud/game && ../venv/bin/evennia reload
 ```
 
 If files under `regia/` changed: `systemctl --user restart cthulhumud-regia` (the game keeps running). If `regia/requirements.txt` changed, or the panel's venv does not exist yet: `bash regia/deploy/installa.sh`, which creates it or brings it in line with the lock, runs the tests and restarts the service (no `sudo`).
 
 `evennia reload` restarts only the Server process. If the Portal changes (for example [`game/server/conf/telnet.py`](game/server/conf/telnet.py) or the telnet settings) a full restart is needed, which also drops players' connections: `sudo systemctl restart cthulhumud`. Not `evennia restart` from a shell: the game would come back outside its unit, with no sandbox and no limits. "Restart" in the control room panel is fine instead: since 16 December 2026 the panel brings the game back up in a systemd user unit of its own, `cthulhumud-gioco`, with the same restrictions (see [`regia/LEGGIMI.md`](regia/LEGGIMI.md)). If the units in `deploy/systemd/` change, first `sudo bash deploy/systemd/install.sh`. If the static files change (for example the Codex PDFs), `../venv/bin/evennia collectstatic --noinput`. If `game/requirements.txt` changes, first `uv pip sync --python ../venv/bin/python --require-hashes requirements.txt` (see "Dependencies and tests" below).
 
-The live database, `game/server/evennia.db3`, is in the repo as a historical snapshot and is no longer updated. On Balthasar git must not touch it: `git update-index --skip-worktree game/server/evennia.db3` (already done), so a `git pull` that changed it would stop instead of overwriting the game in progress. Do not use `git checkout .`, `git stash` or `git reset --hard` in that folder. Secret files are `600` (`secret_settings.py`, the databases) and the project folder is `750`.
+The live database, `game/server/evennia.db3`, is in the repo as a historical snapshot and is no longer updated. On Balthasar git must not touch it: `git update-index --skip-worktree game/server/evennia.db3` (already done), so an update that changed it would stop instead of overwriting the game in progress. Do not use `git checkout .`, `git stash` or `git reset --hard` in that folder. Secret files are `600` (`secret_settings.py`, the databases) and the project folder is `750`.
 
 ### Dependencies and tests
 
@@ -425,7 +433,7 @@ Before putting an update live (of Evennia, Django, Twisted or any library) and a
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-The tests ([`game/tests/`](game/tests/), 192) use a test database that they create and delete on their own: the real database is not touched. They cover:
+The tests ([`game/tests/`](game/tests/), 237) use a test database that they create and delete on their own: the real database is not touched. They cover:
 
 - the game's hooks into Evennia: two languages, saving, input functions, internal names;
 - the permission matrix of 430 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
@@ -484,7 +492,7 @@ How it is built:
 - **outside the game**, `regia/`: the panel (Python, aiohttp and psutil in its own venv, `regia/venv`, from the lock `regia/requirements.txt`), user service `cthulhumud-regia` on `127.0.0.1:8106`, with login (password only as a scrypt hash in `regia/dati/config.json`, outside git), sessions, a limit on failed attempts, the telemetry archive and starting/stopping the game with `evennia`;
 - **Apache** publishes the panel under `/cthulhumud-admin/` (`regia/deploy/`): over https from anywhere, over http only from the home network and the VPN; from outside an http request goes to https.
 
-To update it after a `git pull`: `systemctl --user restart cthulhumud-regia` (the game is reloaded separately, with `evennia reload`, when `game/` changes).
+To update it after sending from Melchior: `systemctl --user restart cthulhumud-regia` (the game is reloaded separately, with `evennia reload`, when `game/` changes).
 
 Building the control room brought to light a bug in Evennia 6.1: when the interval of a running script was changed, Evennia marked it as stopped in the database and did not resume it after a restart. The regeneration script, which changes its interval on every tick, now corrects that flag itself.
 
@@ -552,7 +560,7 @@ The code has been through four successive audits. The last one, on 13 December 2
   - sleepers don't walk or fight;
   - GROWL, MESMERIZE and MAJESTY have a cost and leave teachers and merchants alone;
   - BESTOW, EMBRACE and WERE BITE ask for consent;
-  - doors work from both sides;
+  - doors work from both sides (the world has four of them since the seventh round);
   - monsters go back to their zone and don't see invisible characters.
 - **Magic:**
   - spells whose Italian name has an apostrophe can be cast;
@@ -613,6 +621,16 @@ Command errors no longer show players the traceback.
   - staff actions taken in game end up in the log;
   - the game started from the panel runs in its own sandboxed unit.
 
+**The game choices** (§ 16 of the report, 17 December 2026), decided by the user and applied in the seventh round, live since 19 December:
+
+- the eight advanced professions that required skills beyond the maximum can be reached: Charles Browning teaches weapons up to 85, the priest of Ulthar theology, Master Atal occultism up to 95;
+- characters born before 16 December also receive the 50 starting gold, once;
+- four doors without keys (Miskatonic, Synagogue, Barlow's Butcher Shop, Wingham), which open, close and reopen on their own after five minutes;
+- those asleep because of a spell have the same limits as those sleeping with SLEEP;
+- Werewolf Bite is an offer to accept with `were accept`;
+- the Dreamlands and the Yithian Library cannot be reached with anchors, Gate or Summon: you enter the dream only by dreaming;
+- if the connection drops during a fight, the character stays for 30 seconds and keeps fighting; reconnecting, you take it back with IC (`TEMPO_DI_GRAZIA_SECONDI`, adjustable from the control room). Outside combat a dropped connection logs you out at once, as before.
+
 **Live since 13 December 2026** on Balthasar, with all the fixes below. Acceptance testing in production covered:
 
 - the public website and web client;
@@ -654,7 +672,7 @@ Only telnet over IPv6 from outside remains to be tested.
 | Date | Milestone |
 |---|---|
 | 11 September 2026 | The Evennia game folder is born |
-| 12 September 2026 | Exhaustive scan of the original site: 1040 pages ([`research/REPORT.md`](research/REPORT.md)) |
+| 12 September 2026 | Exhaustive scan of the original site: 1040 pages (`research/REPORT.md`) |
 | 14 September 2026 | First full private backup; the Codex lands on the `/help/` page |
 | 15 September 2026 | systemd and watchdog, telnet over IPv6, website over HTTPS behind Apache, email notifications |
 | 15-16 September 2026 | The four non-human realms: built, populated, with automatic repopulation |
@@ -671,6 +689,9 @@ Only telnet over IPv6 from outside remains to be tested.
 | 15 December 2026 | The audit's unfair advantages fixed: theft, money, mana and XP from nothing, unbounded boosts, PK rules in a single place, vanishing NPCs |
 | 16 December 2026 | The staff hierarchy fixed: no more escalation from Builder or Admin to Developer powers |
 | 16 December 2026 | Control room and app fixed: passwords out of the logs, attempt limit under parallel requests, finite settings, waits and watchdog; Android app 1.0.1 |
+| 22 December 2026 | The private repository leaves GitHub: the code goes from Melchior to Balthasar over ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |
+| 22 December 2026 | The audit is complete: [logbook note 83](https://timrouter.dns.army/?post=83&lang=en) and X post |
+| 17 December 2026 | The game choices: teachers for the eight advanced professions, 50 gold for older characters too, four doors, magical sleep, Werewolf Bite to accept, no anchors in the dream, a 30-second grace period when the connection drops in combat |
 | 17 December 2026 | Minor findings, sixth round: Twisted 26.10, control-room panel in its own venv with aiohttp 3.14.5, website without external scripts, Codex lock; account and control-room leftovers |
 | 16 December 2026 | Android app 1.0.2 (live the same evening): the remaining app findings (APP-2…APP-26), updated toolchain (Gradle 9.9.4, AGP 9.5.3, Kotlin 2.5.0, targetSdk 37) |
 | 16 December 2026 | Minor findings, fourth round: two languages (active language, Evennia's texts, help outside the character and on the website, Italian account commands), README, command reference, Mudlet, GMCP, MSSP and dated Codex |

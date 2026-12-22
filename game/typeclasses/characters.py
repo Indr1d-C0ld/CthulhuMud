@@ -107,6 +107,11 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         self.db.appetito = 0
         self.db.sete = 0
         self.db.gold = ORO_INIZIALE    # Audit del 15 dicembre 2026 (ECO-17)
+        # Audit del 15 dicembre 2026 (ECO-17): il segno che la dotazione e'
+        # gia' stata data, perche' la fase di COSTRUISCIMONDO che la da' ai
+        # personaggi nati prima (world/costruisci_mondo.py:
+        # dai_oro_iniziale_mancante) non la dia due volte.
+        self.db.oro_iniziale_dato = True
         self.db.dollari = 0            # world/valute.py: le altre 4 valute regionali (Oro = db.gold)
         self.db.corone = 0
         self.db.rame = 0
@@ -371,7 +376,32 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         dal mondo come per un'uscita dal gioco."""
         if self.db.mente_altrove is not None:
             return
+        # Audit del 15 dicembre 2026 (CMB-9, decisione del 17 dicembre):
+        # chi perde la linea in combattimento resta nella stanza per il
+        # tempo di grazia e continua a battersi (world/grazia.py). QUIT,
+        # OOC e IC su un altro personaggio sono gia' rifiutati in
+        # combattimento, quindi qui arriva solo una disconnessione.
+        if not self.sessions.count() and self.location is not None:
+            from world.grazia import avvia_grazia
+
+            if avvia_grazia(self):
+                return
         super().at_post_unpuppet(account=account, session=session, **kwargs)
+
+    def esci_dal_mondo(self):
+        """L'uscita dal mondo di Evennia (DefaultCharacter.at_post_unpuppet:
+        messaggio alla stanza, prelogout_location, location None), per la
+        fine del tempo di grazia (world/grazia.py)."""
+        super().at_post_unpuppet(account=None, session=None)
+
+    def ferma_combattimento(self):
+        """Audit del 15 dicembre 2026 (CMB-9): finito lo scontro, chi e' in
+        tempo di grazia esce subito dal mondo (world/grazia.py)."""
+        super().ferma_combattimento()
+        if self.attributes.has("grazia"):
+            from world.grazia import fine_combattimento
+
+            fine_combattimento(self)
 
     def execute_cmd(self, raw_string, session=None, **kwargs):
         """FREEZE (Fase K, ventesima tornata, commands/cthulhu_staff.py):
@@ -453,7 +483,23 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
     def at_post_puppet(self, **kwargs):
         """Al login manda subito i dati GMCP: senza questo il client
         resterebbe senza mappa ne' barre fino al primo spostamento."""
-        super().at_post_puppet(**kwargs)
+        # Audit del 15 dicembre 2026 (CMB-9): chi si ricollega durante il
+        # tempo di grazia riprende il personaggio dov'e', in mezzo allo
+        # scontro. Niente «entra in gioco» alla stanza: non ne era uscito.
+        from world.grazia import combatte, termina_grazia
+
+        if termina_grazia(self) and combatte(self):
+            from world.lingua import _gettext_bilingue
+
+            self.account.db._last_puppet = self
+            self.msg(_gettext_bilingue("\nYou become |c{name}|n.\n").format(name=self.key))  # non tradurre: msgid di Evennia, gia' bilingue
+            self.msg(T("|gRiprendi il controllo: sei ancora nel mezzo del combattimento!|n",
+                       "|gYou take control again: you are still in the middle of the fight!|n"))
+            self.msg((self.at_look(self.location), {"type": "look"}), options=None)
+            self.location.msg_contents(T("{chi} torna in se'.", "{chi} comes back to their senses."),
+                                       mapping={"chi": self}, exclude=[self])
+        else:
+            super().at_post_puppet(**kwargs)
         # Audit del 15 dicembre 2026 (ECO-18): la data dell'ultimo ingresso,
         # per gli interessi bancari di chi non gioca da tempo (world/banca.py)
         from django.utils import timezone
@@ -553,12 +599,17 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
             return False, T("Non hai practice a sufficienza.", "You don't have enough practice.")
         skills = self.db.skills or {}
         attuale = skills.get(skill_id, 0)
-        if attuale >= CAP_LEARN:
+        # Audit del 15 dicembre 2026 (ECO-10): ogni insegnante ha il suo
+        # tetto per skill (db.tetti_insegnamento, world/insegnanti.py), di
+        # base CAP_LEARN: l'armaiolo porta le armi a 85, Atal l'occultismo a 95.
+        from world.insegnanti import tetto_learn
+        tetto = tetto_learn(insegnante, skill_id)
+        if attuale >= tetto:
             return False, T("{nome} non ha piu' nulla da insegnarti su questo.",
                             "{nome} has nothing more to teach you about this.").format(nome=N(insegnante))
         self.db.practices -= 1
         guadagno = random.randint(3, 10) if attuale == 0 else random.randint(1, 5)
-        skills[skill_id] = min(CAP_LEARN, attuale + guadagno)
+        skills[skill_id] = min(tetto, attuale + guadagno)
         self.db.skills = skills
         from world.skills import nome_skill
         return True, T("{nome} ti insegna {skill}: ora al {valore}%.", "{nome} teaches you {skill}: now at {valore}%.").format(

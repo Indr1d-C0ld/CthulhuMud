@@ -127,6 +127,9 @@ def _in_combattimento(personaggio):
 # comandi del personaggio, alias compresi), piu' tutti i comandi fuori dal
 # personaggio (OOC, QUIT, PAGE, canali, opzioni). Lo staff (Builder) non e'
 # toccato. Il movimento e' rifiutato in Character.at_pre_move.
+# Decisione dell'utente del 17 dicembre 2026: gli stessi limiti valgono per
+# chi e' addormentato da un incantesimo (sonno_che_limita), che pero' non
+# si sveglia da solo con WAKE o STAND.
 COMANDI_PERMESSI_NEL_SONNO = frozenset({
     "wake", "stand", "sleep", "rest", "look", "score", "help", "who", "quit",
     "inventory", "equipment", "affects", "experience", "skills", "spells",
@@ -141,6 +144,27 @@ COMANDI_PERMESSI_NEL_SONNO = frozenset({
 def dorme(personaggio):
     """Vero se il personaggio dorme per sua scelta (SLEEP)."""
     return _posizione(personaggio) == DORMENDO if getattr(personaggio, "db", None) else False
+
+
+def addormentato_magicamente(personaggio):
+    """Vero se un incantesimo (Sonno, Sonno Incantato, Sonno Maledetto) ha
+    addormentato il personaggio: db.stati["addormentato"], che scade da
+    solo (world/effetti.py:applica_stato)."""
+    if not getattr(personaggio, "db", None):
+        return False
+    return bool((personaggio.db.stati or {}).get("addormentato"))
+
+
+def sonno_che_limita(personaggio):
+    """Audit del 15 dicembre 2026 (CMB-15), decisione dell'utente del 17
+    dicembre: il sonno magico limita i comandi come quello di SLEEP. Ritorna
+    il messaggio da dare a chi prova un comando vietato, o None se il
+    personaggio non dorme."""
+    if addormentato_magicamente(personaggio):
+        return MESSAGGIO_SONNO_MAGICO
+    if dorme(personaggio):
+        return MESSAGGIO_SONNO
+    return None
 
 
 def comando_permesso_nel_sonno(personaggio, testo):
@@ -182,9 +206,27 @@ def comando_permesso_nel_sonno(personaggio, testo):
 
 MESSAGGIO_SONNO = T("Stai dormendo: prima svegliati (WAKE o STAND).",
                     "You are asleep: wake up first (WAKE or STAND).")
+# Audit del 15 dicembre 2026 (CMB-15): dal sonno magico non ci si sveglia da
+# soli; passa alla scadenza, o qualcuno ci sveglia con WAKE <nome>.
+MESSAGGIO_SONNO_MAGICO = T("Sei immerso/a in un sonno magico: non puoi farlo finche' non ti risvegli "
+                           "(passera' da solo, o qualcuno puo' svegliarti con WAKE).",
+                           "You are in a magical sleep: you can't do that until you wake up "
+                           "(it will pass on its own, or someone can wake you with WAKE).")
+
+
+def _rifiuto_sonno_magico(personaggio):
+    """Audit del 15 dicembre 2026 (CMB-15): REST, SLEEP, STAND e WAKE senza
+    bersaglio non svegliano ne' cambiano posizione a chi dorme per magia."""
+    if addormentato_magicamente(personaggio):
+        return False, T("Il tuo sonno non e' naturale: non riesci a svegliarti da solo/a.",
+                        "Your sleep is not natural: you cannot wake yourself up.")
+    return None
 
 
 def tenta_rest(personaggio):
+    rifiuto = _rifiuto_sonno_magico(personaggio)
+    if rifiuto:
+        return rifiuto
     posizione = _posizione(personaggio)
     if _in_combattimento(personaggio):
         # Audit del 15 dicembre 2026 (CMB-15)
@@ -202,6 +244,9 @@ def tenta_rest(personaggio):
 
 
 def tenta_sleep(personaggio):
+    rifiuto = _rifiuto_sonno_magico(personaggio)
+    if rifiuto:
+        return rifiuto
     posizione = _posizione(personaggio)
     if _in_combattimento(personaggio):
         # Audit del 15 dicembre 2026 (CMB-15)
@@ -221,6 +266,9 @@ def tenta_sleep(personaggio):
 
 
 def tenta_stand(personaggio):
+    rifiuto = _rifiuto_sonno_magico(personaggio)
+    if rifiuto:
+        return rifiuto
     if personaggio.db.incantesimo_in_corso:
         # helps/spell_casting.txt: "You can stop casting a spell by
         # using the STAND command" - vale anche se sei gia' in piedi.
@@ -275,9 +323,11 @@ def tenta_wake(personaggio, testo):
 
     bersaglio.db.posizione = IN_PIEDI
     if addormentato_magicamente:
-        stati = bersaglio.db.stati or {}
-        stati.pop("addormentato", None)
-        bersaglio.db.stati = stati
+        # Audit del 15 dicembre 2026 (CMB-15): con lo stato si toglie anche
+        # lo script della scadenza, che altrimenti annunciava piu' tardi un
+        # secondo risveglio
+        from world.effetti import rimuovi_stato
+        rimuovi_stato(bersaglio, "addormentato")
 
     # Fase K, ventiseiesima tornata: bug reale trovato dall'audit
     # Dreamlands - WAKE su un ALTRO personaggio non lo riportava mai dal

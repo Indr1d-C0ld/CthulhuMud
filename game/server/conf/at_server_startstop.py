@@ -76,7 +76,7 @@ def at_server_start():
     world/effetti.py, world/sottorazze.py, typeclasses/living.py)."""
     from evennia.scripts.models import ScriptDB
     from evennia.utils import logger
-    from evennia.utils import delay
+    from twisted.internet import reactor
 
     tipi_effimeri = (
         "typeclasses.scripts.StatoScadenzaScript",
@@ -157,7 +157,37 @@ def at_server_start():
     # Il controllo e' rinviato di qualche secondo perche' al momento di
     # at_server_start Evennia non ha ancora finito di riavviare gli
     # script persistenti, e li vedremmo tutti (falsamente) fermi.
-    delay(10, _verifica_battito_script_globali)
+    #
+    # Audit del 15 dicembre 2026 (CMB-9): qui c'era delay(10, ...). Ma
+    # at_server_start gira PRIMA che Evennia ricarichi i compiti
+    # persistenti (TASK_HANDLER.load, in at_post_portal_sync), e load()
+    # riscrive i compiti con lo stesso numero: il delay(10) prendeva il
+    # numero 1, il compito persistente salvato col numero 1 (la fine di un
+    # incantesimo, di un tempo di grazia) gli si sovrapponeva e scattava
+    # dopo 10 secondi invece che alla sua ora, e il battito non partiva
+    # piu'. Provato dal vivo con il tempo di grazia: uscita anticipata di
+    # 30 secondi dopo un reload. Si usa il reattore, fuori dal TaskHandler.
+    reactor.callLater(10, _verifica_battito_script_globali)
+
+    # Audit del 15 dicembre 2026 (CMB-9): rete di sicurezza del tempo di
+    # grazia (world/grazia.py). La scadenza e' un compito persistente che
+    # il TaskHandler esegue da solo alla ripartenza; se fosse andato perso,
+    # qui esce chi e' rimasto in grazia oltre la scadenza. Rinviato come
+    # il battito, dopo i compiti persistenti scaduti.
+    reactor.callLater(15, _ripulisci_grazie)
+
+
+def _ripulisci_grazie():
+    from evennia.utils import logger
+
+    try:
+        from world.grazia import ripulisci_all_avvio
+
+        usciti = ripulisci_all_avvio()
+        if usciti:
+            logger.log_info(f"at_server_start: {usciti} personaggi usciti dal mondo a tempo di grazia scaduto.")  # non tradurre
+    except Exception:
+        logger.log_trace("at_server_start: pulizia del tempo di grazia non riuscita")  # non tradurre
 
 
 def _verifica_battito_script_globali():

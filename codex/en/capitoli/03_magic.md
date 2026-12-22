@@ -58,7 +58,7 @@ No hostile spell reaches a character who is **not connected**: out of the game, 
 
 **Entranced creatures.** With **Charm Person** you keep at most **three** entranced creatures at a time, the same cap as RECRUIT followers; beyond that the cast is refused before you pay. **Create Figurine** really encloses the NPC: it disappears from the room and comes back only when the figurine is used.
 
-**Wolfbite.** It can be given only to another player who is in your group (FOLLOW and GROUP count as consent): never to yourself, never to an NPC.
+**Wolfbite.** It is no longer a hostile spell but an **offer**, like BESTOW and EMBRACE (decision of 17 December 2026): you cast it on another player who has no subrace yet, and they become a Werewolf (generation 4) only if they accept with **`WERE ACCEPT`** within two minutes, in the same room as whoever offered it. Never on yourself or on an NPC; no PK rules and no saving throw, and you no longer need to be in the same group. Whoever declines, or lets the two minutes pass, stays as they are (the caster's mana is spent).
 
 **Silence** and the corrosion of **Acid Rain**, like area damage, spare whoever cannot be attacked (newbies, merchants and the other service NPCs).
 
@@ -66,7 +66,7 @@ No hostile spell reaches a character who is **not connected**: out of the game, 
 
 Some rooms are **private** (tag `privata`, category `restrizioni_stanza`): you cannot create a **Psychic Anchor** or a **Material Anchor** there, **Gate** does not take you there, and **Teleport** and **Vision** never choose them. An anchor left in a room that later became private dissolves at the moment of the recall. COSTRUISCIMONDO marks **Limbo** private, the technical room where Evennia parks whoever is left without a room; staff can mark others with `tag <room> = privata:restrizioni_stanza`.
 
-Other rooms are **out of reach** (tag `fuori_portata`): the **Dreamlands** (Ulthar, Zoog Village, Dylath-Leen with the Bounty Office, the dream paths) and the **Yithian Library**, which you reach only through a mechanic (dreaming, abduction by the Yithians). **Teleport** and **Vision** never choose them; anchors and gates do work there.
+Other rooms are **out of reach** (tag `fuori_portata`): the **Dreamlands** (Ulthar, Zoog Village, Dylath-Leen with the Bounty Office, the dream paths) and the **Yithian Library**, which you reach only through a mechanic (dreaming, abduction by the Yithians). **Teleport** and **Vision** never choose them. Since 17 December 2026 (the user's decision) **you enter the dream only by dreaming**: in an out-of-reach room you cannot create a **Psychic Anchor** or a **Material Anchor**, and you cannot open a **Portal** or a **Divine Portal** from there; **Gate** and **Summon** do not take anyone into an out-of-reach room from outside (within the same zone, for example between two places in the Dreamlands, they work). An anchor created earlier in one of those rooms dissolves at the moment of the recall, and the other one counts if there is one. The refusals come before you pay the mana. You enter the Dreamlands, as always, with SLEEP and DREAM and with the Dream Magic spells.
 
 ### Spells that work only on objects
 
@@ -146,7 +146,7 @@ The complete registry (`world/spells.py`) counts **235 spells**, each with a ded
 | Portal | Portal | 25 | no | Creates a two-way arcane rift in space, similar in function to the Gate spell but handier for anyone who has to shuttle back and forth between two places. |
 | Remove Invis | Remove Invis | 10 | yes | Removes invisibility from an object in the caster's inventory, making it visible to everyone again. |
 | Shield | Shield | 20 | no | A more powerful version of Mana Shield: surrounds the caster with a sphere of arcane energy that improves armor class and reduces damage taken (you cannot have both shields active at once). |
-| ⚔ Sleep | Sleep | 15 | yes | Plunges the target into a deep sleep from which it can be very hard to wake them. |
+| ⚔ Sleep | Sleep | 15 | yes | Plunges the target into a deep sleep from which it can be very hard to wake them: like someone sleeping with SLEEP, they can use only information commands, and cannot wake on their own (see chapter 4). |
 | Strength (spell) | Strength (spell) | 12 | yes | Temporarily raises the target's Strength. |
 | ⚔ Summon | Summon | 25 | yes | Transports a character from another room to the caster's location; it is very hard to summon a higher-level character, and some rooms allow neither being summoned nor summoning. |
 | Summon Familier | Summon Familier | 25 | no | Calls up a creature to serve the caster, completely obedient to their orders; the kind of creature depends on the caster's alignment. |
@@ -189,7 +189,7 @@ The complete registry (`world/spells.py`) counts **235 spells**, each with a ded
 | ⚔ Dispel Good | Dispel Good | 18 | yes | Calls down divine wrath to damage a good enemy (see also Dispel Evil, its counterpart). |
 | ⚔ Earthquake | Earthquake | 28 | no | Violently shakes the ground beneath everyone in the room, caster excluded, dealing impact damage to all (original page missing from the scanned corpus: effect chosen by analogy with Chain Lightning/Call Lightning, other area spells that are already documented). |
 | ⚔ Energy Drain | Energy Drain | 20 | yes | Drains experience, mana and movement from the target. |
-| Gate | Gate | 20 | yes | Instantly transports the caster to the same room as a target character (some private or Immortal rooms cannot be reached this way). |
+| Gate | Gate | 20 | yes | Instantly transports the caster to the same room as a target character (it does not take you into private rooms, nor into the Dreamlands or the Yithian Library from outside). |
 | Holy Word | Holy Word | 28 | no | Summons a powerful angel that fights at the caster's side against an evil enemy. |
 | Know Alignment | Know Alignment | 8 | yes | Reveals the target's current alignment. |
 | Lesser Protection | Lesser Protection | 10 | no | A basic magical defense, coming before Globe of Protection/Sanctuary and cheaper than them (original page missing from the scanned corpus: effect chosen by analogy with the Harden Skin series, other "stepped" defensive spells that are already documented). |
@@ -201,7 +201,7 @@ The complete registry (`world/spells.py`) counts **235 spells**, each with a ded
 | ⚔ Poison (spell) | Poison (spell) | 12 | yes | Weakens the victim and lowers their fighting abilities by inflicting poison on them. |
 | Protection Evil | Protection Evil | 15 | no | Protects the caster from attacks by evil enemies, reducing damage taken from that alignment by a quarter (see also Protection Good, its counterpart). |
 | Protection Good | Protection Good | 15 | no | Protects the caster from attacks by good enemies, reducing damage taken from that alignment by a quarter (see also Protection Evil, its counterpart). |
-| Psychic Anchor | Psychic Anchor | 15 | no | Leaves part of the caster's psychic essence in a room, creating an anchor to return to with Word of Recall (private rooms cannot be anchored; the anchor breaks on death, on disconnection, or as soon as it is used). |
+| Psychic Anchor | Psychic Anchor | 15 | no | Leaves part of the caster's psychic essence in a room, creating an anchor to return to with Word of Recall (private and out-of-reach rooms, such as the Dreamlands, cannot be anchored; the anchor breaks on death, on disconnection, or as soon as it is used). |
 | Regeneration | Regeneration | 15 | yes | Increases the target's natural healing rate for as long as the spell lasts. |
 | Remove Curse | Remove Curse | 15 | yes | Removes an active curse from a character. |
 | Remove Fear | Remove Fear | 12 | yes | Cancels the effects of the Fear spell on a character, who would otherwise flee (or remain unable to attack) until the effect wears off on its own. |
@@ -275,7 +275,7 @@ The complete registry (`world/spells.py`) counts **235 spells**, each with a ded
 | Create Seed | Way of Nature | 10 | no | Creates the seed of a tree. |
 | Drain Vitality | Way of Nature | 15 | yes | Drains mana from a real tree, transferring it to the caster; the tree then rests for ten minutes. |
 | ⚔ Insect Curse | Way of Nature | 18 | no | Summons numerous swarms of low-level insects to infest the current area, tormenting anyone who is there. |
-| ⚔ Wolfbite | Way of Nature | 30 | yes | Turns the target into a werewolf. Only another player in your group: never yourself, never an NPC. |
+| Wolfbite | Way of Nature | 30 | yes | Offers the target the wolf's bite: they become a Werewolf if they accept with WERE ACCEPT within two minutes. Only another player with no subrace: never yourself, never an NPC. |
 
 #### Way of the Duellant
 
@@ -423,7 +423,7 @@ The complete registry (`world/spells.py`) counts **235 spells**, each with a ded
 | Mana Shield | Shield | 12 | no | Wraps the caster in a sphere of arcane energy that improves armor class and reduces damage taken: a weaker, cheaper version of Shield. |
 | Mana Storage | Brew | 0 | no | Consumes all of the caster's mana to create a small pill from it (about one fifth of the total), to be eaten later to recover it. |
 | Mana Transfer | Spell Casting | 10 | yes | Transfers part of the caster's mana to another character. |
-| Material Anchor | Psychic Anchor | 25 | no | Like Psychic Anchor, but creates a magical focal point that survives death, disconnection and even the use of Word of Recall - and can be used more than once. Like Psychic Anchor, it cannot be made in private places. |
+| Material Anchor | Psychic Anchor | 25 | no | Like Psychic Anchor, but creates a magical focal point that survives death, disconnection and even the use of Word of Recall - and can be used more than once. Like Psychic Anchor, it cannot be made in private or out-of-reach places. |
 | Power Word | Spell Casting | 8 | no | A generic spell whose effect depends on the word spoken and on the exact context (usually part of a quest): on its own it does nothing. |
 | ⚔ Primal Scream | Voice | 22 | yes | Uses arcane energy to amplify the caster's voice into a scream that damages the target. |
 | Refresh (spell) | Refresh | 8 | yes | Restores a small amount of movement. |

@@ -721,6 +721,10 @@ class CmdWere(MuxCommand):
     lo avvicina alla 1a generazione: diventa effettivo quando lui/lei lo
     accetta con WERE ACCEPT (entro due minuti). GROWL costa lumen e fa
     fuggire solo le creature ostili piu' deboli, dentro la loro zona.
+
+    WERE ACCEPT vale anche per chi non e' ancora Licantropo: accetta il
+    morso offerto con l'incantesimo Morso di Lupo (entro due minuti), e
+    da quel momento lo si e' per sempre.
     """
 
     help_en = """
@@ -743,6 +747,10 @@ class CmdWere(MuxCommand):
     brings them closer to the 1st generation: it takes effect when they
     accept it with WERE ACCEPT (within two minutes). GROWL costs lumen
     and only scares away weaker hostile creatures, within their own zone.
+
+    WERE ACCEPT also works for someone who is not a Werewolf yet: it
+    accepts the bite offered with the Wolfbite spell (within two
+    minutes), and from then on you are one for good.
     """
 
     key = "were"
@@ -750,10 +758,15 @@ class CmdWere(MuxCommand):
 
     def func(self):
         caller = self.caller
+        parti = self.args.split(None, 1) if self.args else []
+        # Audit del 15 dicembre 2026 (MAG-12): WERE ACCEPT serve anche a chi
+        # non e' ancora Licantropo, per accettare il Morso di Lupo.
+        if parti and parti[0].lower() in ("accept", "accetta") and caller.db.sottorazza is None:
+            caller.msg(accetta_induzione(caller, "were")[1])
+            return
         if caller.db.sottorazza != "were":
             caller.msg(T("Non sei un Licantropo.", "You are not a Werewolf."))
             return
-        parti = self.args.split(None, 1) if self.args else []
         if not parti:
             forma = T("animale", "animal") if caller.db.in_forma_animale else T("umana", "human")
             caller.msg(

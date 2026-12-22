@@ -33,8 +33,19 @@ _AUTO_PUPPET_ON_LOGIN = settings.AUTO_PUPPET_ON_LOGIN
 
 def in_combattimento(personaggio):
     """Vero se il personaggio sta combattendo (vale anche per i PNG
-    impersonati dallo staff o con MINDTRANSFER)."""
-    return bool(personaggio is not None and getattr(personaggio, "in_combattimento", False))
+    impersonati dallo staff o con MINDTRANSFER).
+
+    Revisione della tornata 7: anche chi e' attaccato e finora solo
+    mancato, che non ha ancora un bersaglio suo. E' la stessa condizione
+    del tempo di grazia (world.grazia.combatte): prima OOC, IC e CHARDELETE
+    passavano, e il personaggio restava nel mondo a combattere da solo."""
+    if personaggio is None:
+        return False
+    if getattr(personaggio, "in_combattimento", False):
+        return True
+    from world.grazia import combatte
+
+    return combatte(personaggio)
 
 
 # Audit del 15 dicembre 2026 (ACC-18): lo stesso divieto di QUIT (CMB-9)

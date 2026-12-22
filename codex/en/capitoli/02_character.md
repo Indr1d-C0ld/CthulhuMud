@@ -67,7 +67,7 @@ Besides the six base races, a character can become, **permanently and irreversib
 
 **Not specified by the source for Liches and Vampires**: no page describes a ritual or an entry quest for becoming a Lich or a Vampire *for the first time*. **Design choice of the port**: here it is an action reserved to the staff, through the command `SUBRACE <character> <lich|vampire|were>` (Builder+ permission, `commands/cthulhu_sottorazze.py:CmdSubrace`); players then spread on their own with BESTOW/EMBRACE/BITE.
 
-An important exception for **Weres**: the source also describes an ordinary, playable route, the spell **CAST WOLFBITE** (`helps/wolfbite.txt`: "The spell turns the target character into a werewolf. It requires the WAY OF NATURE skill."), unlike the CAST LICH spell, which the source explicitly flags as "currently disabled" and which therefore remains unimplemented in this port. WOLFBITE, on the other hand, is actually built (`world/magic.py:_effetto_wolfbite`). SUBRACE nonetheless remains available as a staff shortcut for Weres too.
+An important exception for **Weres**: the source also describes an ordinary, playable route, the spell **CAST WOLFBITE** (`helps/wolfbite.txt`: "The spell turns the target character into a werewolf. It requires the WAY OF NATURE skill."), unlike the CAST LICH spell, which the source explicitly flags as "currently disabled" and which therefore remains unimplemented in this port. WOLFBITE, on the other hand, is actually built (`world/magic.py:_effetto_wolfbite`): since 17 December 2026 it is an offer, which whoever receives it accepts with `WERE ACCEPT` within two minutes (see chapter 3). SUBRACE nonetheless remains available as a staff shortcut for Weres too.
 
 The maximum pool of each subrace (`pool_massimo()`) is tied to generation: it is **confirmed by the source** that a cap exists ("the more blood and power you can accumulate"); the exact formula, `max(20, 150 - generazione * 10)`, is an explicit **design choice**, linear, with a floor so as not to punish too harshly those far from the 1st generation. Likewise, the generation multiplier (`moltiplicatore_generazione()`, used to scale the effects of the various commands) is a design choice: 1st generation = x2, each additional generation lowers the multiplier by 10%, minimum x0.5.
 
@@ -119,6 +119,7 @@ Command: `WERE`, `WERE <subcommand> [arguments]`.
 | `HEAL` | `were heal [lumen]` | Heals HP; the base cost is 1/3 of your level, and it is confirmed by the source that any amount above the base **is not spent**. |
 | `REGEN` | `were regen <lumen>` | Applies a regeneration-over-time effect, similar to the Regeneration spell. |
 | `SENSE` | `were sense` | Reveals the current phase of the moon, even if it is not visible. |
+| `ACCEPT` | `were accept` | Accepts the offer received within two minutes: another Werewolf's lineage (`were bite`) or, for someone with no subrace yet, the **Wolfbite** (since 17 December 2026 it is an offer: you become a Werewolf only by accepting). It is the only WERE subcommand you can use without being a Werewolf. |
 
 **Boosts and renewals.** Every power of the three subraces costs at least 1 power, blood or lumen. Temporary boosts (subraces and spells) **do not stack**: renewing one that is still active brings it back to the original value plus the new bonus and restarts the duration. Until 15 December 2026 they stacked on every renewal, even when spending 0: 40 `were rage` gave +400 to hit.
 
@@ -204,7 +205,7 @@ There are 39 further professions (the in-game command, through a historical coun
 | Thief | `thief` | DEX | Refined thieving abilities; physical focus with some education. |
 | Warrior | `warrior` | STR | The art of battle, armed and unarmed, with a strong physical and combat focus. |
 
-Some access conditions mention deeds, e.g. Deed 59, "The Awakening", which can all be tracked in the game through the quest system (`world/quest.py`, `world/imprese.py`): none of the 39 advanced professions is left out of reach for lack of the deed system.
+Some access conditions mention deeds, e.g. Deed 59, "The Awakening", which can all be tracked in the game through the quest system (`world/quest.py`, `world/imprese.py`): none of the 39 advanced professions is left out of reach for lack of the deed system. Nor for skills: since 17 December 2026 every skill threshold of the advanced professions can be reached with PRACTICE or with a teacher (see "The teachers" below).
 
 **`QUEST LIST`** shows every quest (the Awakening and the 17 simple quests) with the id to use in `QUEST START`/`QUEST COMPLETE`, the deed it grants and what you still lack to complete it. Every quest has an Italian and an English id, both valid (for example `laurea` and `graduation`, `primo_caso` and `first_case`, `cavaliere_di_ulthar` and `knight_of_ulthar`): before, the ids appeared nowhere (audit of 15 December 2026, ECO-11). The "cult" condition (the Priest of Thanatos) is met by worshipping that god with `WORSHIP` (ECO-9: it used to check a field that nobody set, and the profession was out of reach).
 
@@ -228,9 +229,21 @@ When **PROF CHANGE** changes your profession, it applies a continuity rule **con
 |---|---|---|---|
 | **TRAIN** | `train`, `train <attribute>`, `train hp\|mana\|move\|practice\|sanity` | *Trains* (earned by gaining levels) | Raises an attribute by 1 point (the cost goes up by 1 train each time you train the same attribute: 1 train the 1st time, 2 the 2nd time, and so on, confirmed by the source, `helps/train.txt`), or raises maximum HP/mana/movement/practices/sanity. **Luck cannot be trained** (confirmed by the source: "Luck cannot even be trained"). |
 | **PRACTICE** | `practice`, `practice <skill>` | 1 *practice* | Improves on your own a skill you already have (even at rating 0), with no teacher. Random gain (in this port, 1-5 points), up to a cap of **75%** (`CAP_PRACTICE`), beyond which you need a teacher. |
-| **LEARN** | `learn <teacher> [skill]` | 1 *practice* | Learns or improves a skill from an NPC teacher present in the room (or from another player with the Teach skill, according to the source). Without a skill argument, it lists what the teacher can teach. It can introduce skills you never had before. Cap in this port: **90%** (`CAP_LEARN`); in any case, a teacher cannot take you beyond their own rating. |
+| **LEARN** | `learn <teacher> [skill]` | 1 *practice* | Learns or improves a skill from an NPC teacher present in the room (or from another player with the Teach skill, according to the source). Without a skill argument, it lists what the teacher can teach and how far. It can introduce skills you never had before. Cap in this port: **90%** (`CAP_LEARN`), but every teacher has their own cap per skill (the source: "An NPC can only teach a skill up to their own level in the skill"): the Arkham gunsmith takes weapons to **85%**, Master Atal of Ulthar takes occult to **95%**. |
 | **DEBATE** | `debate <character> <skill>` | Free in practices, but **drains movement** (15 points per round in this port) | A free debate with another character/NPC in the room about a skill both already know; **both** must know the Debating skill: the source warns that "not every character or NPC is capable of debating". You cannot debate with yourself, the room or an object (until 15 December 2026 you could, and they counted as Debating 0: free experience). Whoever has the higher Debating rating wins (with a random component); the winner gains XP and practices the skill, the loser loses a little of it. Cap in this port: **50%** (`CAP_DEBATE`). |
 | **RESEARCH** | `research <skill>` | Free | Shows the name, category, your current rating and the description of a skill: no growth, reference only. |
+
+**The teachers** (audit of 15 December 2026, ECO-10). Eight advanced professions asked for skills beyond the reachable maximum (sword, axe, dagger, spear and handgun 80-85, theology 80, occult 95), and nobody taught them: there are now three more teachers, and all 39 advanced professions can be reached.
+
+| Teacher | Where | Teaches | Up to |
+|---|---|---|---|
+| Dr. Henry Armitage | Miskatonic University, common room | 13 basic skills of the hub, occult and spells included | 90% |
+| Charles Browning, the gunsmith | Arkham, his shop on South Garrison Street | sword, axe, dagger, spear, handgun | 85% |
+| the temple priest | Ulthar, the temple fountain | theology | 90% |
+| Master Atal | Ulthar, the Great Temple | occult; spell casting | 95%; 90% |
+| Maro, the smith | Ulthar, his forge | forging, lore | 90% |
+
+Atal is the teacher the source names: "talk to Atal at the Temple of Bast in Ulthar... The foremost of these is probably Atal" (`guides_beamage.txt`). The raised cap applies only to occult and only with him.
 
 The three numeric caps (75/90/50%) and the random gains for PRACTICE/LEARN are not given as exact figures by the source (which does confirm that a hierarchy of effectiveness PRACTICE < LEARN < teaching between players exists) and are **design choices of the port**, easy to retune.
 

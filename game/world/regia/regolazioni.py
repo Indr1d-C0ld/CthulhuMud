@@ -119,6 +119,15 @@ _VOCI = [
      "Probabilita' che non ci siano missioni",  # non tradurre
      "Percentuale di richieste di missione a cui l'ufficio risponde che non c'e' nulla.",  # non tradurre
      "percento", 0, 100),
+    # ------------------------------------------------------- combattimento
+    # Audit del 15 dicembre 2026 (CMB-9, decisione del 17 dicembre 2026)
+    ("TEMPO_DI_GRAZIA_SECONDI", "world.grazia", "Combattimento",
+     "Tempo di grazia alla caduta della linea (secondi)",  # non tradurre
+     "Se a un giocatore che combatte cade la connessione, il personaggio resta nella stanza e "  # non tradurre
+     "continua a battersi per questi secondi; chi si ricollega in tempo lo riprende con IC. "  # non tradurre
+     "0 = esce subito (la caduta della linea torna a essere una fuga). Vale per le cadute "  # non tradurre
+     "successive al cambio.",  # non tradurre
+     "int", 0, 300),
     # --------------------------------------------------------------- magia
     ("TEMPO_LANCIO_SECONDI", "world.magic", "Magia",
      "Tempo di lancio (secondi)",  # non tradurre

@@ -34,3 +34,17 @@ class Exit(ObjectParent, DefaultExit):
         voce = DIREZIONI.get((self.key or "").strip().lower())
         if voce:
             imposta_inglese(self, nome=voce[0], alias=voce[1])
+
+    def at_failed_traverse(self, traversing_object, **kwargs):
+        """Audit del 15 dicembre 2026 (CMB-31): ora che il mondo ha porte
+        vere (world/porte.py), chi va contro una porta chiusa riceveva il
+        generico «You cannot go there.» di Evennia, senza capire perche' ne'
+        come passare. Ora sa che e' una porta chiusa e come aprirla."""
+        if self.db.chiusa:
+            from world.lingua import T, Testo, nome_per
+            from world.porte import porta
+            traversing_object.msg(T("{Porta} e' chiusa (OPEN {uscita} per aprirla).",
+                                    "{Porta} is closed (OPEN {uscita} to open it).").format(
+                Porta=porta(self, True), uscita=Testo(self.key, nome_per(self, "en"))))
+            return
+        super().at_failed_traverse(traversing_object, **kwargs)

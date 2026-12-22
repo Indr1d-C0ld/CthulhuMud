@@ -185,6 +185,16 @@ POPOLAMENTO = [
      T("fucine e fabbri", "forges and smiths")),
     ("world.popola_cristalli_focus", "popola_cristalli_focus",
      T("cristalli focus", "focus crystals")),
+    # Audit del 15 dicembre 2026 (ECO-10): l'armaiolo di Arkham, il sacerdote
+    # e il Maestro Atal di Ulthar insegnano le skill che otto professioni
+    # avanzate chiedono oltre i tetti di PRACTICE e LEARN. Dopo i negozi e i
+    # terapeuti, che sono due di loro.
+    ("world.insegnanti", "insegna_skill_avanzate",
+     T("insegnanti di armi, teologia e occultismo", "teachers of weapons, theology and occult")),
+    # Audit del 15 dicembre 2026 (CMB-31): porte senza chiavi, aperte, negli
+    # edifici dove la fonte le descrive. Solo attributi e lock: non crea oggetti.
+    ("world.porte", "metti_porte_degli_edifici",
+     T("porte degli edifici (senza chiavi)", "building doors (no keys)")),
 
     # --- Manutenzione ---
     # Per ultima: completa gli attributi di base mancanti di chi e' stato
@@ -202,6 +212,10 @@ POPOLAMENTO = [
     # devono scegliere. Solo tag, nessun oggetto: idempotente.
     ("world.magic", "marca_stanze_riservate",
      T("stanze private e fuori portata per la magia di movimento", "private and out-of-reach rooms for movement magic")),
+    # Audit del 15 dicembre 2026 (ECO-17): i 50 oro iniziali, una volta
+    # sola, ai personaggi nati prima che la creazione li desse.
+    ("world.costruisci_mondo", "dai_oro_iniziale_mancante",
+     T("oro iniziale ai personaggi nati prima che esistesse", "starting gold for characters born before it existed")),
 ]
 
 # Fase 3 - script globali: i "battiti" del mondo.
@@ -388,6 +402,44 @@ def riallinea_mostri_al_bestiario():
         if aggiunti:
             toccati[mostro.id] = aggiunti
     return toccati
+
+
+# Audit del 15 dicembre 2026 (ECO-17), decisione dell'utente del 17
+# dicembre: i 50 oro iniziali anche ai personaggi nati prima. La dotazione
+# alla nascita (typeclasses/characters.py, ORO_INIZIALE) e' in esercizio
+# dal reload della terza tornata, il 16 dicembre 2026 alle 17:18 UTC
+# (commit e10a6fc, ANALISI_2026-12-15.md § 12): chi e' nato da allora l'ha
+# gia' ricevuta, anche se non porta ancora il segno db.oro_iniziale_dato
+# (che la creazione mette solo dal 17 dicembre).
+from datetime import datetime, timezone
+
+ORO_INIZIALE_ALLA_NASCITA_DAL = datetime(2026, 12, 16, 17, 18, tzinfo=timezone.utc)
+
+
+def dai_oro_iniziale_mancante():
+    """Da' ORO_INIZIALE, una volta sola, a ogni personaggio giocante che non
+    l'ha mai ricevuto, e lo segna con db.oro_iniziale_dato. Chi e' nato dopo
+    ORO_INIZIALE_ALLA_NASCITA_DAL viene solo segnato. Non crea oggetti;
+    idempotente: al secondo giro non trova nessuno. Ritorna
+    {"dati": [id], "segnati": [id]}."""
+    from evennia.objects.models import ObjectDB
+    from typeclasses.characters import ORO_INIZIALE
+    esito = {"dati": [], "segnati": []}
+    for personaggio in ObjectDB.objects.filter(db_typeclass_path="typeclasses.characters.Character"):
+        if personaggio.attributes.get("oro_iniziale_dato"):
+            continue
+        if personaggio.db_date_created and personaggio.db_date_created >= ORO_INIZIALE_ALLA_NASCITA_DAL:
+            esito["segnati"].append(personaggio.id)
+        else:
+            personaggio.db.gold = (personaggio.db.gold or 0) + ORO_INIZIALE
+            esito["dati"].append(personaggio.id)
+            if personaggio.sessions.count():
+                personaggio.msg(T("Ricevi {oro} oro: la dotazione iniziale che i personaggi nati prima "
+                                  "non avevano avuto.",
+                                  "You receive {oro} gold: the starting allowance that characters born "
+                                  "earlier never got.").format(oro=ORO_INIZIALE))
+        personaggio.db.oro_iniziale_dato = True
+    return esito
 
 
 def _esegui(modulo, funzione, descrizione, esito, verboso):

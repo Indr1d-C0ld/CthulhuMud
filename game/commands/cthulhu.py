@@ -526,6 +526,11 @@ class CmdLearn(Command):
     Uso:
       learn <insegnante>
       learn <insegnante> <skill>
+
+    Senza skill elenca che cosa insegna e fino a che punto: di solito
+    fino al 90%, ma qualche maestro va oltre (il Maestro Atal di Ulthar
+    porta l'occultismo al 95%) e l'armaiolo di Arkham insegna le armi
+    fino all'85%.
     """
 
     help_en = """
@@ -534,6 +539,10 @@ class CmdLearn(Command):
     Usage:
       learn <teacher>
       learn <teacher> <skill>
+
+    Without a skill it lists what the teacher teaches and how far: usually
+    up to 90%, but some masters go further (Master Atal of Ulthar takes
+    occult to 95%) and the Arkham gunsmith teaches weapons up to 85%.
     """
     key = "learn"
     locks = "cmd:all()"
@@ -546,7 +555,10 @@ class CmdLearn(Command):
             caller.msg(T("Uso: learn <insegnante> [skill]", "Usage: learn <teacher> [skill]"))
             return
         parti = args.split(None, 1)
-        insegnante = caller.search(parti[0])
+        # Audit del 15 dicembre 2026 (ECO-10): l'insegnante si cerca fra chi e'
+        # nella stanza, non nella stanza stessa («learn browning» nella
+        # Bottega di Charles Browning era ambiguo)
+        insegnante = caller.search(parti[0], location=caller.location) if caller.location else None
         if not insegnante:
             return
         insegnabili = insegnante.db.skills_insegnabili or []
@@ -557,8 +569,12 @@ class CmdLearn(Command):
         if len(parti) == 1:
             righe = [T("{nome} puo' insegnarti:", "{nome} can teach you:").format(
                 nome=insegnante.get_display_name(caller))]
+            # Audit del 15 dicembre 2026 (ECO-10): ogni insegnante ha il suo
+            # tetto per skill (world/insegnanti.py), e il giocatore lo vede
+            from world.insegnanti import tetto_learn
             for sid in insegnabili:
-                righe.append(f"  {nome_skill(sid)}")
+                righe.append(T("  {skill} (fino a {tetto}%)", "  {skill} (up to {tetto}%)").format(
+                    skill=nome_skill(sid), tetto=tetto_learn(insegnante, sid)))
             caller.msg(unisci("\n", righe))
             return
         skill_id = _trova_skill_per_nome(parti[1])
@@ -2218,7 +2234,9 @@ class CmdQuit(MuxCommand):
     Switch:
       all - disconnette tutte le sessioni connesse
 
-    Non si puo' uscire nel mezzo di un combattimento: prima FLEE.
+    Non si puo' uscire nel mezzo di un combattimento: prima FLEE. Se
+    in combattimento cade la linea, il personaggio resta per 30 secondi
+    e continua a battersi: ricollegati e riprendilo con IC.
     """
 
     help_en = """
@@ -2230,7 +2248,9 @@ class CmdQuit(MuxCommand):
     Switch:
       all - disconnects all connected sessions
 
-    You can't quit in the middle of a fight: FLEE first.
+    You can't quit in the middle of a fight: FLEE first. If your
+    connection drops during a fight, your character stays for 30 seconds
+    and keeps fighting: reconnect and take it back with IC.
     """
     key = "quit"
     switch_options = ("all",)
@@ -2246,7 +2266,10 @@ class CmdQuit(MuxCommand):
         sessioni = account.sessions.all() if "all" in self.switches else [self.session]
         for sessione in sessioni:
             puppet = getattr(sessione, "puppet", None)
-            if puppet is not None and getattr(puppet, "in_combattimento", False):
+            # revisione della tornata 7: anche chi e' attaccato e non ha ancora
+            # un bersaglio suo (la condizione del tempo di grazia)
+            from commands.cthulhu_account import in_combattimento
+            if puppet is not None and in_combattimento(puppet):
                 account.msg(T("Non puoi uscire nel mezzo di un combattimento! Prova prima a fuggire (FLEE).",
                               "You can't quit in the middle of a fight! Try to FLEE first."),
                             session=self.session)

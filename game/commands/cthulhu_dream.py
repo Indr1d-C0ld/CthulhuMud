@@ -220,6 +220,14 @@ class CmdWake(Command):
         caller = self.caller
 
         if not self.args.strip():
+            # Audit del 15 dicembre 2026 (CMB-15): dal sonno magico (anche il
+            # sogno di Sonno Incantato e Sonno Maledetto) non ci si sveglia da
+            # soli: passa alla scadenza, o qualcuno ci sveglia con WAKE <nome>.
+            from world.posizione import addormentato_magicamente
+            if addormentato_magicamente(caller):
+                from world.posizione import tenta_stand
+                caller.msg(tenta_stand(caller)[1])
+                return
             if getattr(caller, "in_combattimento", False) and in_dreamlands(caller.location):
                 # Audit del 15 dicembre 2026 (CMB-9): vedi CmdDream. Chi dorme
                 # nel sogno pero' si puo' alzare in piedi (senza uscire dal

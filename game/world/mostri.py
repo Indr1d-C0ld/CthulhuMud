@@ -477,7 +477,14 @@ def tenta_aggro(npc, personaggio):
     if not _puo_notare(npc, personaggio):
         return False
     from world.esperienza import livello_effettivo
-    from world.pk import puo_aggredire, responsabile
+    from world.pk import e_scollegato, puo_aggredire, responsabile
+
+    # Revisione della tornata 7: nessun mostro comincia un combattimento con
+    # un giocatore che non c'e' (scollegato, o nel tempo di grazia dopo la
+    # caduta della linea: world/grazia.py). Prima solo i PNG controllati
+    # passavano da questa regola.
+    if e_scollegato(personaggio, npc):
+        return False
 
     if responsabile(npc) is not npc:
         # Audit del 15 dicembre 2026 (MAG-5): un Guardiano degli Antichi,

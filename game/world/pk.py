@@ -179,9 +179,20 @@ def responsabile(attaccante):
     return corrente
 
 
-def e_scollegato(personaggio):
+MESSAGGIO_SCOLLEGATO = T("{nome} non e' in gioco in questo momento.",
+                         "{nome} is not in the game right now.")
+
+
+def e_scollegato(personaggio, attaccante=None):
     """Vero per un personaggio giocante senza nessuna sessione collegata:
-    fuori dal gioco, non puo' difendersi ne' fuggire."""
+    fuori dal gioco, non puo' difendersi ne' fuggire.
+
+    Audit del 15 dicembre 2026 (CMB-9): nel tempo di grazia dopo la caduta
+    della linea (world/grazia.py) il personaggio resta nella stanza e
+    combatte. Per chi sta gia' combattendo con lui (`attaccante`, o chi lo
+    controlla) non e' scollegato: lo scontro continua con mosse speciali e
+    incantesimi. Per tutti gli altri si': nessuno comincia un nuovo
+    combattimento con un giocatore che non c'e'."""
     if not hasattr(personaggio, "is_typeclass") or not personaggio.is_typeclass(
         "typeclasses.characters.Character", exact=False
     ):
@@ -189,9 +200,16 @@ def e_scollegato(personaggio):
     if getattr(personaggio.db, "yithian_originale", None):
         return False
     try:
-        return not personaggio.sessions.count()
+        if personaggio.sessions.count():
+            return False
     except Exception:
         return False
+    if attaccante is not None:
+        from world.grazia import in_grazia, ingaggiati
+
+        if in_grazia(personaggio) and ingaggiati(personaggio, attaccante):
+            return False
+    return True
 
 
 def uccidi_o_murder(attaccante, bersaglio, comando_murder):
@@ -202,6 +220,11 @@ def uccidi_o_murder(attaccante, bersaglio, comando_murder):
     # che si puo' forzare diventando criminali).
     if e_intoccabile(bersaglio):
         return False, messaggio_intoccabile(bersaglio)
+    # Audit del 15 dicembre 2026 (CMB-9): un giocatore rimasto nella stanza
+    # per il tempo di grazia (linea caduta in combattimento) lo attacca
+    # solo chi combatteva gia' con lui.
+    if e_scollegato(bersaglio, attaccante):
+        return False, MESSAGGIO_SCOLLEGATO.format(nome=N(bersaglio))
     # Un PNG controllato (seguace, evocato) risponde alle regole del suo
     # padrone, e il padrone diventa criminale al suo posto (audit del 15
     # dicembre 2026, CMB-3).
@@ -256,11 +279,10 @@ def puo_aggredire(attaccante, bersaglio):
         # un evocato o un seguace non si rivolta contro chi lo controlla
         return False, T("{nome} non si rivolta contro chi lo controlla.",
                         "{nome} will not turn on its master.").format(nome=N(attaccante))
-    if e_scollegato(bersaglio):
+    if e_scollegato(bersaglio, attaccante):
         # Audit del 15 dicembre 2026 (MAG-8, MAG-9): Agonia e voodoo
         # uccidevano a distanza chi non era nemmeno collegato.
-        return False, T("{nome} non e' in gioco in questo momento.",
-                        "{nome} is not in the game right now.").format(nome=N(bersaglio))
+        return False, MESSAGGIO_SCOLLEGATO.format(nome=N(bersaglio))
     return uccidi_o_murder(attaccante, bersaglio, comando_murder=False)
 
 

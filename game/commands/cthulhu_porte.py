@@ -10,8 +10,9 @@ sempre e solo una direzione, mai un nome di stanza o di oggetto.
 
 from evennia import Command
 
-from world.lingua import T, porta
-from world.porte import trova_uscita, apri, chiudi, blocca, sblocca, tenta_scasso
+from world.lingua import T
+# Audit del 15 dicembre 2026 (CMB-31): «la porta verso nord», non solo «nord»
+from world.porte import porta, trova_uscita, apri, chiudi, blocca, sblocca, tenta_scasso
 
 
 class CmdOpenPorta(Command):

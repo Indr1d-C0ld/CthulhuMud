@@ -67,7 +67,7 @@ Oltre alle sei razze base, un personaggio può diventare — in modo **permanent
 
 **Non specificato dalla fonte per Lich e Vampiro**: nessuna pagina descrive un rituale o una quest d'ingresso per diventare la *prima volta* un Lich o un Vampiro. **Scelta di design del porting**: qui è un'azione riservata allo staff, tramite il comando `SUBRACE <personaggio> <lich|vampire|were>` (permesso Builder+, `commands/cthulhu_sottorazze.py:CmdSubrace`) — i giocatori poi si espandono da soli con BESTOW/EMBRACE/BITE.
 
-Eccezione importante per i **Were**: la fonte descrive anche una via ordinaria e giocabile, l'incantesimo **CAST WOLFBITE** (`helps/wolfbite.txt`: "The spell turns the target character into a werewolf. It requires the WAY OF NATURE skill.") — a differenza dell'incantesimo CAST LICH, che la fonte segnala esplicitamente come "currently disabled" e che quindi resta non implementato in questo porting. WOLFBITE è invece realmente costruito (`world/magic.py:_effetto_wolfbite`). SUBRACE resta comunque disponibile come scorciatoia per lo staff anche per i Were.
+Eccezione importante per i **Were**: la fonte descrive anche una via ordinaria e giocabile, l'incantesimo **CAST WOLFBITE** (`helps/wolfbite.txt`: "The spell turns the target character into a werewolf. It requires the WAY OF NATURE skill.") — a differenza dell'incantesimo CAST LICH, che la fonte segnala esplicitamente come "currently disabled" e che quindi resta non implementato in questo porting. WOLFBITE è invece realmente costruito (`world/magic.py:_effetto_wolfbite`): dal 17 dicembre 2026 è un'offerta, che chi la riceve accetta con `WERE ACCEPT` entro due minuti (vedi il capitolo 3). SUBRACE resta comunque disponibile come scorciatoia per lo staff anche per i Were.
 
 Il pool massimo di ciascuna sottorazza (`pool_massimo()`) è legato alla generazione: **confermato dalla fonte** che un tetto esiste ("the more blood and power you can accumulate"); la formula esatta — `max(20, 150 - generazione * 10)` — è una **scelta di design** esplicita, lineare, con un minimo per non punire troppo chi è lontano dalla 1ª generazione. Allo stesso modo, il moltiplicatore di generazione (`moltiplicatore_generazione()`, usato per scalare gli effetti dei vari comandi) è una scelta di design: 1ª generazione = x2, ogni generazione in più riduce il moltiplicatore del 10%, minimo x0.5.
 
@@ -119,6 +119,7 @@ Comando: `WERE`, `WERE <sottocomando> [argomenti]`.
 | `HEAL` | `were heal [lumen]` | Cura HP; il costo base è 1/3 del livello, ed è confermato dalla fonte che qualunque quantità oltre la base **non viene spesa**. |
 | `REGEN` | `were regen <lumen>` | Applica un effetto di rigenerazione nel tempo, analogo all'incantesimo Rigenerazione. |
 | `SENSE` | `were sense` | Rivela la fase lunare attuale, anche se non visibile. |
+| `ACCEPT` | `were accept` | Accetta l'offerta ricevuta entro due minuti: il lignaggio di un altro Licantropo (`were bite`) o, per chi non ha ancora una sottorazza, il **Morso di Lupo** (dal 17 dicembre 2026 è un'offerta: si diventa Licantropo solo accettando). È l'unico sottocomando di WERE che si può usare senza essere Licantropi. |
 
 **Potenziamenti e rinnovi.** Ogni potere delle tre sottorazze costa almeno 1 di potere, sangue o lumen. I potenziamenti temporanei (sottorazze e incantesimi) **non si sommano**: rinnovarne uno ancora attivo lo riporta al valore originale più il nuovo bonus e fa ripartire la durata. Fino al 15 dicembre 2026 si sommavano a ogni rinnovo, anche spendendo 0: 40 `were rage` davano +400 a colpire.
 
@@ -204,7 +205,7 @@ Sono 39 professioni ulteriori (il comando in gioco, per storico refuso di conteg
 | Ladro | Thief | DEX | Abilità di furto raffinate; focus fisico con un po' di istruzione. |
 | Guerriero | Warrior | STR | Arte della battaglia, armata e disarmata, con forte focus fisico e di combattimento. |
 
-Alcune condizioni di accesso citano "imprese" (deed) — es. Deed 59, "Il Risveglio" — che sono tutte tracciabili in gioco tramite il sistema di quest (`world/quest.py`, `world/imprese.py`): nessuna delle 39 professioni avanzate resta irraggiungibile per mancanza del sistema di imprese.
+Alcune condizioni di accesso citano "imprese" (deed) — es. Deed 59, "Il Risveglio" — che sono tutte tracciabili in gioco tramite il sistema di quest (`world/quest.py`, `world/imprese.py`): nessuna delle 39 professioni avanzate resta irraggiungibile per mancanza del sistema di imprese. Nemmeno per le skill: dal 17 dicembre 2026 ogni soglia di skill delle professioni avanzate si può raggiungere con PRACTICE o con un insegnante (vedi sotto, «Gli insegnanti»).
 
 **`QUEST LIST`** elenca tutte le quest (il Risveglio e le 17 quest semplici) con l'id da usare in `QUEST START`/`QUEST COMPLETE`, l'impresa che assegnano e che cosa manca per completarle. Ogni quest ha un id italiano e uno inglese, validi tutti e due (per esempio `laurea` e `graduation`, `primo_caso` e `first_case`, `cavaliere_di_ulthar` e `knight_of_ulthar`): prima gli id non comparivano da nessuna parte (audit del 15 dicembre 2026, ECO-11). La condizione «cult» (il Sacerdote di Thanatos) si soddisfa adorando quella divinità con `WORSHIP` (ECO-9: prima guardava un campo che nessuno impostava, e la professione era irraggiungibile).
 
@@ -228,9 +229,21 @@ Confermato dalla fonte (`helps/prof.txt`):
 |---|---|---|---|
 | **TRAIN** | `train`, `train <attributo>`, `train hp\|mana\|movimento\|practice\|sanity` | *Train* (guadagnati salendo di livello) | Aumenta un attributo di 1 punto (il costo sale di 1 train ogni volta che si allena lo stesso attributo: 1ª volta 1 train, 2ª volta 2, ecc. — confermato dalla fonte, `helps/train.txt`), oppure aumenta HP/mana/movimento/practice/sanity massimi. **Fortuna non è allenabile** (confermato dalla fonte: "Luck cannot even be trained"). |
 | **PRACTICE** | `practice`, `practice <skill>` | 1 *practice* | Migliora da soli una skill già posseduta (anche a rating 0), senza insegnante. Guadagno casuale (in questo porting 1-5 punti), fino a un tetto di **75%** (`CAP_PRACTICE`) oltre il quale serve un insegnante. |
-| **LEARN** | `learn <insegnante> [skill]` | 1 *practice* | Impara o migliora una skill da un NPC insegnante presente nella stanza (o da un altro giocatore con la skill Insegnare/TEACH, secondo la fonte). Senza argomento skill, elenca cosa l'insegnante può insegnare. Può introdurre skill mai possedute prima. Tetto in questo porting: **90%** (`CAP_LEARN`); un insegnante non può comunque portare oltre il proprio stesso rating. |
+| **LEARN** | `learn <insegnante> [skill]` | 1 *practice* | Impara o migliora una skill da un NPC insegnante presente nella stanza (o da un altro giocatore con la skill Insegnare/TEACH, secondo la fonte). Senza argomento skill, elenca cosa l'insegnante può insegnare e fin dove. Può introdurre skill mai possedute prima. Tetto in questo porting: **90%** (`CAP_LEARN`), ma ogni insegnante ha il suo tetto per skill (la fonte: "An NPC can only teach a skill up to their own level in the skill"): l'armaiolo di Arkham porta le armi all'**85%**, il Maestro Atal di Ulthar l'occultismo al **95%**. |
 | **DEBATE** | `debate <personaggio> <skill>` | Gratuito in practice, ma **drena movimento** (15 punti a round in questo porting) | Dibattito gratuito con un altro personaggio/NPC presente nella stanza su una skill già conosciuta da entrambi; richiede che **tutti e due** conoscano la skill Dibattito (Debating): la fonte avverte che "not every character or NPC is capable of debating". Non si dibatte con se stessi, con la stanza o con un oggetto (fino al 15 dicembre 2026 si poteva, e valevano Dibattito 0: esperienza gratis). Vince chi ha il rating di Dibattito più alto (con una componente casuale); il vincitore guadagna XP e pratica la skill, il perdente ne perde un po'. Tetto in questo porting: **50%** (`CAP_DEBATE`). |
 | **RESEARCH** | `research <skill>` | Gratuito | Mostra nome, categoria, il proprio rating attuale e la descrizione di una skill — nessuna crescita, solo consultazione. |
+
+**Gli insegnanti** (audit del 15 dicembre 2026, ECO-10). Otto professioni avanzate chiedevano skill oltre il massimo ottenibile (spada, ascia, pugnale, lancia e pistola 80-85, teologia 80, occultismo 95), e nessuno le insegnava: ora ci sono tre insegnanti in più, e tutte le 39 professioni avanzate sono ottenibili.
+
+| Insegnante | Dove | Insegna | Fino a |
+|---|---|---|---|
+| Dr. Henry Armitage | Miskatonic University, sala comune | 13 skill di base dell'hub, occultismo e incantesimi compresi | 90% |
+| Charles Browning, l'armaiolo | Arkham, la sua bottega in Via Garrison Sud | spada, ascia, pugnale, lancia, pistola | 85% |
+| il sacerdote del tempio | Ulthar, la fontana del tempio | teologia | 90% |
+| Maestro Atal | Ulthar, il Grande Tempio | occultismo; lancio degli incantesimi | 95%; 90% |
+| Maro, il fabbro | Ulthar, la sua fucina | forgiatura, conoscenza (lore) | 90% |
+
+Atal è l'insegnante che la fonte nomina: "talk to Atal at the Temple of Bast in Ulthar... The foremost of these is probably Atal" (`guides_beamage.txt`). Il tetto alzato vale solo per l'occultismo e solo con lui.
 
 I tre tetti numerici (75/90/50%) e i guadagni casuali per PRACTICE/LEARN non sono specificati con cifre esatte dalla fonte (che pure conferma l'esistenza di una gerarchia PRACTICE < LEARN < insegnamento tra giocatori in efficacia) e sono **scelte di design del porting**, facili da ritarare.
 

@@ -148,12 +148,17 @@ def _bloccato_dal_sonno(puppet, txt):
     """Audit del 15 dicembre 2026 (CMB-15): chi dorme (SLEEP) puo' usare
     solo WAKE, STAND e i comandi d'informazione; restano liberi i comandi
     fuori dal personaggio (OOC, QUIT, PAGE, canali). Vedi
-    world/posizione.py:comando_permesso_nel_sonno."""
+    world/posizione.py:comando_permesso_nel_sonno. Decisione dell'utente
+    del 17 dicembre: lo stesso vale per chi e' addormentato da un
+    incantesimo. Ritorna il messaggio da dare, o None se il comando passa."""
     try:
-        from world.posizione import comando_permesso_nel_sonno, dorme
-        return dorme(puppet) and not comando_permesso_nel_sonno(puppet, txt)
+        from world.posizione import comando_permesso_nel_sonno, sonno_che_limita
+        messaggio = sonno_che_limita(puppet)
+        if messaggio and not comando_permesso_nel_sonno(puppet, txt):
+            return messaggio
     except Exception:
-        return False
+        pass
+    return None
 
 
 def text(session, *args, **kwargs):
@@ -192,14 +197,10 @@ def text(session, *args, **kwargs):
                       "|rYou are frozen: you cannot enter commands.|n"))
         session.update_session_counters()
         return
-    if (
-        txt is not None
-        and puppet is not None
-        and not _e_staff(session)
-        and _bloccato_dal_sonno(puppet, txt)
-    ):
-        from world.posizione import MESSAGGIO_SONNO
-        session.msg(MESSAGGIO_SONNO)
+    sonno = (_bloccato_dal_sonno(puppet, txt)
+             if txt is not None and puppet is not None and not _e_staff(session) else None)
+    if sonno:
+        session.msg(sonno)
         session.update_session_counters()
         return
     if txt is not None and not _e_staff(session):

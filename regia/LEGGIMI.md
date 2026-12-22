@@ -137,7 +137,7 @@ ha un venv suo, `regia/venv` (fuori da git), con le versioni e gli hash di
 dipendenze dirette in [`requirements.in`](requirements.in)). I pacchetti Debian
 `python3-aiohttp` e `python3-psutil` non servono più (audit del 15 dicembre
 2026, AGG-3: l'aiohttp 3.11 di Debian ha ancora decine di CVE aperte).
-Il codice arriva con il repo in `~/Claude/balthasar-cthulhumud` (`git pull`).
+Il codice arriva con il repo in `~/Claude/balthasar-cthulhumud` (da Melchior, `bash strumenti/invia_balthasar.sh`).
 
 1. Servizio utente, senza sudo (crea o allinea il venv al lock, crea `dati/` e
    la configurazione dall'esempio, lancia i test, installa e avvia
@@ -160,7 +160,7 @@ Il codice arriva con il repo in `~/Claude/balthasar-cthulhumud` (`git pull`).
    ```
 
 Il pannello sarà su `https://<Balthasar>/cthulhumud-admin/`.
-Per aggiornarlo: `git pull`, poi `systemctl --user restart cthulhumud-regia`
+Per aggiornarlo: l'invio da Melchior, poi `systemctl --user restart cthulhumud-regia`
 (il gioco non si ferma). Se è cambiato `requirements.txt`, al posto del
 riavvio si rilancia `bash deploy/installa.sh`, che allinea il venv e riavvia.
 Per aggiornare una libreria: cambiare `requirements.in` e rigenerare il lock

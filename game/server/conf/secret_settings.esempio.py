@@ -19,4 +19,4 @@ SECRET_KEY = "cambiami-change-me"
 # password nothing is sent, see world/notifiche.py).
 EMAIL_HOST_USER = ""
 EMAIL_HOST_PASSWORD = ""
-DEFAULT_FROM_EMAIL = "CthulhuMud <noreply@example.com>"
+DEFAULT_FROM_EMAIL = "CthulhuMud <noreply@example.com>"  # non tradurre
