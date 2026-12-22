@@ -388,6 +388,15 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
                 return
         super().at_post_unpuppet(account=account, session=session, **kwargs)
 
+    def at_server_shutdown(self):
+        """Decisione dell'utente del 22 dicembre 2026: allo spegnimento del
+        server niente tempo di grazia (world/grazia.py:IN_SPEGNIMENTO).
+        Evennia chiama questo hook prima di scollegare gli account."""
+        super().at_server_shutdown()
+        from world.grazia import segnala_spegnimento
+
+        segnala_spegnimento()
+
     def esci_dal_mondo(self):
         """L'uscita dal mondo di Evennia (DefaultCharacter.at_post_unpuppet:
         messaggio alla stanza, prelogout_location, location None), per la

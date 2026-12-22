@@ -280,10 +280,12 @@ def lancia_incantesimo(caster, spell_id, bersaglio=None, testo=None, rituale=Fal
     # Audit del 15 dicembre 2026 (MAG-10): le stanze private e fuori portata
     # si rifiutano prima di pagare il mana (l'effetto ricontrolla, perche'
     # nel tempo di lancio ci si puo' spostare).
-    if spell_id in ("psychic_anchor", "material_anchor") and _ancoraggio_vietato(caster.location):
+    if spell_id in ("psychic_anchor", "material_anchor") and _ancoraggio_vietato(caster.location, caster):
         return False, NON_ANCORABILE
-    if spell_id in ("portal", "divine_portal") and _ancoraggio_vietato(caster.location):
-        return False, T("Da qui non riesci ad aprire un varco.", "You cannot open a portal from here.")
+    if spell_id in ("portal", "divine_portal"):
+        rifiuto = _rifiuto_portale(caster)
+        if rifiuto:
+            return False, rifiuto
     if spell_id == "gate" and bersaglio is not None and _arrivo_vietato(_stanza_di(bersaglio), caster.location):
         return False, NON_RAGGIUNGIBILE
     if spell_id in ("summon", "summon_old") and bersaglio is not None \
@@ -1449,6 +1451,7 @@ def _effetto_remove_invis(caster, bersaglio, testo):
 #   per decisione dell'utente del 17 dicembre 2026, niente ancore, niente
 #   Portale da li', e niente Varco o Evocazione che ci portino da fuori
 #   (_ancoraggio_vietato, _arrivo_vietato). Dentro la zona ci si sposta.
+#   Eccezione del 22 dicembre 2026: uno Yithiano ancora la sua Biblioteca.
 CATEGORIA_RESTRIZIONI_STANZA = "restrizioni_stanza"
 TAG_STANZA_PRIVATA = "privata"
 TAG_FUORI_PORTATA = "fuori_portata"
@@ -1495,9 +1498,37 @@ def _zona_riservata(stanza):
     return stanza.id
 
 
-def _ancoraggio_vietato(stanza):
-    """Ne' Ancora Psichica ne' Ancora Materiale: stanze private e fuori portata."""
-    return _stanza_privata(stanza) or _stanza_fuori_portata(stanza)
+def _ancoraggio_vietato(stanza, caster=None):
+    """Ne' Ancora Psichica ne' Ancora Materiale: stanze private e fuori portata.
+    Decisione dell'utente del 22 dicembre 2026: con `caster`, uno Yithiano
+    puo' ancorare la Biblioteca Yithiana, che e' casa sua. Vale la razza del
+    corpo che lancia (come per i cristalli focus). I Portali chiamano senza
+    `caster`: un varco farebbe entrare chiunque."""
+    if _stanza_privata(stanza):
+        return True
+    if not _stanza_fuori_portata(stanza):
+        return False
+    return not (caster is not None and caster.db.race == "yithian"
+                and _zona_riservata(stanza) == "biblioteca")
+
+
+NESSUN_VARCO_DA_QUI = T("Da qui non riesci ad aprire un varco.", "You cannot open a portal from here.")
+NESSUN_VARCO_VERSO_ANCORA = T(
+    "Il luogo che hai ancorato non ammette varchi: puoi tornarci solo con Parola di Richiamo.",
+    "The place you anchored admits no portals: you can return there only with Word of Recall.")
+
+
+def _rifiuto_portale(caster):
+    """Il messaggio di rifiuto di Portale e Portale Divino, o None: ne' da
+    una stanza privata o fuori portata, ne' verso un'ancora in una di quelle
+    (l'ancora di uno Yithiano nella Biblioteca)."""
+    if _ancoraggio_vietato(caster.location):
+        return NESSUN_VARCO_DA_QUI
+    ancora = caster.db.ancora_psichica
+    if ancora and getattr(ancora, "pk", None) and not _ancoraggio_vietato(ancora, caster) \
+            and _ancoraggio_vietato(ancora):
+        return NESSUN_VARCO_VERSO_ANCORA
+    return None
 
 
 def _arrivo_vietato(destinazione, origine):
@@ -1518,7 +1549,7 @@ def _dissolvi_ancore_vietate(caster):
     dissolta = False
     for campo in ("ancora_materiale", "ancora_psichica"):
         vecchia = caster.attributes.get(campo)
-        if vecchia is not None and getattr(vecchia, "pk", None) and _ancoraggio_vietato(vecchia):
+        if vecchia is not None and getattr(vecchia, "pk", None) and _ancoraggio_vietato(vecchia, caster):
             caster.attributes.remove(campo)
             caster.msg(magia(T("L'ancora che avevi lasciato in {luogo} si dissolve: quel luogo la respinge.",
                                "The anchor you left in {luogo} dissolves: that place repels it.").format(luogo=N(vecchia))))
@@ -1627,7 +1658,7 @@ def _effetto_gate(caster, bersaglio, testo):
 
 def _effetto_psychic_anchor(caster, bersaglio, testo):
     # Audit del 15 dicembre 2026 (MAG-10): ne' private ne' fuori portata
-    if _ancoraggio_vietato(caster.location):
+    if _ancoraggio_vietato(caster.location, caster):
         caster.msg(NON_ANCORABILE)
         return
     caster.db.ancora_psichica = caster.location
@@ -1670,8 +1701,9 @@ def _effetto_portal(caster, bersaglio, testo):
     # una stanza riservata non si apre un varco, che da fuori porterebbe
     # dentro chiunque lo attraversi.
     _dissolvi_ancore_vietate(caster)
-    if _ancoraggio_vietato(caster.location):
-        caster.msg(T("Da qui non riesci ad aprire un varco.", "You cannot open a portal from here."))
+    rifiuto = _rifiuto_portale(caster)
+    if rifiuto:
+        caster.msg(rifiuto)
         return
     ancora = caster.db.ancora_psichica
     if not ancora or not ancora.pk:
@@ -3645,8 +3677,9 @@ def _effetto_divine_portal(caster, bersaglio, testo):
         return
     # Audit del 15 dicembre 2026 (MAG-10): come il Portale
     _dissolvi_ancore_vietate(caster)
-    if _ancoraggio_vietato(caster.location):
-        caster.msg(T("Da qui non riesci ad aprire un varco.", "You cannot open a portal from here."))
+    rifiuto = _rifiuto_portale(caster)
+    if rifiuto:
+        caster.msg(rifiuto)
         return
     ancora = caster.db.ancora_psichica
     if not ancora or not ancora.pk:
@@ -3919,7 +3952,7 @@ def _effetto_material_anchor(caster, bersaglio, testo):
     # ancore nelle stanze private. E il nome della stanza nella lingua di
     # chi legge (MAG-17), non la chiave italiana.
     # Decisione dell'utente del 17 dicembre: anche le stanze fuori portata
-    if _ancoraggio_vietato(caster.location):
+    if _ancoraggio_vietato(caster.location, caster):
         caster.msg(NON_ANCORABILE)
         return
     caster.db.ancora_materiale = caster.location

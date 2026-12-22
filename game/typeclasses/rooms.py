@@ -40,6 +40,12 @@ class Room(ObjectParent, DefaultRoom):
             return T("E' troppo buio per vedere qualcosa.", "It is too dark to see anything.")
         return super().return_appearance(looker, **kwargs)
 
+    def get_display_exits(self, looker, **kwargs):
+        """L'elenco delle uscite segna le porte chiuse (decisione
+        dell'utente del 22 dicembre 2026, CMB-31): vedi
+        typeclasses/exits.py:Exit.get_display_name."""
+        return super().get_display_exits(looker, elenco_uscite=True, **kwargs)
+
     def at_object_receive(self, obj, source_location, **kwargs):
         """NPC ostili con db.attacca_a_vista (vedi world/mostri.py,
         Fase G/H) attaccano un personaggio giocante non appena entra

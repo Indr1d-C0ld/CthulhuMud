@@ -258,3 +258,61 @@ class TestRevisioneTornata7(EvenniaTest):
         self.assertEqual(self.char2.sessions.count(), 0)
         self.assertFalse(tenta_aggro(png, self.char2))
         self.assertIsNone(png.db.combat_target)
+
+
+class TestDecisioniDel22Dicembre(_Base):
+    """Decisioni dell'utente del 22 dicembre 2026: nessun mostro nuovo
+    contro chi e' in grazia, e nessuna grazia allo spegnimento."""
+
+    def _mostro(self, nome):
+        mostro = create.create_object("typeclasses.npcs.NPC", key=nome, location=self.room1)
+        mostro.db.hp = mostro.db.hp_max = 100
+        mostro.db.ostile = True
+        mostro.db.bestiario_chiave = "ghoul"
+        return mostro
+
+    def test_nessun_mostro_accorre_contro_chi_e_in_grazia(self):
+        self.ghoul.db.bestiario_chiave = "ghoul"
+        altro = self._mostro("altro ghoul")
+        self.ghoul.avvia_combattimento(self.char1)   # attaccato e mancato
+        self._cade_la_linea()
+        self.assertTrue(grazia.in_grazia(self.char1))
+        self.char1.avvia_combattimento(self.ghoul)   # il contrattacco
+        self.assertIs(self.char1.db.combat_target, self.ghoul)
+        self.assertIsNone(altro.db.combat_target)
+
+    def test_chi_e_collegato_li_richiama_ancora(self):
+        self.ghoul.db.bestiario_chiave = "ghoul"
+        altro = self._mostro("altro ghoul")
+        self.char1.avvia_combattimento(self.ghoul)
+        self.assertIs(altro.db.combat_target, self.char1)
+
+    def test_la_follia_altrui_non_lo_attacca(self):
+        from world.pk import e_scollegato
+
+        self._combatti()
+        self._cade_la_linea()
+        self.assertTrue(e_scollegato(self.char1, self.char2))
+        from world import sanita
+
+        visti = []
+        with mock.patch("world.sanita.random.choice", side_effect=lambda voci: visti.extend(voci) or voci[0]), \
+                mock.patch.object(self.char2, "avvia_combattimento"):
+            sanita.applica_azione_erratica(self.char2, "attacca_a_caso")
+        self.assertIn(self.ghoul, visti)
+        self.assertNotIn(self.char1, visti)
+
+    def test_spegnimento_senza_grazia(self):
+        self.addCleanup(setattr, grazia, "IN_SPEGNIMENTO", False)
+        self._combatti()
+        self.char2.at_server_shutdown()   # Evennia lo chiama su tutti gli oggetti
+        self._cade_la_linea()
+        self.assertIsNone(self.char1.location)
+        self.assertEqual(self.char1.db.prelogout_location, self.room1)
+        self.assertFalse(self.char1.attributes.has("grazia"))
+        self.assertIsNone(self.char1.db.combat_target)
+        self.assertIsNone(self.ghoul.db.combat_target)
+
+    def test_il_reload_non_e_uno_spegnimento(self):
+        self.char1.at_server_reload()
+        self.assertFalse(grazia.IN_SPEGNIMENTO)

@@ -383,3 +383,77 @@ class TestStanzeFuoriPortata(EvenniaTest):
         self.char1.db.ancora_psichica = self.room2
         magic._effetto_portal(self.char1, None, None)
         self.assertFalse([u for u in self.sogno.exits if "varco" in u.key])
+
+    # ---- decisione dell'utente del 22 dicembre 2026: gli Yithiani
+
+    def _biblioteca(self):
+        return _stanza("Biblioteca", "yithian_library_prova", "start_room")
+
+    def test_yithiano_ancora_la_sua_biblioteca(self):
+        from world import magic
+        biblioteca = self._biblioteca()
+        for razza, attesa in (("human", None), ("yithian", biblioteca)):
+            self.char1.db.race = razza
+            self.char1.location = biblioteca
+            magic._effetto_psychic_anchor(self.char1, None, None)
+            magic._effetto_material_anchor(self.char1, None, None)
+            self.assertEqual(self.char1.db.ancora_psichica, attesa, razza)
+            self.assertEqual(self.char1.db.ancora_materiale, attesa, razza)
+        self.char1.location = self.room1
+        magic._effetto_word_of_recall(self.char1, None, None)
+        self.assertEqual(self.char1.location, biblioteca)
+        # il sogno resta vietato anche a loro
+        self.char1.location = self.sogno
+        self.char1.db.ancora_materiale = None
+        magic._effetto_material_anchor(self.char1, None, None)
+        self.assertIsNone(self.char1.db.ancora_materiale)
+
+    def test_nessun_portale_verso_la_biblioteca(self):
+        """Un varco farebbe entrare chiunque: si rifiuta, senza sciogliere
+        l'ancora e senza spendere mana."""
+        from world import magic
+        biblioteca = self._biblioteca()
+        self.char1.db.race = "yithian"
+        self.char1.db.ancora_psichica = biblioteca
+        self.char1.db.fame = 50
+        magic._effetto_portal(self.char1, None, None)
+        magic._effetto_divine_portal(self.char1, None, None)
+        self.assertFalse([u for u in list(self.room1.exits) + list(biblioteca.exits) if "varco" in u.key])
+        self.assertEqual(self.char1.db.ancora_psichica, biblioteca)
+        self.assertEqual(self.char1.db.fame, 50)
+        self.char1.db.skills = {"spell_casting": 100, "portal": 100}
+        self.char1.db.mana = 1000
+        ok, _ = magic.lancia_incantesimo(self.char1, "portal", None)
+        self.assertFalse(ok)
+        self.assertEqual(self.char1.db.mana, 1000)
+
+    def test_chi_non_e_piu_yithiano_perde_l_ancora(self):
+        from world import magic
+        self.char1.db.race = "human"
+        self.char1.db.ancora_materiale = self._biblioteca()
+        magic._effetto_word_of_recall(self.char1, None, None)
+        self.assertEqual(self.char1.location, self.room1)
+        self.assertFalse(self.char1.attributes.has("ancora_materiale"))
+
+
+class TestPorteInElenco(EvenniaTest):
+    """Decisioni dell'utente del 22 dicembre 2026: LOOK segna le porte
+    chiuse, e la regia regola dopo quanto si riaprono."""
+
+    def test_look_segna_la_porta_chiusa(self):
+        uscita = _uscita("fuori", self.room1, self.room2)
+        for lingua, attesa in (("it", "fuori (chiusa)"), ("en", "out (closed)")):
+            with mock.patch("typeclasses.objects.lingua_di", return_value=lingua), \
+                    mock.patch("world.lingua.lingua_di", return_value=lingua):
+                uscita.db.chiusa = False
+                self.assertNotIn(attesa, self.room1.return_appearance(self.char1))
+                uscita.db.chiusa = True
+                self.assertIn(attesa, self.room1.return_appearance(self.char1))
+                self.assertNotIn("(", uscita.get_display_name(self.char2))
+
+    def test_regolazione_della_regia(self):
+        from world import porte
+        from world.regia import regolazioni
+        voce = regolazioni.PER_CHIAVE["SECONDI_PORTA_CHIUSA"]
+        self.assertEqual(regolazioni._modulo(voce), porte)
+        self.assertEqual(porte.SECONDI_PORTA_CHIUSA, 300)

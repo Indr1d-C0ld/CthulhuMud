@@ -35,6 +35,16 @@ class Exit(ObjectParent, DefaultExit):
         if voce:
             imposta_inglese(self, nome=voce[0], alias=voce[1])
 
+    def get_display_name(self, looker=None, elenco_uscite=False, **kwargs):
+        """Nell'elenco delle uscite di una stanza (typeclasses/rooms.py:
+        get_display_exits) una porta chiusa si vede: «fuori (chiusa)».
+        Altrove il nome resta quello."""
+        nome = super().get_display_name(looker, **kwargs)
+        if elenco_uscite and self.db.chiusa:
+            from world.lingua import T, lingua_di
+            nome += T(" (chiusa)", " (closed)").per(lingua_di(looker))
+        return nome
+
     def at_failed_traverse(self, traversing_object, **kwargs):
         """Audit del 15 dicembre 2026 (CMB-31): ora che il mondo ha porte
         vere (world/porte.py), chi va contro una porta chiusa riceveva il

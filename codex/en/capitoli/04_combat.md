@@ -126,7 +126,7 @@ A monster with `insegue_chi_fugge` (the equivalent of the source's `HUNTER`/`TRA
 - **if the fight ends earlier** (opponent dead or fled, flight with `WIMPY`) it leaves at once: the grace period only exists so that nobody escapes a fight;
 - **if it dies** the death of a disconnected character applies (§3): it comes back in the respawn room at the next login.
 
-During the grace period the character does not show as connected (`WHO`, admin panel), and **only those who were already fighting it** can attack it, special moves and spells included: for everyone else it *"is not in the game right now"*. The deadline survives `reload` and restarts: if the server stays down longer than 30 seconds, the character leaves as soon as it is back up. Outside combat nothing changes: a dropped connection makes you leave at once. Before the grace period, a dropped connection was a free escape.
+During the grace period the character does not show as connected (`WHO`, admin panel), and **only those who were already fighting it** can attack it, special moves and spells included: for everyone else it *"is not in the game right now"*. Since 22 December 2026 monsters do not start a new fight with it either: they do not come to the aid of the one it is fighting. The deadline survives `reload` and restarts: if the server stays down longer than 30 seconds, the character leaves as soon as it is back up. If it is instead **the server shutting down** that disconnects a player in combat, there is no grace period: the fight closes and the character leaves at once. `BOOT` and bans count as a dropped connection. Outside combat nothing changes: a dropped connection makes you leave at once. Before the grace period, a dropped connection was a free escape.
 
 ## 3. Death
 

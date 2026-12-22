@@ -90,7 +90,7 @@ Nel codice ci sono **7.448 testi bilingui** (`T(italiano, inglese)`), nessuno ri
 | **204** | social | **401** | comandi (social compresi) |
 | **6** | società segrete | **18** | missioni, più 18 imprese |
 | **≈ 67.000** | righe di Python (71.000 con la regia) | **157 + 153** | pagine di Codex, in italiano e in inglese |
-| **7.481** | testi bilingui | **47** | regolazioni del gioco dal pannello di regia |
+| **7.481** | testi bilingui | **48** | regolazioni del gioco dal pannello di regia |
 
 Le razze sono Umani, Profondi, Mi-Go, Shoggoth, Yithiani e Zoog. Fra le società ci sono la Loggia Massonica di Arkham, l'Ordine Esoterico di Dagon e i Guerrieri della Luce.
 
@@ -422,7 +422,7 @@ Prima di mettere in esercizio un aggiornamento (di Evennia, Django, Twisted o di
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-I test ([`game/tests/`](game/tests/), 237) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
+I test ([`game/tests/`](game/tests/), 247) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
 
 - gli agganci del gioco dentro Evennia: due lingue, salvataggi, funzioni d'ingresso, nomi interni;
 - la matrice dei permessi di 430 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
@@ -620,6 +620,12 @@ Gli errori dei comandi non mostrano più il traceback ai giocatori.
 - nelle Dreamlands e nella Biblioteca Yithiana non si arriva con ancore, Varco ed Evocazione: nel sogno si entra solo sognando;
 - se cade la linea in combattimento, il personaggio resta 30 secondi e continua a battersi; chi si ricollega lo riprende con IC (`TEMPO_DI_GRAZIA_SECONDI`, regolabile dalla regia). Fuori dal combattimento la caduta della linea fa uscire subito, come prima.
 
+**Le scelte minori** (22 dicembre 2026), decise dall'utente, in esercizio dallo stesso giorno:
+
+- nel tempo di grazia nemmeno i mostri aprono uno scontro nuovo, e lo spegnimento del server non dà grazia: il combattimento si chiude e il personaggio esce subito;
+- uno Yithiano può ancorare la Biblioteca Yithiana e tornarci con Parola di Richiamo, ma non aprirci un Portale;
+- `LOOK` segna le porte chiuse, e la regia regola dopo quanto si riaprono (`SECONDI_PORTA_CHIUSA`, 5 minuti).
+
 **In esercizio dal 13 dicembre 2026** su Balthasar, con tutte le correzioni qui sotto. Il collaudo in esercizio ha toccato:
 
 - il sito e il client web pubblici;
@@ -679,6 +685,7 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 16 dicembre 2026 | Corretta la gerarchia dello staff: niente più scalate da Builder o da Admin ai poteri del Developer |
 | 16 dicembre 2026 | Corrette regia e app: password fuori dai registri, limite ai tentativi in parallelo, regolazioni finite, attese e watchdog; app Android 1.0.1 |
 | 22 dicembre 2026 | Il repository privato lascia GitHub: il codice passa da Melchior a Balthasar via ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |
+| 22 dicembre 2026 | Le scelte minori: tempo di grazia, ancore degli Yithiani, porte chiuse in `LOOK` |
 | 22 dicembre 2026 | L'audit è concluso: [nota 83 del diario](https://timrouter.dns.army/?post=83) e post per X |
 | 17 dicembre 2026 | Le scelte di gioco: insegnanti per le otto professioni avanzate, 50 oro anche ai vecchi personaggi, quattro porte, sonno magico, Morso di Lupo da accettare, niente ancore nel sogno, tempo di grazia di 30 secondi quando cade la linea in combattimento |
 | 17 dicembre 2026 | Voci minori, sesta tornata: Twisted 26.10, pannello in un venv suo con aiohttp 3.14.5, sito senza script esterni, lock del Codex; residui di account e regia |

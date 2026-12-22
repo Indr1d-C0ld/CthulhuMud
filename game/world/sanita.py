@@ -163,10 +163,14 @@ def applica_azione_erratica(personaggio, azione):
                                        "You wander aimlessly and end up heading {uscita}.").format(uscita=N(uscita))))
             personaggio.move_to(uscita.destination, quiet=True)
     elif azione == "attacca_a_caso":
+        from world.pk import e_scollegato
         stanza = personaggio.location
         candidati = [
             o for o in stanza.contents
             if o is not personaggio and getattr(o, "vivo", False)
+            # chi non e' in gioco, o e' nel tempo di grazia, non si attacca
+            # (decisione dell'utente del 22 dicembre 2026)
+            and not e_scollegato(o, personaggio)
         ] if stanza else []
         if candidati:
             bersaglio = random.choice(candidati)

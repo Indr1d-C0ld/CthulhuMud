@@ -538,6 +538,12 @@ def tenta_assist(npc_attaccato, attaccante):
     scatta solo se l'aggressore NON e' un mostro del bestiario."""
     if attaccante.attributes.has("bestiario_chiave"):
         return
+    # Decisione dell'utente del 22 dicembre 2026: chi e' nel tempo di grazia
+    # (world/grazia.py) finisce lo scontro che aveva, senza prenderne altri.
+    # Contrattaccando richiamava contro di se' i mostri della stanza.
+    from world.grazia import in_grazia
+    if in_grazia(attaccante):
+        return
     if not npc_attaccato.attributes.has("bestiario_chiave") or not npc_attaccato.location:
         return
     for altro in list(npc_attaccato.location.contents):

@@ -167,6 +167,7 @@ def at_server_start():
     # dopo 10 secondi invece che alla sua ora, e il battito non partiva
     # piu'. Provato dal vivo con il tempo di grazia: uscita anticipata di
     # 30 secondi dopo un reload. Si usa il reattore, fuori dal TaskHandler.
+    # Segnalato a monte il 22 dicembre 2026: evennia/evennia#4035.
     reactor.callLater(10, _verifica_battito_script_globali)
 
     # Audit del 15 dicembre 2026 (CMB-9): rete di sicurezza del tempo di

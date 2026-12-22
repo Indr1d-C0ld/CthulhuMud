@@ -126,7 +126,7 @@ Un mostro con `insegue_chi_fugge` (equivalente ai flag `HUNTER`/`TRACKER` della 
 - **se lo scontro finisce prima** (avversario morto o fuggito, fuga con `WIMPY`) esce subito: la grazia serve solo a non sfuggire al combattimento;
 - **se muore** vale la morte da scollegato (§3): rientra nella stanza di respawn al prossimo collegamento.
 
-Durante la grazia il personaggio non risulta collegato (`WHO`, regia) e lo possono attaccare, anche con mosse speciali e incantesimi, **solo quelli che combattevano già con lui**: per gli altri *"non è in gioco in questo momento"*. La scadenza sopravvive a `reload` e riavvii: se il server resta spento oltre i 30 secondi, il personaggio esce appena riparte. Fuori dal combattimento non cambia niente: la caduta della linea fa uscire subito. Prima della grazia la caduta della linea era una fuga gratuita.
+Durante la grazia il personaggio non risulta collegato (`WHO`, regia) e lo possono attaccare, anche con mosse speciali e incantesimi, **solo quelli che combattevano già con lui**: per gli altri *"non è in gioco in questo momento"*. Dal 22 dicembre 2026 nemmeno i mostri aprono uno scontro nuovo con lui: non accorrono in aiuto di quello che sta combattendo. La scadenza sopravvive a `reload` e riavvii: se il server resta spento oltre i 30 secondi, il personaggio esce appena riparte. Se invece è **lo spegnimento del server** a scollegare un giocatore che combatte, non c'è grazia: il combattimento si chiude e il personaggio esce subito. `BOOT` e ban contano come una linea caduta. Fuori dal combattimento non cambia niente: la caduta della linea fa uscire subito. Prima della grazia la caduta della linea era una fuga gratuita.
 
 ## 3. Morte
 

@@ -98,7 +98,7 @@ The code holds **7,448 bilingual texts** (`T(italian, english)`), none left in I
 | **204** | socials | **401** | commands (socials included) |
 | **6** | secret societies | **18** | quests, plus 18 deeds |
 | **≈ 67,000** | lines of Python (71,000 with the control room) | **157 + 153** | pages of Codex, in Italian and in English |
-| **7,481** | bilingual texts | **47** | game settings from the control room |
+| **7,481** | bilingual texts | **48** | game settings from the control room |
 
 The races are Humans, Deep Ones, Mi-Go, Shoggoths, Yithians and Zoogs. The societies include the Masonic Lodge of Arkham, the Esoteric Order of Dagon and the Warriors of Light.
 
@@ -433,7 +433,7 @@ Before putting an update live (of Evennia, Django, Twisted or any library) and a
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-The tests ([`game/tests/`](game/tests/), 237) use a test database that they create and delete on their own: the real database is not touched. They cover:
+The tests ([`game/tests/`](game/tests/), 247) use a test database that they create and delete on their own: the real database is not touched. They cover:
 
 - the game's hooks into Evennia: two languages, saving, input functions, internal names;
 - the permission matrix of 430 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
@@ -631,6 +631,12 @@ Command errors no longer show players the traceback.
 - the Dreamlands and the Yithian Library cannot be reached with anchors, Gate or Summon: you enter the dream only by dreaming;
 - if the connection drops during a fight, the character stays for 30 seconds and keeps fighting; reconnecting, you take it back with IC (`TEMPO_DI_GRAZIA_SECONDI`, adjustable from the control room). Outside combat a dropped connection logs you out at once, as before.
 
+**The minor choices** (22 December 2026), decided by the user, live since the same day:
+
+- during the grace period monsters do not start a new fight either, and a server shutdown gives no grace: the fight closes and the character leaves at once;
+- a Yithian can anchor the Yithian Library and return there with Word of Recall, but cannot open a Portal to it;
+- `LOOK` marks closed doors, and the control room sets how long they take to reopen (`SECONDI_PORTA_CHIUSA`, 5 minutes).
+
 **Live since 13 December 2026** on Balthasar, with all the fixes below. Acceptance testing in production covered:
 
 - the public website and web client;
@@ -690,6 +696,7 @@ Only telnet over IPv6 from outside remains to be tested.
 | 16 December 2026 | The staff hierarchy fixed: no more escalation from Builder or Admin to Developer powers |
 | 16 December 2026 | Control room and app fixed: passwords out of the logs, attempt limit under parallel requests, finite settings, waits and watchdog; Android app 1.0.1 |
 | 22 December 2026 | The private repository leaves GitHub: the code goes from Melchior to Balthasar over ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |
+| 22 December 2026 | The minor choices: grace period, Yithian anchors, closed doors in `LOOK` |
 | 22 December 2026 | The audit is complete: [logbook note 83](https://timrouter.dns.army/?post=83&lang=en) and X post |
 | 17 December 2026 | The game choices: teachers for the eight advanced professions, 50 gold for older characters too, four doors, magical sleep, Werewolf Bite to accept, no anchors in the dream, a 30-second grace period when the connection drops in combat |
 | 17 December 2026 | Minor findings, sixth round: Twisted 26.10, control-room panel in its own venv with aiohttp 3.14.5, website without external scripts, Codex lock; account and control-room leftovers |

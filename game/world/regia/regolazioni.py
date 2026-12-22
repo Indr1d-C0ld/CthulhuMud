@@ -128,6 +128,13 @@ _VOCI = [
      "0 = esce subito (la caduta della linea torna a essere una fuga). Vale per le cadute "  # non tradurre
      "successive al cambio.",  # non tradurre
      "int", 0, 300),
+    # --------------------------------------------------------------- mondo
+    # Decisione dell'utente del 22 dicembre 2026 (CMB-31)
+    ("SECONDI_PORTA_CHIUSA", "world.porte", "Mondo",
+     "Riapertura delle porte chiuse (secondi)",  # non tradurre
+     "Dopo quanti secondi una porta chiusa da un giocatore si riapre da sola. Vale per le "  # non tradurre
+     "porte chiuse dopo il cambio.",  # non tradurre
+     "int", 10, 3600),
     # --------------------------------------------------------------- magia
     ("TEMPO_LANCIO_SECONDI", "world.magic", "Magia",
      "Tempo di lancio (secondi)",  # non tradurre

@@ -22,7 +22,8 @@ continua a battersi da solo, con l'attacco automatico dei round
 Il punto d'aggancio e' Character.at_post_unpuppet: Evennia lo chiama da
 Account.unpuppet_object, che e' la strada di OGNI disconnessione (caduta
 della linea, BOOT, ban, IDLE_TIMEOUT, logout dell'altra sessione con
-MULTISESSION_MODE 0, spegnimento del server). Le uscite volontarie
+MULTISESSION_MODE 0, spegnimento del server: quest'ultimo pero' non da'
+grazia, vedi IN_SPEGNIMENTO). Le uscite volontarie
 (QUIT, OOC, IC su un altro personaggio, CHARDELETE) passano dallo stesso
 punto, ma in combattimento sono gia' rifiutate (CMB-9, ACC-18): quindi
 un personaggio che combatte e perde l'ultima sessione e' sempre una
@@ -53,9 +54,23 @@ TEMPO_DI_GRAZIA_SECONDI = 30
 
 ATTRIBUTO = "grazia"
 
+# Decisione dell'utente del 22 dicembre 2026: allo spegnimento del server
+# nessuna grazia. Chi era collegato e combatteva non ha colpa: esce subito,
+# con il combattimento chiuso, invece di ritrovarsi nello scontro alla
+# ripartenza. Lo mette vero Character.at_server_shutdown, che Evennia chiama
+# per tutti gli oggetti PRIMA di scollegare gli account; vive in memoria,
+# quindi il server che riparte riparte da falso. Il reload non passa di qui.
+# BOOT, ban e caduta della linea restano una grazia normale.
+IN_SPEGNIMENTO = False
+
 # Margine oltre la scadenza prima che la pulizia all'avvio intervenga da
 # sola (il compito persistente scatta comunque per primo).
 _MARGINE_PULIZIA_SECONDI = 5
+
+
+def segnala_spegnimento():
+    global IN_SPEGNIMENTO
+    IN_SPEGNIMENTO = True
 
 
 def _esiste(obj):
@@ -137,6 +152,9 @@ def avvia_grazia(personaggio):
         return False
     if not combatte(personaggio):
         return False
+    if IN_SPEGNIMENTO:
+        _chiudi_combattimento(personaggio)
+        return False
     _annulla_compito(personaggio)
     segno = uuid.uuid4().hex
     dati = {"scadenza": time.time() + secondi, "segno": segno, "compito": None}
@@ -189,6 +207,16 @@ def termina_grazia(personaggio):
     return True
 
 
+def _chiudi_combattimento(personaggio):
+    """Chiude lo scontro per il personaggio e per chi nella stanza lo aveva
+    per bersaglio."""
+    for presente in list(personaggio.location.contents):
+        db = getattr(presente, "db", None)
+        if presente is not personaggio and db is not None and db.combat_target is personaggio:
+            presente.ferma_combattimento()
+    personaggio.ferma_combattimento()
+
+
 def _esci(personaggio, motivo):
     """Fine della grazia: il personaggio esce dal mondo come a ogni uscita
     (Character.esci_dal_mondo: messaggio alla stanza, prelogout_location,
@@ -198,11 +226,7 @@ def _esci(personaggio, motivo):
     if personaggio.location is None or _collegato(personaggio):
         return
     stanza = personaggio.location
-    for presente in list(stanza.contents):
-        db = getattr(presente, "db", None)
-        if presente is not personaggio and db is not None and db.combat_target is personaggio:
-            presente.ferma_combattimento()
-    personaggio.ferma_combattimento()
+    _chiudi_combattimento(personaggio)
     # ferma_combattimento ha appena chiesto un controllo di fine
     # combattimento: senza grazia non trovera' nulla da fare
     if hasattr(personaggio, "esci_dal_mondo"):
