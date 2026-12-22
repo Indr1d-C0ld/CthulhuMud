@@ -319,6 +319,52 @@ REGIA_PORTA = 4010
 
 
 ######################################################################
+# Indice dei giochi Evennia (http://games.evennia.com/), dicembre 2026.
+#
+# ATTENZIONE: questo file e' anche nel repo pubblico. Se l'indice fosse
+# acceso qui, ogni copia del gioco si iscriverebbe a nome nostro. Percio'
+# e' spento, e si accende solo dove esiste il file (fuori da git)
+# server/indice-evennia.attivo: per ora il solo server in esercizio.
+#   accendere: touch server/indice-evennia.attivo; evennia reload
+#   spegnere:  rm server/indice-evennia.attivo; evennia reload
+#
+# Quando e' acceso, all'avvio e poi ogni mezz'ora il gioco manda questi
+# testi, il contatto (non pubblicato), il numero di account collegati e
+# totali, le versioni di Evennia, Python e Django e il sistema operativo.
+# I testi sono in inglese perche' l'indice e' in inglese.
+######################################################################
+GAME_INDEX_ENABLED = os.path.exists(os.path.join(_GAME_DIR, "server", "indice-evennia.attivo"))
+GAME_INDEX_LISTING = {
+    "game_name": SERVERNAME,
+    "game_status": "beta",  # non tradurre
+    "short_description": (  # al massimo 255 caratteri
+        "Lovecraftian horror in 1920s Arkham, in English and Italian. Type PLAY and you are in: "  # non tradurre
+        "a student is missing, and something is whistling under Miskatonic University. Free, open source, playable from your browser."
+    ),
+    "long_description": """Arkham, the 1920s. A student has been missing for three nights, and something is whistling under Miskatonic University.
+
+CthulhuMud ITA Redux is a text role-playing game set in H. P. Lovecraft's Mythos. You explore Arkham, Cairo and the Dreamlands, join secret societies, study forbidden magic, and try to keep your sanity while you do it.
+
+NEW TO MUDS? Start here. Create an account, type PLAY to get a ready-made investigator, then ASK ARMITAGE. The Harlow Case is a short guided investigation with two endings, and it teaches you the commands as you go. You can finish it on your own.
+
+IF YOU KNOW MUDS: 6 races, 16 starting professions and 39 advanced ones, over 200 spells, no level cap, clans, crafting, restricted PvP with newbie protection. MSSP, GMCP, MSDP, MXP and MCCP are supported.
+
+TWO LANGUAGES, ONE WORLD. Each player picks English or Italian, and everyone plays together.
+
+It is a young game in open beta, with a compact world of 244 rooms and few players so far: you may well find the streets empty. Bug reports and opinions are very welcome.
+
+This is an unofficial port of the classic CthulhuMUD, which is still running at cthulhumud.com. The rules come from its public documentation; the code was written from scratch in Python on Evennia, and it is free software (GPL-3.0). We are not affiliated with the original game.
+
+Free to play, nothing to buy. Use the web client, or telnet to timrouter.dns.army port 8889 and type LANGUAGE ENGLISH.""",  # non tradurre
+    "listing_contact": STAFF_NOTIFICATION_EMAIL,
+    "telnet_hostname": "timrouter.dns.army",
+    "telnet_port": str(TELNET_PORTS[-1]),
+    "game_website": "https://timrouter.dns.army/cthulhumud/?lang=en",  # non tradurre
+    "web_client_url": "https://timrouter.dns.army/cthulhumud/webclient/?lang=en",  # non tradurre
+}
+
+
+######################################################################
 # Settings given in secret_settings.py override those in this file.
 ######################################################################
 try:

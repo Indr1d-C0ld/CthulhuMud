@@ -8,7 +8,7 @@ sui telefoni (fuori dal riquadro che si comprime, in fondo a destra
 sugli schermi larghi).
 {% endcomment %}
 {% load static %}
-<nav class="navbar navbar-dark font-weight-bold navbar-expand-md">
+<nav class="navbar navbar-dark font-weight-bold navbar-expand-xl">
   <button class="navbar-toggler navbar-toggler-right" type="button" data-toggle="collapse" data-target="#menu-content"
     aria-controls="menu-content" aria-expanded="false" aria-label="{% T "Attiva/disattiva la navigazione" "Toggle navigation" %}">
     <span class="navbar-toggler-icon"></span>
@@ -26,7 +26,7 @@ sugli schermi larghi).
         alt="logo {{game_name}}" />
       <div class="media-body">
         {{ game_name }}<br />
-        <small>{{ slogan }}</small>
+        <small class="d-none d-sm-inline d-xl-none">{{ slogan }}</small>
       </div>
     </div>
   </a>
@@ -35,7 +35,7 @@ sugli schermi larghi).
   Il selettore della lingua: torna alla stessa pagina nell'altra lingua
   (vista cambia_lingua, cookie cthulhumud_lingua).
   {% endcomment %}
-  <div class="navbar-text lingua-sito order-md-last ml-auto ml-md-3 mr-2" role="navigation" aria-label="{% T "Lingua" "Language" %}">
+  <div class="navbar-text lingua-sito order-xl-last ml-auto ml-xl-3 mr-2" role="navigation" aria-label="{% T "Lingua" "Language" %}">
     {% for codice, nome in lingue_sito %}
       {% if not forloop.first %}<span class="text-muted">|</span>{% endif %}
       {% if codice == lingua %}
@@ -46,7 +46,7 @@ sugli schermi larghi).
     {% endfor %}
   </div>
 
-  <div class="collapse navbar-collapse" id="menu-content">
+  <div class="collapse navbar-collapse text-nowrap" id="menu-content">
     <ul class="navbar-nav">
       {% block navbar_left %}
       <li>

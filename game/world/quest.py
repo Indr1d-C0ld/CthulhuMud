@@ -449,6 +449,7 @@ def completa_risveglio(personaggio):
 # ha ora anche un id inglese (QUEST START/COMPLETE accettano l'uno e
 # l'altro) e QUEST LIST le mostra tutte con lo stato dei requisiti.
 ID_QUEST_EN = {
+    "caso_harlow": "harlow_case",
     QUEST_RISVEGLIO_ID: "awakening",
     "laurea": "graduation",
     "marduk": "marduk",
@@ -476,7 +477,7 @@ def id_quest(testo):
     l'id italiano o con quello inglese; spazi e trattini valgono come
     «_». None se non corrisponde a nessuna quest."""
     chiave = (testo or "").strip().lower().replace("-", "_").replace(" ", "_")
-    if chiave == QUEST_RISVEGLIO_ID or chiave in QUESTS_SEMPLICI:
+    if chiave in (QUEST_RISVEGLIO_ID, "caso_harlow") or chiave in QUESTS_SEMPLICI:
         return chiave
     return _ID_DA_INGLESE.get(chiave)
 
@@ -488,13 +489,16 @@ def nome_id_quest(quest_id):
 
 def elenco_quest(personaggio):
     """QUEST LIST: [(quest_id, titolo dell'impresa, stato)] per tutte le
-    quest, il Risveglio per primo. Lo stato dice se la quest e' gia'
+    quest, l'indagine guidata e il Risveglio per primi. Lo stato dice se la quest e' gia'
     completata, se si puo' completare subito o che cosa manca."""
     from world.imprese import REGISTRO_IMPRESE
 
     imprese = personaggio.db.imprese or set()
     fatto = T("completata", "completed")
     righe = []
+
+    from world import caso_harlow
+    righe.append((caso_harlow.QUEST_ID, REGISTRO_IMPRESE[caso_harlow.DEED][0], caso_harlow.stato_quest(personaggio)))
 
     titolo = REGISTRO_IMPRESE[QUEST_RISVEGLIO_DEED][0]
     if QUEST_RISVEGLIO_DEED in imprese:

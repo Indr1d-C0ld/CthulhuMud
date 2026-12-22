@@ -98,6 +98,7 @@ sqlite a parte, `game/server/regia_eventi.sqlite` (fuori da git), tabella
 `eventi(ts, tipo, testo, dati_json)`. Tipi: `accesso`, `uscita`,
 `nuovo_account`, `nuovo_personaggio`, `morte` (personaggio, uccisore,
 stanza), `uccisione` (un personaggio uccide un mostro: specie, livello),
+`caso` (una tappa del caso Harlow: personaggio, tappa da 1 a 6, finale),
 `pk`, `livello` (nuovo livello), `remort`, `admin` (azioni del pannello e dei
 comandi di staff), `errore` (tracce dello script/heartbeat), `server`
 (avvio, reload), `accesso_fallito` (password sbagliate al login).

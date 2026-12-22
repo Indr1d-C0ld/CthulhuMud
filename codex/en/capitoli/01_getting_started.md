@@ -16,7 +16,9 @@ create <username> <password>
 
 to create a new one. If the username or the password contains spaces, it must be enclosed in double quotes.
 
-Once the account has been created you are **OOC** (Out Of Character): from here you can create a new character with `charcreate`, delete one with `chardelete <name>`, or enter the game with an existing one through `ic <name>` (or simply `ic` to pick up the last character you played). One account can manage several characters. A character whose creation you have not finished shows up in the list marked "creation to finish": it cannot be played until you complete it with `charcreate`. In the middle of a fight you cannot leave your character (`ooc`), switch to another or delete it: you have to `flee` first.
+`create` logs you in at once: there is no need to type your name and password again (`connect` is for the following times). From there **`play`** is all you need to begin: if you have no character yet, it makes one ready for you, an investigator at Miskatonic University in Arkham, and puts you in the game; `play <name>` gives them the name you like. If you would rather choose everything yourself, use `charcreate`.
+
+Before you enter the game with a character you are **OOC** (Out Of Character): from here you can create a new character with `charcreate`, delete one with `chardelete <name>`, or enter the game with an existing one through `ic <name>` (or simply `ic` to pick up the last character you played). One account can manage several characters. A character whose creation you have not finished shows up in the list marked "creation to finish": it cannot be played until you complete it with `charcreate`. In the middle of a fight you cannot leave your character (`ooc`), switch to another or delete it: you have to `flee` first.
 
 ## Choosing your language
 
@@ -29,7 +31,7 @@ Commands work in both languages whatever language you have chosen (see *Commands
 
 ## Creating a character
 
-The `charcreate` command starts a guided, multi-step menu, which you can interrupt and resume at any time by calling `charcreate` again. You are offered three modes:
+The `charcreate` command starts a guided, multi-step menu, which you can interrupt and resume at any time by calling `charcreate` again. The first screen also offers **Play now**, which does the same as `play`: a random profession among the five of Miskatonic, ready-made attributes, a plausible name. Otherwise you are offered three modes:
 
 - **Guided**: you choose, step by step, first your race and then your starting profession (the professions on offer are filtered according to the race you chose, since not every race/profession combination makes narrative sense).
 - **Premade**: you choose from a set of ready-made characters, one for each available starting profession: a quick way to start playing right away without going through every choice.
@@ -47,12 +49,27 @@ Once you are in the game, a few commands will come in handy right away:
 
 - `look`: shows the room you are in again.
 - `score`: your complete character sheet (attributes, HP/mana/movement, sanity, local currency, your god and piety if you have already chosen a faith, your subrace if any).
-- `help`: the index of help topics, organized by category.
+- `help`: while your character is below level 5, a short page with your first steps; after that the index of help topics, which `help all` always shows.
+- `ask <who> [topic]`: talks with a character in the game.
+- `notebook`: the clues of the current investigation and the next step.
 - `help <command>`: the specific help on a command.
 - `who`: who else is connected right now.
 - `quit`: leaves the current session (or all your sessions, depending on the syntax used).
 
 The following chapters of this Codex go into every game system in detail: races and subraces, professions and skill progression, magic, combat, the economy, communication and the places of the world.
+
+## The first investigation: The Harlow Case
+
+Those who begin at Miskatonic University find Dr. Armitage in the common room: `ASK ARMITAGE` opens **The Harlow Case**. A student has been missing for three nights, and something is whistling under the university. The investigation teaches the everyday commands as you play (moving, looking at the details of a room, talking, using a light, fighting), and the `NOTEBOOK` always tells you what to do next.
+
+- It takes about fifteen minutes, and you can stop whenever you like.
+- It has **two endings**, depending on how you face the last scene.
+- The reward is 100 experience points (your first level), 60 gold pieces, 2 practices and a deed (no. 20001).
+- Anyone who reaches the university can play it, once per character. Each player has their own.
+
+It is original content of this port: it does not come from the original CthulhuMUD.
+
+**Protection for your first steps.** Below level 3, monsters do not attack you first. If you attack them they defend themselves, so `CONSIDER` before you `KILL`.
 
 ## Commands in two languages
 
@@ -81,11 +98,31 @@ The two hundred and four socials have Italian names too, besides the original En
 
 ## Playing with a graphical client: the automatic map
 
-CthulhuMUD Redux plays perfectly well with plain telnet, but if you use [Mudlet](https://www.mudlet.org/) the server can draw the map for you as you walk and keep four status bars always up to date.
+CthulhuMUD Redux plays perfectly well with plain telnet, but with a graphical client the map draws itself as you walk and four bars (Health, Mana, Movement and Sanity) are always up to date.
 
-The package to import is in `client/mudlet/` in the repository.
+### Arkham, the recommended client
 
-### Installation
+**Arkham** is the client made for this game, for PC (built on [Mudlet](https://www.mudlet.org/)) and for Android. Besides the map and the bars, it walks you back to places you have visited, keeps a journal with notes and favourites, and opens the map offline too.
+
+| | |
+|---|---|
+| download the latest version | [github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest) |
+| Windows manual | [PC · Windows x64 portatile](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#pc--windows-x64-portatile) |
+| Linux manual | [PC · Avvio su Linux](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#pc--avvio-su-linux) |
+| macOS, or a Mudlet you already have | [Usare un altro Mudlet](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#usare-un-altro-mudlet) |
+| Android manual | [Android](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#android) |
+| client commands | [Comandi locali](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#comandi-locali) |
+| repository | [github.com/Indr1d-C0ld/CthulhuMUD-Mudlet](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) |
+
+The manuals are in Italian; the client and its command table are in both languages. Arkham connects by plain Telnet: use a password you use nowhere else.
+
+### In the browser
+
+The website's web client also has the map, the bars and buttons for exits and the most used commands, handy on a phone. The map stays in that browser's memory. Tap a neighbouring room to go there; guided routes, notes and the offline map are only in Arkham.
+
+### The simple Mudlet package
+
+If you only want the map and the bars in your own Mudlet, import the package in `client/mudlet/` in the game's repository. Don't use it in the same profile as Arkham: the two mappers get in each other's way.
 
 1. **Toolbox → Package Manager → Install**, and choose `CthulhuMudRedux.xml`.
 2. Reconnect. The line *"CthulhuMUD Redux: package active"* should appear.
@@ -112,7 +149,7 @@ The server sends two out-of-band packages: the current room at every move (numbe
 
 ### Why part of the map stays crooked
 
-In the world of CthulhuMUD about a third of the exits (174 of 492) have a **proper name** (`courthouse`, `nave`) instead of a compass direction, and 158 rooms out of 239 have only compass exits, `in` and `out` included. This is a feature of the original MUD, and this port has kept it.
+In the world of CthulhuMUD about a third of the exits (184 of 502) have a **proper name** (`courthouse`, `nave`) instead of a compass direction, and 158 rooms out of 243 have only compass exits, `in` and `out` included. This is a feature of the original MUD, and this port has kept it.
 
 Mudlet can only lay out compass directions on its grid. So the server sends the exits **split into two groups**, and the package treats them accordingly: the compass exits go on the grid, while the ones with a proper name become special links, clickable and usable for speedwalking, but without a geometric position.
 

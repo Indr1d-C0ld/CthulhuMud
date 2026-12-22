@@ -1,0 +1,49 @@
+{% comment %}
+Arkham in primo piano (22 dicembre 2026): il nostro client per PC e
+Android e' quello consigliato, il client web viene dopo. Gli indirizzi
+sono in web/lingua_web.py (ARKHAM), la figura viene dal repository di
+Arkham (docs/arkham.png).
+{% endcomment %}
+{% load static %}
+<section id="arkham" class="text-left mx-auto my-4 p-3" style="max-width:44rem;background:#111f24;border:1px solid #2b4750;border-radius:6px;color:#d7dedb">
+{% if en %}
+    <h2 class="h4" style="color:#f0c878">Arkham, our client for PC and Android</h2>
+    <p>The best way to play. The map draws itself as you explore, health and sanity are always in sight, and
+        Arkham walks you back to any place you have visited. Your notes and favourites stay on your device.</p>
+    <a href="{{ arkham.repo }}"><img src="{% static "website/images/arkham_client.webp" %}" width="960" height="560" class="img-fluid mb-3"
+        alt="Arkham on PC (Italian interface): the game text, the four status bars, the map of the streets and the exit buttons" loading="lazy" /></a>
+    <p>
+        <a href="{{ arkham.scarica }}" class="btn btn-warning font-weight-bold mr-2 mb-2">Download Arkham</a>
+        <a href="{{ arkham.versioni }}" class="btn btn-outline-light mr-2 mb-2">All releases</a>
+        <a href="{{ arkham.repo }}" class="btn btn-outline-light mr-2 mb-2">GitHub repository</a>
+    </p>
+    <p class="mb-1"><strong>Manuals:</strong>
+        <a style="color:#8fd9c8" href="{{ arkham.guida_windows }}">Windows</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_linux }}">Linux</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_mudlet }}">macOS and any Mudlet</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_android }}">Android</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_mappa }}">map</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_comandi }}">commands</a></p>
+    <p class="small mb-0">The illustrated guide is in Italian; its command table is in both languages, and so is the client.
+        Arkham connects by plain Telnet: use a password you use nowhere else.</p>
+{% else %}
+    <h2 class="h4" style="color:#f0c878">Arkham, il nostro client per PC e Android</h2>
+    <p>Il modo migliore di giocare. La mappa si disegna mentre esplori, vita e sanit&agrave; mentale sono sempre in
+        vista, e Arkham ti riporta da solo nei luoghi gi&agrave; visitati. Note e preferiti restano sul tuo dispositivo.</p>
+    <a href="{{ arkham.repo }}"><img src="{% static "website/images/arkham_client.webp" %}" width="960" height="560" class="img-fluid mb-3"
+        alt="Arkham su PC: il testo del gioco, le quattro barre di stato, la mappa delle vie e i pulsanti delle uscite" loading="lazy" /></a>
+    <p>
+        <a href="{{ arkham.scarica }}" class="btn btn-warning font-weight-bold mr-2 mb-2">Scarica Arkham</a>
+        <a href="{{ arkham.versioni }}" class="btn btn-outline-light mr-2 mb-2">Tutte le versioni</a>
+        <a href="{{ arkham.repo }}" class="btn btn-outline-light mr-2 mb-2">Repository su GitHub</a>
+    </p>
+    <p class="mb-1"><strong>Manuali:</strong>
+        <a style="color:#8fd9c8" href="{{ arkham.guida_windows }}">Windows</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_linux }}">Linux</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_mudlet }}">macOS e altri Mudlet</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_android }}">Android</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_mappa }}">mappa</a> &middot;
+        <a style="color:#8fd9c8" href="{{ arkham.guida_comandi }}">comandi</a></p>
+    <p class="small mb-0">Arkham si collega via Telnet in chiaro: scegli una password che non usi altrove.</p>
+{% endif %}
+</section>

@@ -213,6 +213,9 @@ def text(session, *args, **kwargs):
         return text_evennia(session, *args, **kwargs)
     finally:
         imposta_lingua_attiva(LINGUA_PREDEFINITA)
+        # le barre dei client grafici: mana speso, ferite curate, riposo
+        from world.gmcp import aggiorna_vitali
+        aggiorna_vitali(getattr(session, "puppet", None))
 
 
 def msdp_report(session, *args, **kwargs):
@@ -230,6 +233,21 @@ def msdp_report(session, *args, **kwargs):
     from evennia.server.inputfuncs import monitor
     kwargs["outputfunc_name"] = "report"
     monitor(session, *args, **kwargs)
+
+
+def client_grafico(session, *args, **kwargs):
+    """Il nostro client web (web/static/webclient/js/plugins/
+    cthulhu_pannello.js) dice, appena si collega, che sa disegnare mappa e
+    barre: da qui in poi riceve anche lui Room.Info e Char.Vitals (vedi
+    world/gmcp.py, _invia). Se il personaggio e' gia' in gioco (accesso
+    dal sito, riconnessione) i dati partono subito."""
+    if session.protocol_flags.get("CLIENT_GRAFICO"):
+        return
+    session.update_flags(CLIENT_GRAFICO=True)
+    puppet = getattr(session, "puppet", None)
+    if puppet is not None:
+        from world.gmcp import invia_tutto
+        invia_tutto(puppet)
 
 
 def client_name(session, *args, **kwargs):

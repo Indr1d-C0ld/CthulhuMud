@@ -381,6 +381,13 @@
   "Admin",
   "Developer"
  ],
+ "personaggio:ask": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
  "personaggio:autoassist": [
   "Player",
   "Helper",
@@ -1776,6 +1783,13 @@
   "Developer"
  ],
  "personaggio:noogie": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:notebook": [
   "Player",
   "Helper",
   "Builder",

@@ -52,6 +52,8 @@ Ogni edificio è una singola stanza raggiungibile con un'uscita dedicata dalla v
 | Commissariato di Polizia | 201 Viale Peabody Sud | Sede della polizia cittadina. |
 | Ufficio Postale | 1012 Via Church Ovest | Caselle postali e sportelli. |
 
+Sotto e dentro il campus ci sono anche quattro stanze dell'indagine *Il caso Harlow* (capitolo *Iniziare a Giocare*): il **dormitorio** e le **cantine**, dall'ingresso, poi le **gallerie** e la **camera murata**. Le cantine sono chiuse a chiave finché il custode, Ezra Pym, non si fida di te; cantine e gallerie sono sempre buie.
+
 ### Negozi di abbigliamento (6)
 
 | Nome | Indirizzo | Orari |

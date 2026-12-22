@@ -47,6 +47,11 @@ def _chiavi(numero, *nomi):
     return tuple(chiavi)
 
 
+# Chi risponde «si'» a «Diventa Apprendista» o «Tieni 'Enoch'» ha detto la
+# prima opzione (prova con gli occhi di un nuovo giocatore, 22 dicembre 2026).
+AFFERMATIVI = ("si", "si'", "sì", "s", "ok", "yes", "y")  # non tradurre
+
+
 def _modificatori(attr):
     """La riga dei modificatori agli attributi."""
     return T(
@@ -84,8 +89,30 @@ def menunode_welcome(caller):
         You can stop and resume character creation at any time
         with the |wcharcreate|n command.
     """))
-    options = {"desc": T("Cominciamo!", "Let's begin!"), "goto": "menunode_modalita"}
+    options = [
+        {"key": _chiavi(1, T("cominciamo", "begin"), *AFFERMATIVI),
+         "desc": T("Cominciamo: scelgo io razza, professione e nome",
+                   "Let's begin: I choose race, profession and name"), "goto": "menunode_modalita"},
+        {"key": _chiavi(2, T("gioca subito", "play now"), T("gioca", "play")),
+         "desc": T("Gioca subito: un investigatore pronto, alla Miskatonic University di Arkham",
+                   "Play now: a ready-made investigator, at Miskatonic University in Arkham"),
+         "goto": _gioca_subito},
+    ]
     return text, options
+
+
+def _gioca_subito(caller, raw_string="", **kwargs):
+    from world.gioca_subito import prepara
+
+    ok, errore = prepara(caller.new_char, caller.account)
+    if not ok:
+        return ("menunode_scegli_nome", {"error": errore})
+    return "menunode_pronto"
+
+
+def menunode_pronto(caller, raw_string="", **kwargs):
+    """Fine di «Gioca subito»: il personaggio e' gia' completo."""
+    return _testo_fine(caller.new_char), None
 
 
 #########################################################
@@ -166,7 +193,7 @@ def menunode_info_razza(caller, raw_string="", race_id=None, **kwargs):
              "|w{nome}|n\n\n{descrizione}\n\nDifficulty: {difficolta}.").format(
         nome=race["nome_plurale"], descrizione=race["descrizione"], difficolta=race["difficolta"])
     options = [
-        {"key": _chiavi(1, T("scegli", "choose"), race["nome"], race["nome_plurale"]),
+        {"key": _chiavi(1, T("scegli", "choose"), race["nome"], race["nome_plurale"], *AFFERMATIVI),
          "desc": T("Scegli {nome}", "Choose {nome}").format(nome=race["nome_plurale"]),
          "goto": (_set_razza, {"race_id": race_id})},
         {"key": TASTI_INDIETRO, "desc": T("Torna alla lista delle razze", "Back to the list of races"),
@@ -255,7 +282,7 @@ def menunode_info_professione(caller, raw_string="", prof_id=None, race_id=None,
     """).format(nomi=nomi, descrizione=prof["descrizione"], luogo=prof["luogo"],
                 primario=primario, modificatori=_modificatori(attr)))
     options = [
-        {"key": _chiavi(1, T("diventa", "become"), prof["nome_m"], prof["nome_f"]),
+        {"key": _chiavi(1, T("diventa", "become"), prof["nome_m"], prof["nome_f"], *AFFERMATIVI),
          "desc": T("Diventa {nome}", "Become {nome}").format(nome=prof["nome_m"]),
          "goto": (_set_professione, {"prof_id": prof_id})},
         {"key": TASTI_INDIETRO, "desc": T("Torna alla lista delle professioni", "Back to the list of professions"),
@@ -437,7 +464,7 @@ def menunode_casuale_risultato(caller, raw_string="", prof_id=None, nome=None, g
         grezzi=_modificatori(grezzi).replace("  ", " "), modificatori=_modificatori(attr)))
     accetta, rigenera = T("Accetta questo personaggio", "Accept this character"), T("Rigenera", "Reroll")
     options = [
-        {"key": _chiavi(1, T("accetta", "accept")), "desc": accetta,
+        {"key": _chiavi(1, T("accetta", "accept"), *AFFERMATIVI), "desc": accetta,
          "goto": ("menunode_nome_suggerito", {"nome_suggerito": nome})},
         {"key": _chiavi(2, rigenera), "desc": rigenera, "goto": _avvia_casuale},
         {"key": TASTI_INDIETRO,
@@ -566,10 +593,10 @@ def menunode_nome_suggerito(caller, raw_string="", nome_suggerito=None, **kwargs
         rather choose another one?
     """).format(nome=nome_suggerito))
     options = [
-        {"key": _chiavi(1, T("tieni", "keep")),
+        {"key": _chiavi(1, T("tieni", "keep"), *AFFERMATIVI),
          "desc": T("Tieni '{nome}'", "Keep '{nome}'").format(nome=nome_suggerito),
          "goto": (_accetta_nome_suggerito, {"nome_suggerito": nome_suggerito})},
-        {"key": _chiavi(2, T("altro", "other")),
+        {"key": _chiavi(2, T("altro", "other"), "no", "n"),
          "desc": T("Scegli un altro nome", "Choose another name"), "goto": "menunode_scegli_nome"},
     ]
     return text, options
@@ -590,8 +617,8 @@ def menunode_conferma_nome(caller, raw_string="", **kwargs):
     char = caller.new_char
     text = T("|w{nome}|n e' disponibile! Confermi?", "|w{nome}|n is available! Confirm?").format(nome=char.key)
     options = [
-        {"key": (T("Si'", "Yes"), "si'", "si", "s", "yes", "y"), "goto": "menunode_fine"},  # non tradurre
-        {"key": ("No", "n"), "goto": "menunode_scegli_nome"},
+        {"key": (T("Si'", "Yes"), "si'", "si", "sì", "s", "ok", "1", "yes", "y"), "goto": "menunode_fine"},  # non tradurre
+        {"key": ("No", "n", "2"), "goto": "menunode_scegli_nome"},
     ]
     return text, options
 
@@ -600,9 +627,9 @@ def menunode_conferma_nome(caller, raw_string="", **kwargs):
 #                        Fine
 #########################################################
 
-def menunode_fine(caller, raw_string="", **kwargs):
-    char = caller.new_char
-
+def concludi_creazione(char, account):
+    """Il personaggio e' completo: luogo d'ingresso, canale gossip e registro
+    della regia. La usano il menu e «Gioca subito» (world/gioca_subito.py)."""
     start_room = char.db.recall_room
     if start_room:
         char.location = start_room
@@ -618,13 +645,21 @@ def menunode_fine(caller, raw_string="", **kwargs):
     # non si chiude - vedi world/canali.py:iscrivi_a_gossip per i dettagli
     # del bug scoperto testando dal vivo).
     from world.canali import iscrivi_a_gossip
-    iscrivi_a_gossip(caller.account)
+    iscrivi_a_gossip(account)
     try:  # regia: registro degli eventi (non deve mai rompere il gioco)
-        from world.regia import eventi; eventi.nuovo_personaggio(char, caller.account)
+        from world.regia import eventi; eventi.nuovo_personaggio(char, account)
     except Exception:
         pass
 
-    text = dedent(T("""\
+
+def menunode_fine(caller, raw_string="", **kwargs):
+    # caller.account, non char.account: vedi concludi_creazione
+    concludi_creazione(caller.new_char, caller.account)
+    return _testo_fine(caller.new_char), None
+
+
+def _testo_fine(char):
+    return dedent(T("""\
         |wBenvenuto/a, {nome}!|n
 
         Il tuo personaggio e' pronto:
@@ -641,4 +676,3 @@ def menunode_fine(caller, raw_string="", **kwargs):
 
         Enjoy the game - and remember: sooner or later you will die. Accept it and expect it.
     """).format(nome=char.key, scheda=char.scheda()))
-    return text, None

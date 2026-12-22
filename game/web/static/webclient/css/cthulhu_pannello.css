@@ -1,0 +1,148 @@
+/*
+ * CthulhuMud ITA Redux - mappa, barre e pulsanti nel client web
+ * (js/plugins/cthulhu_pannello.js). I colori sono quelli di Arkham.
+ *
+ * Schermo largo: il pannello sta a destra del testo. Fino a 800 pixel
+ * (telefoni) si apre in fasce: barre in alto, uscite e comandi in basso, e
+ * la mappa copre il testo quando la si chiede.
+ */
+body.cp-attivo {
+    color-scheme: dark;
+    --cp-fondo: #111f24;
+    --cp-rilievo: #1b2f37;
+    --cp-bordo: #2b4750;
+    --cp-testo: #d7dedb;
+    --cp-tenue: #9fb0ae;
+    --cp-oro: #f0c878;
+    --cp-verde: #6cc5b0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) 330px;
+    height: 100vh;
+    height: 100dvh;
+}
+/* gli altri figli di body (avvisi, riquadri trascinati) sono fuori dal flusso */
+body.cp-attivo > #connecting, body.cp-attivo > .cp-linguetta { display: none; }
+body.cp-attivo > #clientwrapper { grid-area: 1 / 1; height: 100%; min-width: 0; min-height: 0; position: relative; }
+
+#cthulhu-pannello {
+    grid-area: 1 / 2;
+    background: var(--cp-fondo);
+    border-left: 1px solid var(--cp-bordo);
+    color: var(--cp-testo);
+    font: 14px/1.4 system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    min-height: 0;
+    overflow-y: auto;
+}
+body.cp-attivo > #cthulhu-pannello { display: flex; flex-direction: column; }
+#cthulhu-pannello > * { flex: none; padding: 10px 12px; }
+
+.cp-pulsante {
+    background: var(--cp-rilievo);
+    border: 1px solid var(--cp-bordo);
+    border-radius: 4px;
+    color: var(--cp-testo);
+    font: inherit;
+    min-height: 36px;
+    padding: 4px 10px;
+    touch-action: manipulation;
+}
+.cp-pulsante:hover { border-color: var(--cp-verde); }
+.cp-pulsante:focus-visible, .cp-link a:focus-visible, .cp-linguetta:focus-visible { outline: 2px solid var(--cp-oro); outline-offset: 1px; }
+.cp-nota { color: var(--cp-tenue); }
+
+/* Arkham */
+.cp-arkham { background: #16272e; border-bottom: 1px solid var(--cp-bordo); position: relative; }
+.cp-arkham strong { color: var(--cp-oro); display: block; padding-right: 32px; }
+.cp-arkham p { margin: 2px 0 8px; }
+.cp-link { display: flex; flex-wrap: wrap; gap: 8px; }
+.cp-link a, .cp-link a:visited { border: 1px solid var(--cp-bordo); border-radius: 4px; color: var(--cp-testo); font-weight: normal; padding: 5px 10px; text-decoration: none; }
+.cp-link a:hover { border-color: var(--cp-verde); font-weight: normal; }
+.cp-link a.cp-scarica, .cp-link a.cp-scarica:visited { background: var(--cp-oro); border-color: var(--cp-oro); color: #1a1408; font-weight: 600; }
+.cp-chiudi { background: none; border-color: transparent; position: absolute; right: 4px; top: 4px; }
+
+/* stanza e barre */
+.cp-titolo { font-size: 17px; font-weight: 600; }
+.cp-area { color: var(--cp-tenue); margin-bottom: 8px; }
+.cp-barre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.cp-barra { display: grid; grid-template-columns: 1fr auto; }
+.cp-valore { font-variant-numeric: tabular-nums; }
+.cp-binario { background: #2d3d44; border-radius: 2px; grid-column: 1 / 3; height: 5px; overflow: hidden; }
+.cp-binario i { background: var(--cp-colore); display: block; height: 100%; width: 0; transition: width .25s; }
+.cp-hp { --cp-colore: #ee7d78; }
+.cp-mana { --cp-colore: #7fb0f0; }
+.cp-mv { --cp-colore: #7ccfa0; }
+.cp-sanity { --cp-colore: #b79be8; }
+.cp-bassa .cp-valore { color: #ff9b94; font-weight: 700; }
+.cp-bassa .cp-valore::before { content: "! "; }
+body:not([data-cp-fase="gioco"]) .cp-stato { display: none; }
+
+/* mappa */
+#cthulhu-pannello > .cp-mappa { display: flex; flex: 1 1 240px; flex-direction: column; min-height: 200px; position: relative; }
+.cp-mappa svg { background: #0c161a; border: 1px solid var(--cp-bordo); border-radius: 4px; cursor: grab; flex: 1; min-height: 0; touch-action: none; width: 100%; }
+.cp-vuota { color: var(--cp-tenue); left: 24px; margin: 0; pointer-events: none; position: absolute; right: 24px; text-align: center; top: 40%; }
+.cp-toccata { color: var(--cp-oro); left: 22px; pointer-events: none; position: absolute; top: 16px; }
+.cp-linee line { stroke: #7f9c9c; stroke-width: 2; }
+.cp-linee .cp-ignota { stroke: #5d7376; stroke-dasharray: 3 3; }
+.cp-linee .cp-speciale { stroke: var(--cp-oro); stroke-dasharray: 5 4; }
+.cp-stanza circle { fill: var(--cp-verde); }
+.cp-stanza text { fill: var(--cp-testo); font-size: 10px; }
+.cp-stanza .cp-anello { fill: none; stroke: var(--cp-oro); stroke-width: 3; }
+.cp-vicina { cursor: pointer; }
+.cp-vicina:hover circle { fill: #fff; }
+.cp-sotto-mappa { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cp-sotto-mappa .cp-nota { flex: 1 1 100%; }
+
+/* uscite e comandi */
+#cthulhu-pannello > .cp-uscite { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; max-height: 212px; overflow-y: auto; padding-top: 0; }
+#cthulhu-pannello > .cp-azioni { border-top: 1px solid var(--cp-bordo); display: grid; gap: 6px; grid-template-columns: 1fr 1fr 1fr; }
+.cp-uscite .cp-pulsante { color: var(--cp-verde); overflow-wrap: anywhere; }
+#cthulhu-pannello > .cp-uscite:empty, #cthulhu-pannello > .cp-azioni:empty, #cthulhu-pannello > .cp-arkham:empty { display: none; }
+.cp-apri-mappa { display: none; }
+
+/* pannello nascosto: resta la linguetta per riaprirlo */
+.cp-linguetta { background: var(--cp-fondo); border: 1px solid var(--cp-bordo); border-radius: 4px 0 0 4px; color: var(--cp-oro); padding: 6px 10px; position: fixed; right: 0; top: 40%; z-index: 5; }
+
+@media (min-width: 801px) {
+    body.cp-attivo.cp-nascosto { grid-template-columns: minmax(0, 1fr); }
+    body.cp-attivo.cp-nascosto > #cthulhu-pannello { display: none; }
+    body.cp-attivo.cp-nascosto > .cp-linguetta { display: block; }
+}
+
+@media (max-width: 800px) {
+    body.cp-attivo {
+        font-size: .75rem;
+        line-height: 1.05rem;
+        grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    }
+    body.cp-attivo > #clientwrapper { grid-area: 3 / 1; }
+    body.cp-attivo > #cthulhu-pannello { display: contents; }
+    #cthulhu-pannello > * { background: var(--cp-fondo); color: var(--cp-testo); font: 14px/1.35 system-ui, Roboto, sans-serif; }
+    #cthulhu-pannello .cp-arkham { grid-area: 1 / 1; padding: 6px 10px; }
+    .cp-arkham p, .cp-chiudi { display: none; }
+    .cp-arkham strong { margin-bottom: 6px; padding: 0; }
+    /* in gioco lo spazio serve al testo: Arkham resta sopra la mappa */
+    body[data-cp-fase="gioco"]:not(.cp-mappa-aperta) .cp-arkham { display: none; }
+    #cthulhu-pannello .cp-stato { grid-area: 2 / 1; padding: 6px 10px; }
+    .cp-titolo { font-size: 15px; }
+    .cp-area { display: none; }
+    .cp-barre { gap: 8px; grid-template-columns: repeat(4, 1fr); }
+    .cp-barra { font-size: 12px; grid-template-columns: 1fr; }
+    .cp-binario { grid-column: 1; }
+    #cthulhu-pannello > .cp-mappa { display: none; grid-area: 3 / 1; min-height: 0; z-index: 3; }
+    body.cp-mappa-aperta #cthulhu-pannello > .cp-mappa { display: flex; }
+    .cp-sotto-mappa .cp-nota { flex: 1; }
+    #cthulhu-pannello > .cp-uscite, #cthulhu-pannello > .cp-azioni { display: flex; flex-wrap: nowrap; overflow-x: auto; padding: 5px 10px; scrollbar-width: thin; }
+    #cthulhu-pannello > .cp-uscite { border-top: 1px solid var(--cp-bordo); grid-area: 4 / 1; }
+    #cthulhu-pannello > .cp-azioni { grid-area: 5 / 1; }
+    .cp-uscite .cp-pulsante, .cp-azioni .cp-pulsante { flex: none; min-height: 42px; white-space: nowrap; }
+    .cp-apri-mappa { color: var(--cp-oro); display: block; }
+}
+
+/* tastiera del telefono aperta: restano il testo e la riga dei comandi */
+@media (max-width: 800px) and (max-height: 430px) {
+    #cthulhu-pannello > .cp-uscite, #cthulhu-pannello > .cp-azioni, .cp-titolo { display: none; }
+}
+
+/* Bootstrap 4.6 dà "height: auto" alle textarea e la riga dei comandi
+   riempiva solo metà del suo riquadro */
+textarea.inputfield.form-control { height: 100%; }

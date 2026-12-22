@@ -16,6 +16,7 @@ from evennia import Command
 
 from world.lingua import T, unisci
 
+from world import caso_harlow
 from world.imprese import elenco_imprese, rendi_pubblica
 from world.quest import (
     inizia_risveglio, completa_risveglio, QUEST_RISVEGLIO_ID,
@@ -122,7 +123,15 @@ class CmdQuest(Command):
 
         if not args:
             progresso = caller.db.quest_progress or {}
+            attuale = caso_harlow.tappa(caller)
+            caso_aperto = caso_harlow.NON_INIZIATO < attuale < caso_harlow.CONCLUSO
+            if caso_aperto:
+                caller.msg(caso_harlow.taccuino(caller))
             if not progresso:
+                if caso_aperto:
+                    return
+                if attuale == caso_harlow.NON_INIZIATO:
+                    caller.msg(caso_harlow.taccuino(caller))
                 caller.msg(T("Non hai quest in corso. QUEST LIST elenca tutte le quest.",
                              "You have no quests in progress. QUEST LIST shows every quest."))
                 return
@@ -144,6 +153,10 @@ class CmdQuest(Command):
             caller.msg(unisci("\n", righe))
             return
 
+        if sotto in ("start", "complete") and resto == caso_harlow.QUEST_ID:
+            # si gioca parlando e guardando: il taccuino dice il prossimo passo
+            caller.msg(caso_harlow.taccuino(caller))
+            return
         if sotto == "start" and resto == QUEST_RISVEGLIO_ID:
             _, messaggio = inizia_risveglio(caller)
             caller.msg(messaggio)

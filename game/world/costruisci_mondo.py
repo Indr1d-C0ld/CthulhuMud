@@ -124,6 +124,8 @@ POPOLAMENTO = [
     # L'ordine inverso e' invece sicuro, perche' il reset dei mostri
     # controlla la presenza per bestiario_chiave e un NPC di
     # ambientazione, che non ne ha una, non lo blocca.
+    ("world.caso_harlow", "crea_caso_harlow",
+     T("l'indagine guidata: il caso Harlow", "the guided investigation: the Harlow Case")),
     ("world.popola_npc_ambientazione", "popola_npc_ambientazione",
      T("NPC di ambientazione (Arkham e Dreamlands)", "ambient NPCs (Arkham and Dreamlands)")),
     ("world.popola_npc_ambientazione_cairo", "popola_npc_ambientazione_cairo",

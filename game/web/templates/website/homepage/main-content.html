@@ -3,7 +3,7 @@
     class="img-fluid mb-3" style="max-width:100%;border-radius:6px;" />
 
 {% if en %}
-<p class="lead">A faithful and ever-growing port of CthulhuMUD, the classic Lovecraftian MUD,
+<p class="lead">A faithful and ever-growing port of <a href="https://www.cthulhumud.com/">CthulhuMUD</a>, the classic Lovecraftian MUD,
     built on the Evennia engine, playable in English and in Italian.</p>
 
 <p>
@@ -15,7 +15,7 @@
 </p>
 {% else %}
 <p class="lead">Un porting italiano, fedele e in continua espansione, dello storico MUD lovecraftiano
-    CthulhuMUD, costruito sul motore Evennia.</p>
+    <a href="https://www.cthulhumud.com/">CthulhuMUD</a>, costruito sul motore Evennia.</p>
 
 <p>
     Vestirai i panni di un investigatore, un occultista o qualcosa di ancora meno umano, in un
@@ -26,8 +26,46 @@
 </p>
 {% endif %}
 
+{% include "website/homepage/arkham.html" %}
+
 {% if webclient_enabled %}
 <p><a href="{% url 'webclient:index' %}" class="playbutton">{% T "Gioca dal browser!" "Play in your browser!" %}</a></p>
+{% endif %}
+
+{% if en %}
+<h2 class="h4 mt-4">Start in a minute</h2>
+<ol class="text-left mx-auto" style="max-width:44rem">
+    <li>Open the game with Arkham or in your browser and type <code>create &lt;name&gt; &lt;password&gt;</code>: you are in at once.</li>
+    <li>Type <code>play</code>: you get a ready-made investigator at Miskatonic University, in Arkham.
+        If you would rather choose race, profession and name, type <code>charcreate</code>.</li>
+    <li>Type <code>ask armitage</code>. A student has been missing for three nights, and something is whistling under
+        the university: <strong>The Harlow Case</strong> teaches you the game as you investigate, and has two endings.</li>
+</ol>
+<p>
+    Want to read first? The <a href="{{ url_codex }}">Codex</a> is the complete manual (PDF).
+</p>
+{% else %}
+<h2 class="h4 mt-4">Si comincia in un minuto</h2>
+<ol class="text-left mx-auto" style="max-width:44rem">
+    <li>Apri il gioco con Arkham o dal browser e scrivi <code>create &lt;nome&gt; &lt;password&gt;</code>: entri subito.</li>
+    <li>Scrivi <code>gioca</code>: ricevi un investigatore gi&agrave; pronto alla Miskatonic University di Arkham.
+        Se preferisci scegliere razza, professione e nome, scrivi <code>charcreate</code>.</li>
+    <li>Scrivi <code>chiedi armitage</code>. Uno studente manca da tre notti e qualcosa fischia sotto
+        l'universit&agrave;: <strong>Il caso Harlow</strong> insegna il gioco indagando, e ha due finali.</li>
+</ol>
+<p>
+    Vuoi prima leggere? Il <a href="{{ url_codex }}">Codex</a> &egrave; il manuale completo (PDF).
+</p>
+{% endif %}
+
+{% if en %}
+<p class="small">This is an unofficial project, not affiliated with the original
+    <a href="https://www.cthulhumud.com/">CthulhuMUD</a>, which is still running, in English. Its public documentation
+    gave us the rules; the code here was written from scratch.</p>
+{% else %}
+<p class="small">Questo &egrave; un progetto non ufficiale, non affiliato al
+    <a href="https://www.cthulhumud.com/">CthulhuMUD</a> originale, tuttora attivo, in inglese. Dalla sua documentazione
+    pubblica vengono le regole; il codice qui &egrave; scritto da zero.</p>
 {% endif %}
 
 {% if telnet_enabled %}

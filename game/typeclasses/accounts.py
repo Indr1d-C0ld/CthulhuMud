@@ -166,6 +166,32 @@ class Account(ContribChargenAccount):
 --------------------------------------------------------------------
 """.strip()
 
+    # Senza personaggi (22 dicembre 2026): la schermata piena di comandi non
+    # diceva quale serviva.
+    primo_accesso_template = """
+--------------------------------------------------------------------
+Benvenuto/a, |g{nome}|n. Non hai ancora un personaggio.
+
+  |wgioca|n         entra subito: un investigatore pronto, ad Arkham
+  |wgioca <nome>|n  lo stesso, con il nome che scegli tu
+  |wcharcreate|n    crealo tu: 6 razze, 16 professioni
+
+  |whelp|n          l'aiuto
+--------------------------------------------------------------------
+""".strip()
+
+    primo_accesso_template_en = """
+--------------------------------------------------------------------
+Welcome, |g{nome}|n. You don't have a character yet.
+
+  |wplay|n          jump right in: a ready-made investigator, in Arkham
+  |wplay <name>|n   the same, with a name of your choice
+  |wcharcreate|n    make your own: 6 races, 16 professions
+
+  |whelp|n          the help
+--------------------------------------------------------------------
+""".strip()
+
     # Le due lingue: lo stesso splash per chi gioca in inglese.
     ooc_appearance_template_en = """
 --------------------------------------------------------------------
@@ -330,6 +356,10 @@ class Account(ContribChargenAccount):
 
         if not nsess:
             return ""
+
+        if not characters:
+            # Chi e' appena arrivato: una scelta sola, niente elenco di comandi
+            return T(self.primo_accesso_template, self.primo_accesso_template_en).format(nome=self.name)
 
         txt_header = T("Account |g{nome}|n (sei fuori dal personaggio, OOC)",
                        "Account |g{nome}|n (you are Out-of-Character, OOC)").format(nome=self.name)

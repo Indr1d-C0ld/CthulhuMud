@@ -74,9 +74,37 @@ SLOGAN = T(
     "The online role-playing game based on the Cthulhu Mythos",
 )
 
+# Per i motori di ricerca e le anteprime dei link (base.html). Sotto i 160
+# caratteri, altrimenti i motori la tagliano.
+DESCRIZIONE = T(
+    "MUD gratuito nel mondo di Lovecraft, in italiano e in inglese: indaga ad Arkham e nelle Dreamlands, "
+    "dal browser o via telnet, senza installare nulla.",
+    "A free MUD set in Lovecraft's world, in English and Italian: investigate Arkham and the Dreamlands "
+    "from your browser or by telnet, nothing to install.",
+)
+
 # I PDF del Codex, in game/web/static/website/codex/.
 CODEX_IT = "website/codex/codex_cthulhumud.pdf"
 CODEX_EN = "website/codex/codex_cthulhumud_en.pdf"
+
+# Arkham, il nostro client per PC (Mudlet) e Android: e' quello consigliato
+# in home, nel client web, nel README e nel Codex. Gli indirizzi stanno solo
+# qui. "scarica" porta sempre all'ultima versione pubblicata, senza numero;
+# i manuali sono le sezioni della guida illustrata del repository (in
+# italiano, con i comandi nelle due lingue).
+_ARKHAM = "https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet"  # non tradurre
+ARKHAM = {
+    "repo": _ARKHAM,
+    "scarica": f"{_ARKHAM}/releases/latest",  # non tradurre
+    "versioni": f"{_ARKHAM}/releases",  # non tradurre
+    "guida": f"{_ARKHAM}#readme",  # non tradurre
+    "guida_windows": f"{_ARKHAM}#pc--windows-x64-portatile",  # non tradurre
+    "guida_linux": f"{_ARKHAM}#pc--avvio-su-linux",  # non tradurre
+    "guida_mudlet": f"{_ARKHAM}#usare-un-altro-mudlet",  # non tradurre
+    "guida_android": f"{_ARKHAM}#android",  # non tradurre
+    "guida_mappa": f"{_ARKHAM}#pc--mappa-e-movimento",  # non tradurre
+    "guida_comandi": f"{_ARKHAM}#comandi-locali",  # non tradurre
+}
 
 
 def valida(codice):
@@ -250,7 +278,10 @@ def contesto(request):
         # il Codex inglese lo producono gli incarichi codex-*: finche'
         # manca, chi legge in inglese riceve l'italiano e un avviso
         "codex_en_pronto": codex_en_pronto,
+        "arkham": ARKHAM,
         "slogan": SLOGAN.per(lingua),
+        "descrizione_sito": DESCRIZIONE.per(lingua),
+        "origine_sito": f"{request.scheme}://{request.get_host()}",
     }
 
 

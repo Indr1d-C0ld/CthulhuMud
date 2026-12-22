@@ -28,6 +28,23 @@
     {% block header_ext %}
     {% endblock %}
 
+    {% comment %}Motori di ricerca e anteprime dei link (22 dicembre 2026): il sito
+    non aveva una descrizione, e un link condiviso arrivava senza testo ne' immagine.{% endcomment %}
+    <meta name="description" content="{{ descrizione_sito }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ game_name }}">
+    <meta property="og:title" content="{{ game_name }} - {{ slogan }}">
+    <meta property="og:description" content="{{ descrizione_sito }}">
+    <meta property="og:locale" content="{% T "it_IT" "en_US" %}">
+    <meta property="og:image" content="{{ origine_sito }}{% static "website/images/anteprima.jpg" %}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:url" content="{{ origine_sito }}{{ request.path }}?lang={{ lingua }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="{{ origine_sito }}{{ request.path }}?lang={{ lingua }}">
+    <link rel="alternate" hreflang="it" href="{{ origine_sito }}{{ request.path }}?lang=it">
+    <link rel="alternate" hreflang="en" href="{{ origine_sito }}{{ request.path }}?lang=en">
+
     <title>{{game_name}} - {% if flatpage %}{{flatpage.title}}{% else %}{% block titleblock %}{{page_title}}{% endblock %}{% endif %}</title>
   </head>
   <body>

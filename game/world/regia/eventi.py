@@ -9,7 +9,8 @@ una sola tabella:
     registra(tipo, testo, **dati)
 
 Tipi: accesso, uscita, nuovo_account, nuovo_personaggio, morte,
-uccisione, pk, livello, remort, admin, errore, server.
+uccisione, pk, livello, remort, admin, errore, server, caso (una tappa
+dell'indagine guidata: quanti la cominciano, quanti arrivano in fondo).
 
 Accessi, uscite e nuovi account arrivano dai segnali di Evennia
 (collega_segnali). Il resto arriva da chiamate di una riga nei moduli di
@@ -36,6 +37,7 @@ from django.conf import settings
 TIPI = (
     "accesso", "uscita", "nuovo_account", "nuovo_personaggio", "morte",
     "uccisione", "pk", "livello", "remort", "admin", "errore", "server",
+    "caso",              # world/caso_harlow.py
     "accesso_fallito",   # in piu' rispetto al contratto: password sbagliate
 )
 

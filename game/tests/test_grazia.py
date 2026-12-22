@@ -255,6 +255,7 @@ class TestRevisioneTornata7(EvenniaTest):
         png = create.create_object("typeclasses.npcs.NPC", key="Ghoul", location=self.room1)
         png.db.attacca_a_vista = True
         png.db.livello = 50
+        self.char2.db.professions = {"universitario": 5}  # oltre LIVELLO_PRIMI_PASSI
         self.assertEqual(self.char2.sessions.count(), 0)
         self.assertFalse(tenta_aggro(png, self.char2))
         self.assertIsNone(png.db.combat_target)

@@ -81,6 +81,13 @@ def _pericolo(testo):
     return PERICOLO + testo + RESET
 
 MARGINE_AGGRESSIONE = 5
+
+# Prova con gli occhi di un nuovo giocatore (22 dicembre 2026): fuori dalla
+# Miskatonic, unica uscita verso Arkham, c'erano quattro sciacalli di
+# livello 6 e chi aveva 20 punti ferita moriva al primo passo. Sotto questo
+# livello i mostri non attaccano per primi (se li si attacca, si difendono).
+# 0 = come prima. Si regola dal pannello di regia.
+LIVELLO_PRIMI_PASSI = 3
 BONUS_DANNO_LUNA_PIENA = 4
 
 BESTIARIO = {
@@ -497,6 +504,7 @@ def tenta_aggro(npc, personaggio):
 
     if (
         npc.db.attacca_a_vista
+        and livello_effettivo(personaggio) >= LIVELLO_PRIMI_PASSI
         and livello_effettivo(personaggio) <= (npc.db.livello or 1) + MARGINE_AGGRESSIONE
     ):
         npc.location.msg_contents(

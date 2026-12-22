@@ -322,6 +322,8 @@ class TestNewbieEMostri(_Base):
 
         # livello basso: chi e' molto piu' alto vede l'invisibile (helps/invis.txt)
         cacciatore = self._png("cacciatore", attacca_a_vista=True, livello=1)
+        # oltre la protezione dei primi passi (LIVELLO_PRIMI_PASSI)
+        self.char2.db.professions = {"universitario": 5}
         self.char2.db.wizinvis = True
         self.assertFalse(tenta_aggro(cacciatore, self.char2))
         self.char2.db.wizinvis = False

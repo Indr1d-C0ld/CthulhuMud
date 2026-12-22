@@ -279,6 +279,7 @@ class RigenerazioneScript(Script):
 
     def at_repeat(self):
         from evennia.utils import delay
+        from world.gmcp import aggiorna_vitali
         from world.posizione import applica_tick_rigenerazione
 
         # BUG REALE trovato nell'audit globale pre-beta: qui c'era una
@@ -300,6 +301,7 @@ class RigenerazioneScript(Script):
             if not personaggio.location or (personaggio.db.hp or 0) <= 0:
                 continue
             applica_tick_rigenerazione(personaggio)
+            aggiorna_vitali(personaggio)
 
 
 class SottorazzaBuffExpireScript(Script):

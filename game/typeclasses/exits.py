@@ -45,6 +45,16 @@ class Exit(ObjectParent, DefaultExit):
             nome += T(" (chiusa)", " (closed)").per(lingua_di(looker))
         return nome
 
+    def at_traverse(self, traversing_object, target_location, **kwargs):
+        """Le uscite dell'indagine guidata (world/caso_harlow.py): la porta
+        delle cantine, chiusa finche' il custode non da' la chiave, e i tre
+        archi. Lo stato e' di ogni giocatore, quindi non basta db.chiusa."""
+        if self.db.caso_harlow:
+            from world.caso_harlow import uscita_permessa
+            if not uscita_permessa(self, traversing_object):
+                return
+        super().at_traverse(traversing_object, target_location, **kwargs)
+
     def at_failed_traverse(self, traversing_object, **kwargs):
         """Audit del 15 dicembre 2026 (CMB-31): ora che il mondo ha porte
         vere (world/porte.py), chi va contro una porta chiusa riceveva il

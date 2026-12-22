@@ -17,7 +17,9 @@ queste differenze (audit del 15 dicembre 2026, DOC-22 e AGG-7):
   (integrity), invece che da cinque CDN (Evennia: jQuery 3.2.1, Bootstrap
   4.0.0-beta, GoldenLayout "latest" e favico senza controllo d'integrita');
   tolto anche il riferimento commentato a mustache.js su cdnjs;
-- l'icona passa da {% static %}, cosi' funziona anche sotto /cthulhumud/.
+- l'icona passa da {% static %}, cosi' funziona anche sotto /cthulhumud/;
+- viewport: con interactive-widget la tastiera del telefono restringe la
+  pagina invece di coprire la riga dei comandi (22 dicembre 2026).
 Il resto e' identico: se si aggiorna Evennia, confrontarla con l'originale.
 {% endcomment %}
 {% load static %}
@@ -27,7 +29,7 @@ Il resto e' identico: se si aggiorna Evennia, confrontarla con l'originale.
     <meta http-equiv="content-type", content="application/xhtml+xml; charset=UTF-8" />
     <meta name="author" content="CthulhuMud ITA Redux" />
     <meta name="generator" content="Evennia" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, interactive-widget=resizes-content">
 
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="{% static "vendor/bootstrap-4.6.2/css/bootstrap.min.css" %}" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N">

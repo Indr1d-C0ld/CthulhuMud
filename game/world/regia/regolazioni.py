@@ -129,6 +129,11 @@ _VOCI = [
      "successive al cambio.",  # non tradurre
      "int", 0, 300),
     # --------------------------------------------------------------- mondo
+    ("LIVELLO_PRIMI_PASSI", "world.mostri", "Mondo",
+     "Protezione dei primi passi (livello)",  # non tradurre
+     "Sotto questo livello i mostri non attaccano per primi; se vengono attaccati si difendono. "  # non tradurre
+     "0 = nessuna protezione.",  # non tradurre
+     "int", 0, 20),
     # Decisione dell'utente del 22 dicembre 2026 (CMB-31)
     ("SECONDI_PORTA_CHIUSA", "world.porte", "Mondo",
      "Riapertura delle porte chiuse (secondi)",  # non tradurre

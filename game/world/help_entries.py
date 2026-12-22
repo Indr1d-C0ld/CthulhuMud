@@ -80,7 +80,52 @@ _EVENNIA = T(
         """,
 )
 
+# Mostrata da HELP senza argomenti a chi comincia (commands/cthulhu_help.py)
+# e come voce «newbie».
+PRIMI_PASSI = T("""
+|wPrimi passi|n
+
+  |wGUARDA|n              dove sei; |wGUARDA <cosa>|n per un dettaglio della stanza
+  |wATRIO|n, |wNORD|n...       per muoverti scrivi il nome dell'uscita
+  |wCHIEDI <chi>|n        parla con un personaggio; |wCHIEDI <chi> <argomento>|n
+  |wTACCUINO|n            gli indizi e il prossimo passo dell'indagine
+  |wINVENTARIO|n          che cosa porti; |wPRENDI|n e |wLASCIA|n gli oggetti
+  |wSCHEDA|n              chi sei e come stai
+  |wVALUTA <chi>|n        quanto e' forte, prima di |wATTACCA <chi>|n; |wFUGGI|n per scappare
+  |wGOSSIP <testo>|n      parla con chi e' collegato, dovunque sia
+
+Alla Miskatonic University di Arkham il Dr. Armitage cerca aiuto: |wCHIEDI
+ARMITAGE|n. Fino al livello 3 i mostri non ti attaccano per primi.
+
+|wHELP <comando>|n spiega un comando, |wCOMANDI|n li elenca per tipo, |wHELP ALL|n
+mostra tutto l'indice. I nomi inglesi dei comandi valgono sempre.
+""", """
+|wFirst steps|n
+
+  |wLOOK|n                where you are; |wLOOK <thing>|n for a detail of the room
+  |wENTRANCE HALL|n, |wNORTH|n... to move, type the name of the exit
+  |wASK <who>|n           talk with a character; |wASK <who> <topic>|n
+  |wNOTEBOOK|n            your clues and the next step of the investigation
+  |wINVENTORY|n           what you carry; |wGET|n and |wDROP|n objects
+  |wSCORE|n               who you are and how you are doing
+  |wCONSIDER <who>|n      how strong they are, before you |wKILL <who>|n; |wFLEE|n to escape
+  |wGOSSIP <text>|n       talk with everyone online, wherever they are
+
+At Miskatonic University in Arkham, Dr. Armitage is looking for help: |wASK
+ARMITAGE|n. Until level 3, monsters do not attack you first.
+
+|wHELP <command>|n explains a command, |wCOMMANDS|n lists them by kind, |wHELP ALL|n
+shows the whole index.
+""")
+
 HELP_ENTRY_DICTS = [
+    {
+        "key": "newbie",
+        "aliases": ["primi passi", "first steps", "inizio", "start", "tutorial"],  # non tradurre
+        "category": "Generale",
+        "text": PRIMI_PASSI.per("it"),
+        "text_en": PRIMI_PASSI.per("en"),
+    },
     {
         "key": "evennia",
         "aliases": ["ev"],

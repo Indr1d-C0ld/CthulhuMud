@@ -49,6 +49,8 @@ REGISTRO_IMPRESE = {
     "deed_9004": (T("Seguace di Bast", "Follower of Bast"), "pubblico", None),
     "deed_9061": (T("Si e' dimostrato/a valoroso/a in combattimento", "Has proven worthy in combat"), "pubblico", "buono"),
     "deed_9071": (T("Cavaliere di Ulthar!", "Knight of Ulthar!"), "pubblico", "buono"),
+    # Non della fonte: l'indagine guidata di chi comincia (world/caso_harlow.py)
+    "deed_20001": (T("Ha riportato indietro Thomas Harlow", "Brought Thomas Harlow back"), "pubblico", "buono"),
 }
 
 

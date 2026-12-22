@@ -3,6 +3,7 @@ LIN-13) dell'audit del 15 dicembre 2026, corrette nella quarta tornata."""
 
 import re
 from pathlib import Path
+from unittest import mock
 
 from django.test import Client
 from evennia.utils import create
@@ -147,6 +148,30 @@ class TestSito(EvenniaTest):
         self.assertIn("Channel (gossip)", html)
         self.assertNotIn("Channel &#x27;gossip&#x27;", html)
 
+    def test_credito_all_originale(self):
+        """La home dice, nelle due lingue, che il progetto non e' ufficiale."""
+        for lingua, frase in (("it", "progetto non ufficiale"), ("en", "unofficial project")):
+            html = Client().get(f"/?lang={lingua}").content.decode()
+            self.assertIn(frase, html)
+            self.assertIn('href="https://www.cthulhumud.com/"', html)
+
+    def test_indice_dei_giochi_evennia(self):
+        """Spento senza il file che c'e' solo in esercizio (il codice e' anche
+        pubblico: ogni copia si iscriverebbe a nome nostro), e in regola con
+        i limiti dell'indice."""
+        import os
+
+        from django.conf import settings
+
+        acceso = os.path.exists(os.path.join(settings.GAME_DIR, "server", "indice-evennia.attivo"))
+        self.assertEqual(settings.GAME_INDEX_ENABLED, acceso)
+        voce = settings.GAME_INDEX_LISTING
+        self.assertLessEqual(len(voce["short_description"]), 255)
+        self.assertIn(voce["game_status"], ("pre-alpha", "alpha", "beta", "launched"))
+        self.assertIn("unofficial", voce["long_description"])
+        self.assertIn("cthulhumud.com", voce["long_description"])
+        self.assertIn("@", voce["listing_contact"])
+
     def test_aiuto_di_una_voce_inesistente(self):
         """Revisione della tornata 4: da utente collegato una voce d'aiuto
         inesistente (anche i vecchi indirizzi di alloggia e comandi) dava 500."""
@@ -175,6 +200,97 @@ class TestSito(EvenniaTest):
         html = risposta.content.decode()
         self.assertIn('lang="en"', html)
         self.assertNotIn("dual_input.js", html)
+
+
+class TestClientWebGrafico(EvenniaTest):
+    """22 dicembre 2026: mappa, barre e pulsanti nel client web, con Arkham
+    come client consigliato."""
+
+    JS = RADICE / "game/web/static/webclient/js/plugins/cthulhu_pannello.js"
+
+    def setUp(self):
+        super().setUp()
+        self.account.puppet_object(self.session, self.char1)
+        self.inviati = []
+        self.session.protocol_key = "websocket"
+        self.session.msg = lambda *a, **k: self.inviati.append(k)
+        self.session.protocol_flags.pop("CLIENT_GRAFICO", None)
+
+    def _nomi(self):
+        return [nome for pacchetto in self.inviati for nome in pacchetto]
+
+    def test_i_dati_vanno_solo_a_chi_li_sa_mostrare(self):
+        """Una pagina vecchia stampava "Error or Unhandled event" a ogni passo."""
+        from server.conf.inputfuncs import client_grafico
+        from world.gmcp import invia_tutto
+
+        invia_tutto(self.char1)
+        self.assertEqual(self._nomi(), [])
+        with mock.patch.object(self.session, "update_flags", self.session.protocol_flags.update):
+            client_grafico(self.session)
+            self.assertEqual(self._nomi(), ["room_info", "char_vitals"])
+            client_grafico(self.session)  # la seconda volta non rimanda niente
+        self.assertEqual(len(self.inviati), 2)
+        invia_tutto(self.char1)
+        self.assertEqual(len(self.inviati), 4)
+
+    def test_barre_aggiornate_solo_se_cambia_qualcosa(self):
+        from world.gmcp import aggiorna_vitali, invia_vitali
+
+        self.session.protocol_flags["CLIENT_GRAFICO"] = True
+        invia_vitali(self.char1)
+        self.inviati.clear()
+        aggiorna_vitali(self.char1)
+        self.assertEqual(self.inviati, [])
+        self.char1.db.mana_max = 50
+        self.char1.db.mana = 7
+        aggiorna_vitali(self.char1)
+        self.assertEqual(self._nomi(), ["char_vitals"])
+        self.assertEqual(self.inviati[0]["char_vitals"][1]["mana"], 7)
+        aggiorna_vitali(None)
+
+    def test_barre_aggiornate_dopo_un_comando(self):
+        from server.conf.inputfuncs import text
+
+        with mock.patch("world.gmcp.aggiorna_vitali") as aggiorna:
+            text(self.session, "look")
+        aggiorna.assert_called_once_with(self.char1)
+
+    def test_tabelle_della_mappa_uguali_a_quelle_del_gioco(self):
+        from world import rooms_arkham
+        from world.gmcp import ALTROVE, AREE, DIREZIONI_CARDINALI
+
+        js = self.JS.read_text(encoding="utf-8")
+        for area in [*AREE.values(), ALTROVE]:
+            self.assertIn(f'["{area.per("it")}", "{area.per("en")}"]', js)
+        direzioni = re.search(r"var DIREZIONI = \{(.*?)\};", js, re.S).group(1)
+        comandi = re.findall(r'"?(\w+)"?: \[[-\d, ]+"(\w+)", "\w+"\]', direzioni)
+        self.assertEqual({s for s, _ in comandi}, set(DIREZIONI_CARDINALI.values()))
+        for sigla, italiano in comandi:
+            self.assertEqual(DIREZIONI_CARDINALI[italiano], sigla)
+        sorgente = Path(rooms_arkham.__file__).read_text(encoding="utf-8")
+        vie = re.findall(r'\[-?\d+, -?\d+, "([^"]+)", "([^"]+)"\]', js)
+        self.assertEqual(len(vie), 36)
+        for italiano, inglese in vie:
+            self.assertIn(italiano, sorgente)
+            self.assertIn(inglese, sorgente)
+
+    def test_arkham_in_primo_piano(self):
+        from web.lingua_web import ARKHAM
+
+        for lingua, scarica in (("it", "Scarica Arkham"), ("en", "Download Arkham")):
+            html = Client().get(f"/?lang={lingua}").content.decode()
+            self.assertIn(scarica, html)
+            for chiave in ("repo", "scarica", "versioni", "guida_windows", "guida_android", "guida_comandi"):
+                self.assertIn(f'href="{ARKHAM[chiave]}"', html)
+            if "playbutton" in html:
+                self.assertLess(html.index('id="arkham"'), html.index("playbutton"))
+        risposta = Client().get("/webclient/")
+        if risposta.status_code == 200:
+            html = risposta.content.decode()
+            self.assertIn("cthulhu_pannello.js", html)
+            self.assertIn("cthulhu_pannello.css", html)
+            self.assertIn(ARKHAM["scarica"], html)
 
 
 class TestPacchettoMudlet(EvenniaTest):

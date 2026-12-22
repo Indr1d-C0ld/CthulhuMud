@@ -71,19 +71,40 @@ def testo_voce(voce, lingua):
     return voce.entrytext
 
 
+LIVELLO_AIUTO_BREVE = 5
+
+
+def alle_prime_armi(caller):
+    """Vero per chi non ha ancora un personaggio di livello 5: HELP da solo
+    gli mostra i primi passi invece dell'indice completo."""
+    account = getattr(caller, "account", None) or caller
+    try:
+        if account.check_permstring("Builder"):
+            return False
+        if hasattr(caller, "livello_personaggio"):
+            return caller.livello_personaggio() < LIVELLO_AIUTO_BREVE
+        return not any(p and hasattr(p, "livello_personaggio") and p.livello_personaggio() >= LIVELLO_AIUTO_BREVE
+                       for p in account.characters.all())
+    except Exception:
+        return False
+
+
 class CmdHelp(DefaultCmdHelp):
     """
     Ottieni aiuto.
 
     Uso:
       help
+      help all
       help <argomento, comando o categoria>
       help <argomento>/<sottoargomento>
       help <argomento>/<sottoargomento>/<sottosottoargomento> ...
 
     Usa 'help' da solo per vedere un indice di tutti gli argomenti di
     aiuto, organizzati per categoria. Alcuni argomenti importanti possono
-    offrire ulteriori sotto-argomenti.
+    offrire ulteriori sotto-argomenti. Finche' il tuo personaggio e' sotto
+    il livello 5, 'help' da solo mostra i primi passi; l'indice completo e'
+    sempre 'help all' ('aiuto tutto').
     """
 
     help_en = """
@@ -91,12 +112,15 @@ class CmdHelp(DefaultCmdHelp):
 
     Usage:
       help
+      help all
       help <topic, command or category>
       help <topic>/<subtopic>
       help <topic>/<subtopic>/<subsubtopic> ...
 
     Use 'help' on its own to see an index of all help topics, grouped
-    by category. Some important topics may offer further subtopics.
+    by category. Some important topics may offer further subtopics. While
+    your character is below level 5, 'help' on its own shows your first
+    steps; the full index is always 'help all'.
     """
 
     def format_help_entry(
@@ -246,6 +270,15 @@ class CmdHelp(DefaultCmdHelp):
         query, subtopics = self.topic, self.subtopics
         clickable_topics = self.clickable_topics
         lingua = lingua_di(caller)
+
+        # Chi comincia vedeva subito l'indice di 400 voci (22 dicembre 2026).
+        if query.lower() in ("all", "tutto"):  # non tradurre
+            query = ""
+        elif not query and alle_prime_armi(caller):
+            from world.help_entries import PRIMI_PASSI
+
+            self.msg_help(PRIMI_PASSI)
+            return
 
         if not query:
             cmd_help_topics, db_help_topics, file_help_topics = self.collect_topics(

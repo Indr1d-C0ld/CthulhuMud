@@ -16,7 +16,9 @@ create <nomeutente> <password>
 
 per crearne uno nuovo. Se il nome utente o la password contengono spazi, vanno racchiusi tra virgolette doppie.
 
-Una volta creato l'account sei in stato **OOC** (Out Of Character, fuori dal personaggio): da qui puoi creare un nuovo personaggio con `charcreate`, eliminarne uno con `chardelete <nome>`, oppure entrare in gioco con uno già esistente tramite `ic <nome>` (o semplicemente `ic` per riprendere l'ultimo personaggio usato). Un account può gestire più personaggi. Un personaggio di cui non hai finito la creazione compare nell'elenco con la nota «creazione da finire»: non si può giocare finché non la completi con `charcreate`. Nel mezzo di un combattimento non puoi uscire dal personaggio (`ooc`), passare a un altro né eliminarlo: prima devi fuggire (`flee`).
+Con `create` entri subito: non serve riscrivere nome e password (`connect` è per le volte successive). Da lì **`gioca`** è tutto quello che serve per cominciare: se non hai ancora un personaggio te ne prepara uno, un investigatore alla Miskatonic University di Arkham, e ti mette in gioco; `gioca <nome>` gli dà il nome che vuoi. Chi preferisce scegliere tutto usa `charcreate`.
+
+Prima di entrare con un personaggio sei in stato **OOC** (Out Of Character, fuori dal personaggio): da qui puoi creare un nuovo personaggio con `charcreate`, eliminarne uno con `chardelete <nome>`, oppure entrare in gioco con uno già esistente tramite `ic <nome>` (o semplicemente `ic` per riprendere l'ultimo personaggio usato). Un account può gestire più personaggi. Un personaggio di cui non hai finito la creazione compare nell'elenco con la nota «creazione da finire»: non si può giocare finché non la completi con `charcreate`. Nel mezzo di un combattimento non puoi uscire dal personaggio (`ooc`), passare a un altro né eliminarlo: prima devi fuggire (`flee`).
 
 ## Scegliere la lingua
 
@@ -29,7 +31,7 @@ I comandi funzionano in tutte e due le lingue, qualunque lingua si sia scelta. I
 
 ## Creare un personaggio
 
-Il comando `charcreate` avvia un menu guidato a più passaggi, che si può interrompere e riprendere in qualsiasi momento richiamando di nuovo `charcreate`. Ti vengono proposte tre modalità:
+Il comando `charcreate` avvia un menu guidato a più passaggi, che si può interrompere e riprendere in qualsiasi momento richiamando di nuovo `charcreate`. La prima schermata offre anche **Gioca subito**, che fa la stessa cosa di `gioca`: professione a caso fra le cinque della Miskatonic, attributi già pronti, nome plausibile. Altrimenti ti vengono proposte tre modalità:
 
 - **Guidata**: scegli tu, passo per passo, prima la razza e poi la professione di partenza (le professioni disponibili sono filtrate in base alla razza scelta, dato che non tutte le combinazioni razza/professione hanno senso narrativo).
 - **Preimpostato**: scegli tra una serie di personaggi già pronti, uno per ogni professione di partenza disponibile — un modo rapido per iniziare subito senza passare per ogni scelta.
@@ -47,12 +49,27 @@ Una volta in gioco, alcuni comandi ti torneranno utili da subito:
 
 - `look` — mostra di nuovo la stanza in cui ti trovi.
 - `score` — la tua scheda personaggio completa (attributi, HP/mana/movimento, sanity, valuta locale, eventuale divinità/pietà se già scelta una fede, eventuale sottorazza).
-- `help` — l'indice degli argomenti di aiuto, organizzati per categoria.
+- `help` (`aiuto`) — finché il personaggio è sotto il livello 5, una pagina breve con i primi passi; poi l'indice degli argomenti, che si vede sempre con `help all` (`aiuto tutto`).
+- `ask <chi> [argomento]` (`chiedi`) — parla con un personaggio del gioco.
+- `notebook` (`taccuino`) — gli indizi dell'indagine in corso e il prossimo passo.
 - `help <comando>` — l'aiuto specifico su un comando.
 - `who` (`chi`) — chi altro è connesso in questo momento.
 - `quit` (`esci`) — esce dalla sessione corrente (o da tutte le sessioni, a seconda della sintassi usata).
 
 I capitoli successivi di questo Codex approfondiscono ogni sistema di gioco nel dettaglio: razze e sottorazze, professioni e progressione delle skill, magia, combattimento, economia, comunicazione e i luoghi del mondo.
+
+## La prima indagine: Il caso Harlow
+
+Chi comincia alla Miskatonic University trova il Dr. Armitage in sala comune: `CHIEDI ARMITAGE` apre **Il caso Harlow**. Uno studente manca da tre notti e qualcosa fischia sotto l'università. L'indagine insegna giocando i comandi di tutti i giorni (muoversi, guardare i dettagli di una stanza, parlare, usare una luce, combattere) e il `TACCUINO` dice in ogni momento che cosa fare dopo.
+
+- Dura una quindicina di minuti e si può interrompere quando si vuole.
+- Ha **due finali**, che dipendono da come si affronta l'ultima scena.
+- Il premio è 100 punti esperienza (il primo livello), 60 monete d'oro, 2 practice e un'impresa (n. 20001).
+- La può giocare chiunque raggiunga l'università, una volta sola per personaggio. Ogni giocatore ha la propria.
+
+È un contenuto originale di questo porting: non viene dal CthulhuMUD di partenza.
+
+**La protezione dei primi passi.** Sotto il livello 3 i mostri non attaccano per primi. Se sei tu ad attaccarli si difendono, quindi `VALUTA` (`CONSIDER`) prima di `ATTACCA`.
 
 ## I comandi si scrivono in italiano
 
@@ -101,13 +118,42 @@ si consultano con `HELP`.
 
 ## Giocare con un client grafico: la mappa automatica
 
-CthulhuMUD Redux si gioca benissimo con un semplice telnet, ma se usi
-[Mudlet](https://www.mudlet.org/) il server è in grado di disegnarti la
-mappa mentre cammini e di tenere quattro barre di stato sempre aggiornate.
+CthulhuMUD Redux si gioca benissimo con un semplice telnet, ma con un
+client grafico la mappa si disegna mentre cammini e quattro barre (Vita,
+Mana, Movimento e Sanità mentale) restano sempre aggiornate.
 
-Il pacchetto da importare si trova in `client/mudlet/` nel repository.
+### Arkham, il client consigliato
 
-### Installazione
+**Arkham** è il client fatto apposta per questo gioco, per PC (costruito su
+[Mudlet](https://www.mudlet.org/)) e per Android. Oltre a mappa e barre ti
+riporta da solo nei luoghi già visitati, tiene un taccuino con note e
+preferiti e apre la mappa anche senza rete.
+
+| | |
+|---|---|
+| scaricare l'ultima versione | [github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest) |
+| manuale per Windows | [PC · Windows x64 portatile](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#pc--windows-x64-portatile) |
+| manuale per Linux | [PC · Avvio su Linux](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#pc--avvio-su-linux) |
+| macOS, o un Mudlet già installato | [Usare un altro Mudlet](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#usare-un-altro-mudlet) |
+| manuale per Android | [Android](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#android) |
+| comandi del client | [Comandi locali](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#comandi-locali) |
+| repository | [github.com/Indr1d-C0ld/CthulhuMUD-Mudlet](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) |
+
+Arkham si collega via Telnet in chiaro: scegli una password che non usi
+altrove.
+
+### Dal browser
+
+Anche il client web del sito ha la mappa, le barre e i pulsanti per le
+uscite e i comandi più usati, comodi sul telefono. La mappa resta nella
+memoria di quel browser. Un tocco su una stanza vicina ti ci porta; i
+percorsi guidati, le note e la mappa senza rete sono solo in Arkham.
+
+### Il pacchetto semplice per Mudlet
+
+Chi vuole solo la mappa e le barre nel proprio Mudlet può importare il
+pacchetto che si trova in `client/mudlet/` nel repository del gioco. Non va
+usato nello stesso profilo di Arkham: i due mappatori si ostacolano.
 
 1. **Toolbox → Package Manager → Install**, e scegli
    `CthulhuMudRedux.xml`.
@@ -145,9 +191,9 @@ da sola e in quattro barre — Vita, Mana, Movimento e Sanità mentale.
 
 ### Perché una parte della mappa resta storta
 
-Nel mondo di CthulhuMUD circa un terzo delle uscite (174 su 492) ha un
+Nel mondo di CthulhuMUD circa un terzo delle uscite (184 su 502) ha un
 **nome proprio** (`tribunale`, `navata`) invece di una direzione
-cardinale, e 158 stanze su 239 hanno solo uscite cardinali, contando
+cardinale, e 158 stanze su 243 hanno solo uscite cardinali, contando
 anche `dentro` e `fuori`.
 È una caratteristica del MUD originale, che questo porting ha conservato.
 

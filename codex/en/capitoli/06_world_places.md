@@ -52,6 +52,8 @@ Each building is a single room reached by a dedicated exit from the street, with
 | Police Station | 201 South Peabody Avenue | Headquarters of the city police. |
 | U.S. Post Office | 1012 West Church Street | Post office boxes and counters. |
 
+Inside and beneath the campus there are also four rooms of the investigation *The Harlow Case* (chapter *Getting Started*): the **dormitory** and the **cellars**, from the entrance, then the **tunnels** and the **walled chamber**. The cellars stay locked until the night porter, Ezra Pym, trusts you; cellars and tunnels are always dark.
+
 ### Clothing shops (6)
 
 | Name | Address | Hours |

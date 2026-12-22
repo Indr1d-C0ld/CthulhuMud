@@ -488,6 +488,10 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         from world.gmcp import invia_stanza, invia_vitali
         invia_stanza(self)
         invia_vitali(self)
+        if self.location is not None and self.location.db.caso_harlow == "caso_camera":
+            # L'indagine guidata: la scena viene dopo la descrizione della stanza
+            from world.caso_harlow import arriva_nella_camera
+            arriva_nella_camera(self)
 
     def at_post_puppet(self, **kwargs):
         """Al login manda subito i dati GMCP: senza questo il client
@@ -515,6 +519,9 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         self.db.ultimo_accesso = timezone.now()
         from world.gmcp import invia_tutto
         invia_tutto(self)
+        # Primo ingresso: da dove cominciare (world/caso_harlow.py)
+        from world.caso_harlow import accogli
+        accogli(self)
 
     def costo_train_attributo(self, attr):
         """Il costo sale di 1 train ogni volta che alleni lo STESSO

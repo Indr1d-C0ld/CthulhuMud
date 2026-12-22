@@ -132,35 +132,43 @@ class CmdCharCreate(ContribCmdCharCreate):
     # aveva reso l'intero chargen_menu.py IRRAGGIUNGIBILE - vedi la
     # nota nella stessa tornata che ha corretto il problema).
     def func(self):
-        from evennia.server.models import ServerConfig
         in_progress = any(char.db.chargen_step for char in self.account.characters)
-        if (
-            not in_progress
-            and ServerConfig.objects.conf("newlock", default=False)
-            and not self.account.check_permstring("Builder")
-        ):
-            # NEWLOCK blocca solo la creazione di personaggi DAVVERO
-            # nuovi (helps/wizlock.txt) - riprendere un chargen gia'
-            # iniziato non e' "creare un nuovo personaggio".
-            self.msg(T("La creazione di nuovi personaggi e' temporaneamente bloccata (NEWLOCK).",
-                       "The creation of new characters is temporarily locked (NEWLOCK)."))
-            return
-        # Analisi del 13 dicembre 2026: su un database appena creato, prima
-        # di COSTRUISCIMONDO, le stanze di partenza non esistono. Il
-        # personaggio nasceva allora nella START_LOCATION di Evennia, il
-        # Limbo (#2), che non ha uscite: bloccato per sempre senza l'aiuto
-        # dello staff. Meglio non farlo nascere affatto.
-        from world.rooms_newbie import TAG_CATEGORY
-        from evennia.objects.models import ObjectDB
-        if not ObjectDB.objects.filter(db_tags__db_category=TAG_CATEGORY).exists():
-            self.msg(T(
-                "Il mondo di gioco non e' ancora stato costruito, quindi non c'e' un luogo "
-                "in cui far nascere il personaggio. Avvisa lo staff (comando COSTRUISCIMONDO).",
-                "The game world has not been built yet, so there is no place for the "
-                "character to be born. Tell the staff (command COSTRUISCIMONDO).",
-            ))
+        blocco = creazione_bloccata(self.account, in_progress)
+        if blocco:
+            self.msg(blocco)
             return
         super().func()
+
+
+def creazione_bloccata(account, in_progress=False):
+    """Il motivo per cui ora non si puo' creare un personaggio, o None. Vale
+    per CHARCREATE e per «Gioca subito» (GIOCA senza un personaggio)."""
+    from evennia.server.models import ServerConfig
+    if (
+        not in_progress
+        and ServerConfig.objects.conf("newlock", default=False)
+        and not account.check_permstring("Builder")
+    ):
+        # NEWLOCK blocca solo la creazione di personaggi DAVVERO
+        # nuovi (helps/wizlock.txt) - riprendere un chargen gia'
+        # iniziato non e' "creare un nuovo personaggio".
+        return T("La creazione di nuovi personaggi e' temporaneamente bloccata (NEWLOCK).",
+                   "The creation of new characters is temporarily locked (NEWLOCK).")
+    # Analisi del 13 dicembre 2026: su un database appena creato, prima
+    # di COSTRUISCIMONDO, le stanze di partenza non esistono. Il
+    # personaggio nasceva allora nella START_LOCATION di Evennia, il
+    # Limbo (#2), che non ha uscite: bloccato per sempre senza l'aiuto
+    # dello staff. Meglio non farlo nascere affatto.
+    from world.rooms_newbie import TAG_CATEGORY
+    from evennia.objects.models import ObjectDB
+    if not ObjectDB.objects.filter(db_tags__db_category=TAG_CATEGORY).exists():
+        return T(
+            "Il mondo di gioco non e' ancora stato costruito, quindi non c'e' un luogo "
+            "in cui far nascere il personaggio. Avvisa lo staff (comando COSTRUISCIMONDO).",
+            "The game world has not been built yet, so there is no place for the "
+            "character to be born. Tell the staff (command COSTRUISCIMONDO).",
+        )
+    return None
 
 
 class CmdCharDelete(MuxCommand):
@@ -261,9 +269,13 @@ class CmdIC(MuxCommand):
     controlla un oggetto che hai il permesso di possedere (puppet)
 
     Uso:
+      ic
       ic <personaggio>
 
-    Entra in gioco (IC) come il personaggio indicato.
+    Entra in gioco (IC) come il personaggio indicato; senza nome, con
+    l'ultimo che hai giocato. Se non hai ancora un personaggio te ne
+    prepara subito uno, un investigatore ad Arkham: GIOCA e' tutto quello
+    che serve per cominciare (GIOCA <nome> gli da' il nome che vuoi).
 
     Questo tentera' di farti "diventare" un oggetto diverso, ammesso che
     tu ne abbia il diritto. Nota che e' l'ACCOUNT a possedere i
@@ -281,9 +293,13 @@ class CmdIC(MuxCommand):
     control an object you have permission to puppet
 
     Usage:
+      ic
       ic <character>
 
-    Go in-character (IC) as the given character.
+    Go in-character (IC) as the given character; with no name, as the last
+    one you played. If you have no character yet, one is made ready for you
+    at once, an investigator in Arkham: PLAY is all you need to begin
+    (PLAY <name> gives them the name you like).
 
     This will attempt to "become" a different object, assuming you have
     the right to do so. Note that it's the ACCOUNT that puppets
@@ -299,7 +315,7 @@ class CmdIC(MuxCommand):
 
     key = "ic"
     locks = "cmd:all()"
-    aliases = "puppet"
+    aliases = ["puppet", "play"]
     help_category = "Generale"
 
     account_caller = True
@@ -312,8 +328,20 @@ class CmdIC(MuxCommand):
         new_character = None
         character_candidates = []
 
+        pronti = [p for p in account.characters.all()
+                  if p and not p.attributes.get("chargen_step", default=None)]
+        a_meta = [p for p in account.characters.all() if p and p not in pronti]
+        nome = self.args.strip()
+        if (not pronti and session is not None and not session.puppet
+                and not account.check_permstring("Builder")
+                and not any(p.key.lower() == nome.lower() for p in a_meta)):
+            self._gioca_subito(nome, bool(a_meta))
+            return
+
         if not self.args:
             character_candidates = [account.db._last_puppet] if account.db._last_puppet else []
+            if not character_candidates and len(pronti) == 1:
+                character_candidates = pronti
             if not character_candidates:
                 self.msg(T("Uso: ic <personaggio>", "Usage: ic <character>"))
                 return
@@ -387,6 +415,30 @@ class CmdIC(MuxCommand):
                 f"Puppet Failed: %s (Caller: {account}, Target: {new_character}, IP:"
                 f" {indirizzo_sessione(self)})."
             )
+
+    def _gioca_subito(self, nome, in_corso):
+        """Nessun personaggio pronto: se ne crea uno (world/gioca_subito.py)."""
+        from world.gioca_subito import crea
+
+        blocco = creazione_bloccata(self.account, in_corso)
+        if blocco:
+            self.msg(blocco)
+            return
+        personaggio, errore = crea(self.account, self.session, nome or None)
+        if personaggio is None:
+            self.msg(errore)
+            return
+        from world.professions_newbie import NEWBIE_PROFESSIONS
+
+        prof = NEWBIE_PROFESSIONS[personaggio.db.active_profession]
+        self.msg(T("|wSei {nome}|n, {professione} alla Miskatonic University di Arkham. "
+                   "(|wSCHEDA|n dice chi sei.)",
+                   "|wYou are {nome}|n, {professione} at Miskatonic University in Arkham. "
+                   "(|wSCORE|n tells who you are.)").format(
+            nome=personaggio.key,
+            professione=prof["nome_f"] if personaggio.db.genere == "f" else prof["nome_m"]))
+        self.account.puppet_object(self.session, personaggio)
+        self.account.db._last_puppet = personaggio
 
 
 class CmdOOC(MuxAccountLookCommand):

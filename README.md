@@ -40,12 +40,13 @@
 
 - [Che cos'è](#che-cosè)
 - [Due lingue](#due-lingue)
+- [Cominciare in un minuto](#cominciare-in-un-minuto)
 - [Il gioco in cifre](#il-gioco-in-cifre)
 - [Come si presenta](#come-si-presenta)
 - [Il mondo](#il-mondo)
 - [I sistemi di gioco](#i-sistemi-di-gioco)
 - [Il Codex](#il-codex)
-- [Giocare con Mudlet](#giocare-con-mudlet)
+- [Giocare con Arkham, dal browser o con Mudlet](#giocare-con-arkham-dal-browser-o-con-mudlet)
 - [Struttura del repository](#struttura-del-repository)
 - [Ripristino e re-inizializzazione](#ripristino-e-re-inizializzazione)
 - [In esercizio su Balthasar](#in-esercizio-su-balthasar)
@@ -64,7 +65,7 @@ Non contiene una sola riga del codice originale. È stato scritto da zero in Pyt
 - **confermata dalla fonte**, con il riferimento al file del corpus da cui viene;
 - **scelta di design del porting**, quando la fonte tace su un dettaglio necessario per rendere giocabile la meccanica.
 
-Si gioca via telnet su `timrouter.dns.army`, porta 8889, oppure dal browser su [timrouter.dns.army/cthulhumud](https://timrouter.dns.army/cthulhumud/) con il client web integrato. Con Mudlet, grazie al GMCP, la mappa si disegna da sola. Ogni comando si può scrivere sia in italiano sia in inglese: `GUARDA` e `LOOK`, `ATTACCA` e `KILL`, `SCHEDA` e `SCORE` sono lo stesso comando, e così anche fuori dal personaggio: `CHI` e `WHO`, `ESCI` e `QUIT`, `GIOCA` e `IC`.
+Si gioca via telnet su `timrouter.dns.army`, porta 8889, con il nostro client **[Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest)** per PC e Android (è il modo consigliato: [manuale](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#readme)), oppure dal browser su [timrouter.dns.army/cthulhumud](https://timrouter.dns.army/cthulhumud/). In tutti e due la mappa si disegna da sola. Ogni comando si può scrivere sia in italiano sia in inglese: `GUARDA` e `LOOK`, `ATTACCA` e `KILL`, `SCHEDA` e `SCORE` sono lo stesso comando, e così anche fuori dal personaggio: `CHI` e `WHO`, `ESCI` e `QUIT`, `GIOCA` e `IC`.
 
 ## Due lingue
 
@@ -76,21 +77,29 @@ L'italiano resta la lingua di partenza: ogni testo ha l'inglese accanto, nello s
 
 <sub>La stessa scena nella Sala Comune della Miskatonic, vista nello stesso momento da Ellery, che gioca in inglese, e da Bruno, che gioca in italiano: anche il Dr. Armitage risponde a ciascuno nella sua lingua.</sub>
 
-Nel codice ci sono **7.448 testi bilingui** (`T(italiano, inglese)`), nessuno rimasto solo in italiano secondo lo strumento di controllo [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); stanze, uscite, oggetti e PNG hanno nome e descrizione inglesi negli attributi `nome_en` e `desc_en`.
+Nel codice ci sono **7.586 testi bilingui** (`T(italiano, inglese)`), nessuno rimasto solo in italiano secondo lo strumento di controllo [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); stanze, uscite, oggetti e PNG hanno nome e descrizione inglesi negli attributi `nome_en` e `desc_en`.
+
+## Cominciare in un minuto
+
+1. **`create <nome> <password>`**: l'account nasce e si entra subito, senza riscrivere nulla.
+2. **`gioca`**: un investigatore già pronto alla Miskatonic University di Arkham ([`game/world/gioca_subito.py`](game/world/gioca_subito.py)). Chi vuole scegliere razza, professione e nome usa `charcreate`.
+3. **`chiedi armitage`**: comincia **Il caso Harlow** ([`game/world/caso_harlow.py`](game/world/caso_harlow.py)), un'indagine guidata di circa quindici minuti che insegna il gioco giocando. Quattro stanze, due testimoni, cinque indizi, una creatura e **due finali**; `taccuino` ricorda gli indizi e il prossimo passo.
+
+Per chi comincia ci sono anche una pagina d'aiuto breve (`aiuto`; l'indice completo è `aiuto tutto`) e una protezione: sotto il livello 3 i mostri non attaccano per primi (si regola dalla regia). Lo scontro finale è tarato su un personaggio di livello 0: con dadi a seme fisso si vince 58 volte su 60.
 
 ## Il gioco in cifre
 
 | | | | |
 |---:|:---|---:|:---|
-| **240** | stanze | **492** | uscite |
-| **217** | PNG nel mondo in esercizio | **12** | tipi di mostri nel bestiario |
+| **244** | stanze | **502** | uscite |
+| **218** | PNG nel mondo in esercizio | **12** | tipi di mostri nel bestiario |
 | **6** | razze giocabili | **3** | sottorazze permanenti (Lich, Vampiro, Licantropo) |
 | **16** | professioni di partenza | **39** | professioni avanzate |
 | **289** | skill | **235** | incantesimi |
-| **204** | social | **401** | comandi (social compresi) |
-| **6** | società segrete | **18** | missioni, più 18 imprese |
-| **≈ 67.000** | righe di Python (71.000 con la regia) | **157 + 153** | pagine di Codex, in italiano e in inglese |
-| **7.481** | testi bilingui | **48** | regolazioni del gioco dal pannello di regia |
+| **204** | social | **403** | comandi (social compresi) |
+| **6** | società segrete | **19** | missioni, più 19 imprese |
+| **≈ 67.000** | righe di Python (71.000 con la regia) | **159 + 155** | pagine di Codex, in italiano e in inglese |
+| **7.586** | testi bilingui | **49** | regolazioni del gioco dal pannello di regia |
 
 Le razze sono Umani, Profondi, Mi-Go, Shoggoth, Yithiani e Zoog. Fra le società ci sono la Loggia Massonica di Arkham, l'Ordine Esoterico di Dagon e i Guerrieri della Luce.
 
@@ -108,13 +117,13 @@ Le razze sono Umani, Profondi, Mi-Go, Shoggoth, Yithiani e Zoog. Fra le società
       <p align="center"><sub>Via telnet: si entra in gioco, si esce dalla Sala Comune della Miskatonic University, si consulta la scheda.</sub></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/immagini/client_web.png" alt="Il client web di Evennia durante una partita">
-      <p align="center"><sub>Lo stesso percorso dal client web integrato, senza installare nulla.</sub></p>
+      <img src="docs/immagini/client_web.png" alt="Il client web con mappa, barre di stato, uscite e comandi da toccare">
+      <p align="center"><sub>Il client web, senza installare nulla: mappa, barre e pulsanti, con i collegamenti ad Arkham in cima.</sub></p>
     </td>
   </tr>
 </table>
 
-Le tre immagini vengono da una partita vera sul server di prova del 13 dicembre 2026, con il mondo ricostruito da un database vuoto.
+Le immagini vengono da partite vere su un server di prova: il telnet è del 13 dicembre 2026, sito e client web del 22.
 
 ## Il mondo
 
@@ -124,13 +133,13 @@ Le tre immagini vengono da una partita vera sul server di prova del 13 dicembre 
 
 Il mondo è diviso in due metà, la veglia e il sogno, che si toccano in un punto solo: la Grande Biblioteca degli Yithiani.
 
-- **Il mondo della veglia** (198 stanze, contando le 10 della Grande Biblioteca) ruota intorno ad **Arkham**: 36 vie e 72 edifici, dalla Miskatonic University al Commissariato. Ne fanno parte anche il **relitto dello U-29** sommerso, **il Cairo** con il suo Bazaar e la Sfinge, e le **aree non umane**: la città sommersa di Y'ha-nthlei, la Nave Madre dei Mi-Go e Yuggoth.
+- **Il mondo della veglia** (202 stanze, contando le 10 della Grande Biblioteca) ruota intorno ad **Arkham**: 36 vie e 72 edifici, dalla Miskatonic University al Commissariato. Ne fanno parte anche il **relitto dello U-29** sommerso, **il Cairo** con il suo Bazaar e la Sfinge, e le **aree non umane**: la città sommersa di Y'ha-nthlei, la Nave Madre dei Mi-Go e Yuggoth.
 - **Le Dreamlands** (41 stanze) si raggiungono sognando, con il comando `DREAM`. Contengono **Ulthar**, il **Villaggio degli Zoog**, il Riformatorio e l'Ufficio Taglie di **Dylath-Leen** e i sentieri che li collegano.
 - **La Grande Biblioteca** degli Yithiani (10 stanze, già contate nella veglia) è un'area a sé: ci nasce chi gioca uno Yithiano, e da lì un varco porta a piedi al Crocevia delle Dreamlands. Per le regole del sogno (`DREAM`, `WAKE`) è nel mondo della veglia.
 
-Ogni professione di partenza ha la propria stanza di **recall**, di **respawn** e, quasi sempre, un proprio **obitorio**. I 21 "luoghi di partenza" della mappa sono questi.
+Ogni professione di partenza ha la propria stanza di **recall**, di **respawn** e, quasi sempre, un proprio **obitorio**. I "luoghi di partenza" della mappa sono questi, più le quattro stanze del caso Harlow.
 
-Circa un terzo delle uscite (174 su 492) ha un nome proprio (`tribunale`, `navata`) invece di una direzione, come nel MUD originale; 158 stanze su 239 hanno solo uscite cardinali, contando anche `dentro` e `fuori`. Le cifre sono quelle del mondo ricostruito da zero.
+Circa un terzo delle uscite (184 su 502) ha un nome proprio (`tribunale`, `navata`) invece di una direzione, come nel MUD originale; 158 stanze su 243 hanno solo uscite cardinali, contando anche `dentro` e `fuori`. Le cifre sono quelle del mondo ricostruito da zero.
 
 ## I sistemi di gioco
 
@@ -139,7 +148,7 @@ Quello che segue è l'elenco dei sistemi implementati. Ognuno è descritto per e
 <details>
 <summary><b>Personaggio e progressione</b></summary>
 
-- Creazione del personaggio guidata, preimpostata (16 personaggi pronti) o casuale. Non si può prendere il nome di un PNG esistente.
+- `GIOCA` per cominciare subito, oppure creazione del personaggio guidata, preimpostata (16 personaggi pronti) o casuale. Non si può prendere il nome di un PNG esistente.
 - Sette attributi, razze con difficoltà consigliata, professioni di partenza filtrate per razza.
 - Professioni avanzate con condizioni d'accesso e imprese (*deed*) richieste, cambio di professione con `PROF`.
 - Skill allenabili con `PRACTICE`, `LEARN`, `TRAIN` e `DEBATE`, livelli, perdita di XP alla morte, `REMORT`.
@@ -173,7 +182,7 @@ Quello che segue è l'elenco dei sistemi implementati. Ognuno è descritto per e
 - Cinque valute regionali: Dollari, Oro, Corone, Rame e Yuggos.
 - Negozi con orari, alberghi, banca con interessi, armadietti, forgiatura di armi e armature su incudine.
 - Società segrete con ranghi e fondazione di clan, culto delle divinità con pietà, gruppi e seguaci con `ORDER`.
-- Missioni dell'Ufficio Taglie, imprese e quest.
+- Missioni dell'Ufficio Taglie, imprese e quest, con un'indagine guidata per chi comincia.
 
 </details>
 
@@ -227,15 +236,29 @@ PATH=$P:/tmp/venv-codex/bin:$PATH bash codex/build.sh      # e codex/en/build.sh
 
 Gli script scrivono le versioni che usano e avvisano se non sono quelle del lock; copiano il PDF anche negli statici del sito (poi `evennia collectstatic`). `CODEX_DATA=AAAA-MM-GG` davanti al comando rifà un'edizione con la sua data.
 
-## Giocare con Mudlet
+## Giocare con Arkham, dal browser o con Mudlet
 
 ### Arkham per PC e Android
 
+È il client consigliato, in primo piano nella home del sito, nel client web e nel Codex. Gli indirizzi usati dal sito stanno in un punto solo, `ARKHAM` in [`game/web/lingua_web.py`](game/web/lingua_web.py).
+
 [Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet) usa i messaggi GMCP del gioco per disegnare la mappa, aggiornare i quattro indicatori e guidarti fra le stanze visitate. Il taccuino permette di ritrovare un luogo cercando nelle note.
 
-Nelle [release di Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest) trovi lo **ZIP portatile Windows x64** con Mudlet incluso (estrai tutto e avvia `Arkham.cmd`), il client Linux, il pacchetto per Mudlet su macOS, Windows e Linux e l’APK Android. Segui la [guida illustrata](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#readme) per l’installazione. Il collegamento Telnet è in chiaro, usa una password dedicata.
+Nelle [release di Arkham](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet/releases/latest) trovi lo **ZIP portatile Windows x64** con Mudlet incluso (estrai tutto e avvia `Arkham.cmd`), il client Linux, il pacchetto per Mudlet su macOS, Windows e Linux e l’APK Android. I manuali sono nel suo repository: [Windows](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#pc--windows-x64-portatile), [Linux](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#pc--avvio-su-linux), [macOS e altri Mudlet](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#usare-un-altro-mudlet), [Android](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#android), [mappa](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#pc--mappa-e-movimento), [comandi](https://github.com/Indr1d-C0ld/CthulhuMUD-Mudlet#comandi-locali). Il collegamento Telnet è in chiaro, usa una password dedicata.
 
 Se usi Arkham, tieni il pacchetto qui sotto in un profilo separato per evitare conflitti fra i due mapper.
+
+### Il client web
+
+Chi gioca dal browser ha accanto al testo la mappa, le quattro barre, le uscite e i comandi più usati da toccare. Sul telefono le barre stanno in alto, i pulsanti in basso e la mappa si apre sopra il testo.
+
+<p align="center">
+  <img src="docs/immagini/client_web_telefono.png" alt="Il client web sul telefono: il testo con le uscite da toccare, e la mappa aperta" width="60%">
+</p>
+
+- La mappa segue le regole di Arkham (il voto dei vicini, le 36 vie al loro posto) e resta nella memoria del browser. Un tocco su una stanza vicina ti ci porta. Percorsi guidati, taccuino e atlante offline restano solo in Arkham, i cui collegamenti sono in cima al pannello.
+- Il plugin è [`cthulhu_pannello.js`](game/web/static/webclient/js/plugins/cthulhu_pannello.js), con lo stile in [`cthulhu_pannello.css`](game/web/static/webclient/css/cthulhu_pannello.css). Quando si collega manda `client_grafico`: solo da quel momento il gioco gli spedisce `Room.Info` e `Char.Vitals` ([`game/world/gmcp.py`](game/world/gmcp.py)). Una pagina vecchia rimasta nella memoria del browser non li riceve, e non stampa errori.
+- Le barre, anche quelle di Arkham e Mudlet, ora si aggiornano dopo ogni comando e a ogni tick di rigenerazione, se qualcosa è cambiato. Prima si muovevano solo con un passo o una ferita.
 
 ### Pacchetto Mudlet incluso in questo repository
 
@@ -272,6 +295,8 @@ game/                         il gioco (cartella di gioco di Evennia)
 │   ├── regia/                API interna del pannello di regia, eventi, regolazioni
 │   ├── costruisci_mondo.py   punto d'ingresso unico per ricostruire il mondo
 │   ├── verifica_mondo.py     controlli di coerenza (costruiscimondo/verifica)
+│   ├── gioca_subito.py       un personaggio pronto con un comando solo
+│   ├── caso_harlow.py        l'indagine guidata di chi comincia
 │   ├── grazia.py             il tempo di grazia quando cade la linea in combattimento
 │   ├── insegnanti.py         chi insegna che cosa, e fino a quale livello
 │   ├── rooms_*.py            topologia delle aree
@@ -283,7 +308,8 @@ game/                         il gioco (cartella di gioco di Evennia)
 │   ├── conf/                 settings, secret_settings, hook di avvio, inputfunc,
 │   │                         telnet.py (difese della porta telnet)
 ├── web/                      sito e client web, template tradotti, accesso.py (login del sito);
-│                             static/vendor/: jQuery, Bootstrap, GoldenLayout, favico.js in locale
+│                             static/vendor/: jQuery, Bootstrap, GoldenLayout, favico.js in locale;
+│                             static/webclient/: lingua, mappa, barre e pulsanti del client web
 └── locale/it/                traduzione italiana di Evennia (.po e .mo)
 codex/                        il manuale: capitoli Markdown, PDF, build.sh, requirements.txt (pandoc, WeasyPrint)
 └── en/                       il Codex in inglese
@@ -379,6 +405,17 @@ servizio accendi cthulhumud   # lo riaccende
 
 Il watchdog ha un `ExecCondition` sull'interruttore `/var/lib/balthasar/interruttori/motore/cthulhumud` e sul segnale `regia/dati/fermato-dal-pannello`: a gioco spento di proposito, dalla landing o dal pannello, non lo rilancia.
 
+### L'indice dei giochi Evennia
+
+Dal 22 dicembre 2026 il gioco si presenta all'[Evennia Game Index](http://games.evennia.com/), l'elenco pubblico dei giochi fatti con Evennia. Testi e indirizzi stanno in `GAME_INDEX_LISTING`, in [`settings.py`](game/server/conf/settings.py), ma l'invio parte solo se esiste il file `game/server/indice-evennia.attivo`, che è fuori da git: così una copia del codice non si iscrive a nome nostro. Si accende e si spegne senza sudo, da `game/`:
+
+```bash
+touch server/indice-evennia.attivo && ../venv/bin/evennia reload   # acceso
+rm server/indice-evennia.attivo && ../venv/bin/evennia reload      # spento
+```
+
+All'avvio e poi ogni mezz'ora partono, su http in chiaro: i testi, l'indirizzo email di contatto (che l'indice non pubblica), il numero di account collegati e totali, le versioni di Evennia, Python e Django e il sistema operativo.
+
 ### Aggiornare il codice
 
 Il repository privato non sta più su GitHub (dal 22 dicembre 2026): la storia completa è su Melchior e su Balthasar, e i commit passano direttamente via ssh. Da Melchior:
@@ -422,15 +459,17 @@ Prima di mettere in esercizio un aggiornamento (di Evennia, Django, Twisted o di
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-I test ([`game/tests/`](game/tests/), 247) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
+I test ([`game/tests/`](game/tests/), 271) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
 
 - gli agganci del gioco dentro Evennia: due lingue, salvataggi, funzioni d'ingresso, nomi interni;
-- la matrice dei permessi di 430 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
+- la matrice dei permessi di 432 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
 - le difese del bordo pubblico: testo dei giocatori, ban, chat, nomi, canali, `pose`;
 - il catalogo della magia e un lancio di ogni incantesimo;
 - combattimento, sottorazze, sonno, fame e sete, porte, missioni, clan, forgiatura, banca e oro;
 - le regole PK, il cambio di valuta, i filtri e le regolazioni della regia;
+- l'ingresso nel gioco e il caso Harlow, con i due finali e la difficoltà dello scontro;
 - la coerenza del mondo e il controllo delle traduzioni;
+- mappa e barre del client web, e i collegamenti ad Arkham nella home;
 - le dipendenze: la Twisted del lock, la difesa telnet con Twisted 24.11 e 26.10, i lock del pannello e del Codex, le librerie del sito con il loro hash, nessuna chiamata deprecata di Python.
 
 Un difetto noto e non ancora corretto si può documentare con un test segnato `@unittest.expectedFailure`: quando il difetto sarà corretto diventerà un «successo inatteso», e il segno andrà tolto (è successo con MAG-1 e MAG-13 nella terza tornata). Se un lock cambia di proposito, la tabella dei permessi si rigenera con `CTHULHU_AGGIORNA_PERMESSI=1` davanti al comando dei test.
@@ -467,7 +506,7 @@ Dal 14 dicembre 2026 CthulhuMUD ha un pannello di amministrazione, come gli altr
 |---|---|
 | Panoramica | stato del gioco; avvio, reload, riavvio e spegnimento con avviso ai giocatori nelle due lingue; connessi; risorse; battito degli script globali |
 | Giocatori | sessioni, account e personaggi con scheda completa; messaggi, teletrasporto, ristoro, congelamento, espulsione, ban, permessi, password, lingua |
-| Mappa | le 240 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
+| Mappa | le 244 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
 | Statistiche | account, personaggi per razza, professione, livello e lingua, economia, classifiche, eventi della settimana, mostri per specie |
 | Telemetria | connessi, CPU e RAM di server e portal, carico di Balthasar: 2 ore, 24 ore, 7 e 30 giorni |
 | Console | log dal vivo di server e portal; comandi di staff (rifiutati quelli che eseguono codice, come `py`) |
@@ -686,6 +725,12 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 16 dicembre 2026 | Corrette regia e app: password fuori dai registri, limite ai tentativi in parallelo, regolazioni finite, attese e watchdog; app Android 1.0.1 |
 | 22 dicembre 2026 | Il repository privato lascia GitHub: il codice passa da Melchior a Balthasar via ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |
 | 22 dicembre 2026 | Le scelte minori: tempo di grazia, ancore degli Yithiani, porte chiuse in `LOOK` |
+| 22 dicembre 2026 | [Nota 99 del diario](https://timrouter.dns.army/?post=99): il client Arkham (1.0.0 verificata con il gioco di oggi) e i ritocchi |
+| 22 dicembre 2026 | La porta d'ingresso: `create` entra subito, `gioca`, aiuto per chi comincia, home con anteprime per i link, e l'indagine guidata *Il caso Harlow* (in esercizio la sera stessa) |
+| 22 dicembre 2026 | [Nota 109 del diario](https://timrouter.dns.army/?post=109): il caso Harlow e i tre comandi per cominciare |
+| 22 dicembre 2026 | Il gioco nell'[indice dei giochi Evennia](http://games.evennia.com/); la home cita e collega il CthulhuMUD originale, da cui il progetto è indipendente |
+| 22 dicembre 2026 | [Nota 120 del diario](https://timrouter.dns.army/?post=120): la mappa nel browser e Arkham in primo piano |
+| 22 dicembre 2026 | Arkham in primo piano nella home, con download, versioni e manuali; mappa, barre e pulsanti anche nel client web (in esercizio la sera stessa) |
 | 22 dicembre 2026 | L'audit è concluso: [nota 83 del diario](https://timrouter.dns.army/?post=83) e post per X |
 | 17 dicembre 2026 | Le scelte di gioco: insegnanti per le otto professioni avanzate, 50 oro anche ai vecchi personaggi, quattro porte, sonno magico, Morso di Lupo da accettare, niente ancore nel sogno, tempo di grazia di 30 secondi quando cade la linea in combattimento |
 | 17 dicembre 2026 | Voci minori, sesta tornata: Twisted 26.10, pannello in un venv suo con aiohttp 3.14.5, sito senza script esterni, lock del Codex; residui di account e regia |

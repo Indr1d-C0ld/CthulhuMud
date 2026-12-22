@@ -14,6 +14,8 @@ game/server/.media/*
 
 # La regia: token dell'API e registro degli eventi (locali, mai in git)
 game/server/regia.token
+# acceso solo sul server in esercizio (vedi GAME_INDEX_ENABLED in settings.py)
+game/server/indice-evennia.attivo
 game/server/regia_eventi.sqlite*
 
 codex/documento.html

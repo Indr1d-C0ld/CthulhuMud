@@ -11,6 +11,9 @@ web/static/webclient/js/plugins/cthulhu_lingua.js, che
 - se il sito e' in italiano, traduce i testi dell'interfaccia del client
   (opzioni, pulsanti, avvisi), che Evennia scrive in inglese.
 
+Dal 22 dicembre 2026 anche mappa, barre e pulsanti, con i collegamenti ad
+Arkham in cima: plugin cthulhu_pannello.js e css/cthulhu_pannello.css.
+
 Django-template blocks available for overloading:
     - connecting     - custom connect messages
     - jquery_import  - for changing to a local jquery version
@@ -44,6 +47,13 @@ nasconde e lo si dice qui: <noscript> si vede solo senza JavaScript.
     var cthulhuAutenticato = {% if user.is_authenticated %}true{% else %}false{% endif %};
 </script>
 <script src="{% static "webclient/js/plugins/cthulhu_lingua.js" %}" type="text/javascript" charset="utf-8"></script>
+{% comment %}Mappa, barre, pulsanti e i collegamenti ad Arkham (22 dicembre 2026){% endcomment %}
+{{ arkham|json_script:"cthulhu-arkham" }}
+<script type="text/javascript">
+    var cthulhuArkham = JSON.parse(document.getElementById("cthulhu-arkham").textContent);
+</script>
+<link rel="stylesheet" type="text/css" href="{% static "webclient/css/cthulhu_pannello.css" %}">
+<script src="{% static "webclient/js/plugins/cthulhu_pannello.js" %}" type="text/javascript" charset="utf-8"></script>
 {% endblock %}
 
 {% block client %}

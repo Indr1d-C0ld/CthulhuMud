@@ -28,9 +28,9 @@ nessuna modifica a Evennia: basta scegliere il nome giusto.
 
 UNA COSA DA SAPERE SULLA MAPPA
 ------------------------------
-Nel nostro mondo circa un terzo delle uscite (174 su 492) ha un nome
+Nel nostro mondo circa un terzo delle uscite (184 su 502) ha un nome
 proprio ("tribunale", "navata") invece di una direzione, e 158 stanze su
-239 hanno solo uscite da griglia (DIREZIONI_CARDINALI, compresi "fuori"
+243 hanno solo uscite da griglia (DIREZIONI_CARDINALI, compresi "fuori"
 e "dentro"). Cifre del mondo ricostruito da zero, contate con questa
 stessa tabella (audit del 15 dicembre 2026, DOC-5: prima il testo diceva
 54% e 69 stanze, cifre che tornano solo escludendo "fuori"). Mudlet dispone sulla
@@ -159,6 +159,15 @@ def dati_vitali(personaggio):
     }
 
 
+def _e_web(sessione):
+    """True per il client web. Sul Portal il protocollo si chiama
+    "webclient/websocket" (o "webclient/ajax"), ma sulla sessione del
+    Server, l'unica visibile da qui, e' solo "websocket": verificato dal
+    vivo."""
+    protocollo = str(getattr(sessione, "protocol_key", "")).lower()
+    return "websocket" in protocollo or "ajax" in protocollo or "webclient" in protocollo
+
+
 def _invia(personaggio, nome_oob, dati):
     """Manda un pacchetto OOB a tutte le sessioni del personaggio.
 
@@ -177,20 +186,14 @@ def _invia(personaggio, nome_oob, dati):
     except Exception:
         return
     for sessione in sessioni:
-        # Difetto trovato fotografando il client web (13 dicembre 2026):
-        # la premessa del docstring vale per telnet, non per il client
-        # web di Evennia. Quello dichiara di supportare l'OOB
-        # (protocol_flags["OOB"] = True) e quindi riceve tutto; ma non sa
-        # cosa farsene di room_info e char_vitals, e a ogni spostamento
-        # stampava al giocatore un "Error or Unhandled event" in rosso.
-        # Questi pacchetti servono solo ai client MUD (Mudlet): al client
-        # web non si mandano. Attenzione al nome: sul Portal il protocollo
-        # si chiama "webclient/websocket" (o "webclient/ajax"), ma sulla
-        # sessione del Server, l'unica visibile da qui, e' solo
-        # "websocket": verificato dal vivo, la prima versione di questo
-        # controllo cercava il nome del Portal e non scartava nulla.
-        protocollo = str(getattr(sessione, "protocol_key", "")).lower()
-        if "websocket" in protocollo or "ajax" in protocollo or "webclient" in protocollo:
+        # Il client web riceve tutto quello che gli si manda (dichiara
+        # OOB) ma, se non sa che farsene, stampa un "Error or Unhandled
+        # event" in rosso a ogni passo (difetto del 13 dicembre 2026). Dal
+        # 22 dicembre il nostro sa disegnare mappa e barre e lo dice appena
+        # si collega (inputfuncs.py, client_grafico): solo allora riceve i
+        # pacchetti. Una pagina vecchia rimasta nella memoria del browser
+        # non lo dice, e continua a non riceverli.
+        if _e_web(sessione) and not sessione.protocol_flags.get("CLIENT_GRAFICO"):
             continue
         try:
             pacchetto = dati(lingua_di(sessione)) if callable(dati) else dati
@@ -211,7 +214,26 @@ def invia_stanza(personaggio):
 def invia_vitali(personaggio):
     """Manda Char.Vitals. Da chiamare quando HP/mana/movimento/sanita'
     cambiano in modo visibile."""
-    _invia(personaggio, "char_vitals", dati_vitali(personaggio))
+    dati = dati_vitali(personaggio)
+    personaggio.ndb.vitali_inviati = dati
+    _invia(personaggio, "char_vitals", dati)
+
+
+def aggiorna_vitali(personaggio):
+    """Manda Char.Vitals solo se qualcosa e' cambiato dall'ultimo invio.
+
+    Prima le barre si muovevano solo con un passo o una ferita: chi
+    riposava le vedeva ferme, e chi lanciava un incantesimo non vedeva
+    scendere il mana. Si chiama dopo ogni comando del giocatore
+    (server/conf/inputfuncs.py) e a ogni tick di rigenerazione. Come il
+    resto del modulo, non deve mai far fallire chi la chiama."""
+    try:
+        if personaggio is None or not personaggio.sessions.count():
+            return
+        if dati_vitali(personaggio) != personaggio.ndb.vitali_inviati:
+            invia_vitali(personaggio)
+    except Exception:
+        pass
 
 
 def invia_tutto(personaggio):

@@ -1055,6 +1055,8 @@ class CmdSay(DefaultCmdSay):
         EventDispatcher.emit_challenge(ctx)  # nessun trigger "say" blocca, per ora
         super().func()
         EventDispatcher.emit_reaction(ctx)
+        from world.caso_harlow import parola_detta
+        parola_detta(caller, testo)
 
 
 class CmdConsider(Command):
@@ -1665,10 +1667,15 @@ class CmdLook(Command):
                     return
                 target = target[0] if target else None
             if not target:
+                from world.caso_harlow import dettaglio_guardato, puo_vedere_dettagli
                 from world.scenografia import trova_ed
                 testo = trova_ed(caller.location, self.args)
                 if testo:
+                    if not puo_vedere_dettagli(caller):
+                        caller.msg(T("E' troppo buio per vedere qualcosa.", "It is too dark to see anything."))
+                        return
                     caller.msg(testo)
+                    dettaglio_guardato(caller, self.args)
                     return
                 caller.msg(T("Non riesci a trovare '{cosa}'.", "You can't find '{cosa}'.").format(
                     cosa=self.args.strip()))

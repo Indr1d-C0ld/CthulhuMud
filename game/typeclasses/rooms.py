@@ -83,6 +83,9 @@ class Room(ObjectParent, DefaultRoom):
         della scelta di scope (inseguimento a un salto per volta, non
         teletrasporto)."""
         super().at_object_leave(moved_obj, target_location, move_type=move_type, **kwargs)
+        if self.db.caso_harlow == "caso_camera":
+            from world.caso_harlow import lascia_la_camera
+            lascia_la_camera(moved_obj, self)
         if not target_location or not moved_obj.is_typeclass("typeclasses.characters.Character", exact=False):
             return
         # Analisi del 13 dicembre 2026: l'inseguimento scattava per

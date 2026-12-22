@@ -124,6 +124,12 @@ class NPC(LivingMixin, ObjectParent, DefaultCharacter):
         perdita di XP dimezzata rispetto al normale. Se questo NPC era
         il bersaglio di una missione di caccia (world/pk.py), segnala
         il completamento a chi l'ha ricevuta."""
+        if self.db.caso_di:
+            # La creatura personale dell'indagine guidata: niente cadavere ne'
+            # esperienza (world/caso_harlow.py)
+            from world.caso_harlow import cosa_sconfitta
+            cosa_sconfitta(self, uccisore)
+            return
         if self.db.bersaglio_missione_di:
             from evennia.utils import search
             richiedenti = search.search_object(self.db.bersaglio_missione_di, exact=True)

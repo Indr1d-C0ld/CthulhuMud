@@ -198,9 +198,16 @@ class CmdUnconnectedCreate(MuxCommand):
             ))
             return
 
-        account, errors = Account.create(
-            username=username, password=password, ip=address, session=session
-        )
+        # Dopo la risposta il comando riprende fuori dall'ingresso di testo,
+        # con la lingua predefinita: gli errori di Evennia (nome occupato,
+        # password debole) uscivano in italiano anche a chi legge in inglese.
+        from world.lingua import con_lingua, lingua_di
+
+        with con_lingua(lingua_di(session)):
+            account, errors = Account.create(
+                username=username, password=password, ip=address, session=session
+            )
+            errors = [str(errore) for errore in errors or []]
         if account:
             # Audit del 15 dicembre 2026 (LIN-8): la lingua scelta alla
             # schermata d'ingresso (LANGUAGE ENGLISH) diventa subito quella
@@ -213,17 +220,15 @@ class CmdUnconnectedCreate(MuxCommand):
                 imposta_lingua_account(account, scelta)
             from world.notifiche import notifica_nuovo_account
             notifica_nuovo_account(username, address)
-            string = T("E' stato creato un nuovo account '%s'. Benvenuto!",
-                       "A new account '%s' was created. Welcome!")
-            if " " in username:
-                string += T(
-                    "\n\nOra puoi accedere con il comando 'connect \"%s\" <la tua password>'.",
-                    "\n\nYou can now log in with the command 'connect \"%s\" <your password>'.",
-                )
-            else:
-                string += T("\n\nOra puoi accedere con il comando 'connect %s <la tua password>'.",
-                            "\n\nYou can now log in with the command 'connect %s <your password>'.")
-            session.msg(string % (username, username))
+            nome = f'"{username}"' if " " in username else username
+            session.msg(T("E' stato creato un nuovo account '{utente}'. Benvenuto!\n"
+                          "La prossima volta entra con: connect {nome} <la tua password>",
+                          "A new account '{utente}' was created. Welcome!\n"
+                          "Next time, log in with: connect {nome} <your password>").format(
+                utente=username, nome=nome))
+            # Si entra subito, senza riscrivere nome e password appena scelti.
+            # Ban e WIZLOCK valgono anche qui: Account.at_post_login.
+            session.sessionhandler.login(session, account)
         else:
             session.msg("|R%s|n" % "\n".join(errors))
 
@@ -353,7 +358,7 @@ Non hai ancora effettuato il login al gioco. Comandi disponibili a questo punto:
 
 Prima crea un account, es. con |wcreate Anna c67jHL8p|n
 (Se il tuo nome contiene spazi, usa le virgolette doppie: |wcreate "Anna la Barbara" c67jHL8p|n)
-Poi puoi connetterti al gioco: |wconnect Anna c67jHL8p|n
+Entri subito; le volte dopo: |wconnect Anna c67jHL8p|n
 
 Puoi usare il comando |wlook|n se vuoi rivedere la schermata di connessione.
 
@@ -370,7 +375,7 @@ You are not yet logged into the game. Commands available at this point:
 
 First create an account, e.g. with |wcreate Anna c67jHL8p|n
 (If your name contains spaces, use double quotes: |wcreate "Anna the Barbarian" c67jHL8p|n)
-Then you can connect to the game: |wconnect Anna c67jHL8p|n
+You are logged in at once; from then on: |wconnect Anna c67jHL8p|n
 
 You can use the |wlook|n command if you want to see the connection screen again.
 

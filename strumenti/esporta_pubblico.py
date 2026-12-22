@@ -40,6 +40,7 @@ ESCLUSI = [
     "regia/dati/*",
     "app-android/dist/*.apk",
     "ANALISI_*.md",
+    "docs/comunicazione/2026-12-22-elenchi-mud/*",  # iscrizioni e messaggi ancora da inviare
 ]
 
 # Cartelle e file che, se mai finissero nel repo privato, non devono uscire.
@@ -112,12 +113,17 @@ INTESTAZIONE = {
 # database: la sola strada e' ricostruire il mondo dal codice.
 SOSTITUZIONI = {
     "README.md": [
+        # le schede per gli elenchi di MUD restano private (vedi ESCLUSI)
+        ("note del diario della landing, post per X e schede per gli elenchi di MUD, con le immagini",
+         "note del diario della landing e post per X, con le immagini"),
         ("Le strade sono due, verificate entrambe il 13 dicembre 2026 su un ambiente di prova con Evennia 6.1.0, Django 6.0.11, Twisted 24.11.0 e Python 3.13.5.",
          "Da un clone di questo repository il mondo si ricostruisce dal codice, con tutti i suoi abitanti. Provato il 13 dicembre 2026 su un ambiente di prova con Evennia 6.1.0, Django 6.0.11 e Python 3.13.5."),
         ("### B. Ripartenza pulita\n\nRicostruisce il mondo dal codice; si perde solo lo stato di gioco.\n\n```bash\ncd game\n",
          "### Prima partenza\n\nPrima si crea `secret_settings.py` dal modello e ci si mette una `SECRET_KEY` lunga e casuale; poi si crea il database.\n\n```bash\ncd game\ncp server/conf/secret_settings.esempio.py server/conf/secret_settings.py   # poi metti una SECRET_KEY tua\nmkdir -p server/logs\n"),
     ],
     "README.en.md": [
+        ("landing logbook notes, X posts and MUD directory entries, with their images",
+         "landing logbook notes and X posts, with their images"),
         ("There are two ways, both verified on 13 December 2026 on a test environment with Evennia 6.1.0, Django 6.0.11, Twisted 24.11.0 and Python 3.13.5.",
          "From a clone of this repository the world is rebuilt from the code, with all its inhabitants. Tested on 13 December 2026 on a test environment with Evennia 6.1.0, Django 6.0.11 and Python 3.13.5."),
         ("### B. Clean restart\n\nRebuilds the world from the code; only the game state is lost.\n\n```bash\ncd game\n",
