@@ -28,8 +28,11 @@ def _abitanti():
 
 
 def luogo_del_png(png):
-    """Il tag dell'edificio, se `png` e' il suo abitante; None per tutti gli
-    altri (mostri, animali e seguaci di passaggio compresi)."""
+    """Il tag dell'edificio, se `png` e' il suo abitante, o la chiave del
+    personaggio di un caso; None per tutti gli altri (mostri, animali e
+    seguaci di passaggio compresi)."""
+    if png.db.indagine:
+        return png.db.indagine
     luogo = luogo_di(png)
     return luogo if luogo and _abitanti().get(luogo) == png.key else None
 

@@ -102,6 +102,18 @@ class NPC(LivingMixin, ObjectParent, DefaultCharacter):
             return f"{nome} |r[TARGET]|n"  # non tradurre (flag della fonte)
         return nome
 
+    def get_display_desc(self, looker, **kwargs):
+        """I personaggi delle indagini (world/indagini/) cambiano aspetto
+        secondo come e' andata la storia di chi li guarda."""
+        if self.db.indagine:
+            from world import indagini
+            from world.lingua import lingua_di
+
+            testo = indagini.aspetto(self, looker)
+            if testo:
+                return testo.per(lingua_di(looker))
+        return super().get_display_desc(looker, **kwargs)
+
     def at_post_unpuppet(self, account=None, session=None, **kwargs):
         """Un PNG lasciato da chi lo controllava (RETURN dopo MINDTRANSFER
         o Possessione, SWITCH dello staff) resta dov'e'.

@@ -221,7 +221,7 @@ the code expects. On its first run, for example, it made
 a police sergeant appear who had never been in the Police Station.
 
 The world was rebuilt in full starting from an empty database,
-yielding **249 rooms and 512 exits identical** to those of the live
+yielding **253 rooms and 518 exits identical** to those of the live
 world, without a single error. The few remaining differences are leftovers
 from play and testing (test objects, equipment generated
 during tests, a monster that had wandered out of its own room),
@@ -371,7 +371,7 @@ name for the outputfunc.
 
 Exits are sent **split into two fields**, `exits` for the compass
 ones and `specials` for those with a proper name, because in our
-world about a third (194 of 512) are of the second kind and a client has
+world about a third (200 of 518) are of the second kind and a client has
 no way to tell them apart on its own. `dentro` and `fuori` (in and out)
 count as compass exits (`DIREZIONI_CARDINALI` in `world/gmcp.py`). The
 Mudlet package in `client/mudlet/` lays out the former on the grid and
@@ -396,7 +396,7 @@ real game.
 | every spell, in every situation reachable from CAST | 696 | zero failures |
 | birth of a character for each starting profession | 16 | all in a complete, walkable hub |
 | mechanics touched by the fixes | 35 checks | all passed |
-| rebuilding the world from an empty database | — | 249 rooms and 512 exits identical |
+| rebuilding the world from an empty database | — | 253 rooms and 518 exits identical |
 | static analysis of all the code (pyflakes) | — | zero undefined names |
 
 Each run takes place in a temporary room with throwaway characters,

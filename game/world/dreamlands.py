@@ -40,8 +40,9 @@ import random
 # di Taglie (tag start_room "dylath_bounty_office", world/rooms_bounty_office.py)
 # sta a Dylath-Leen, si raggiunge solo dal Riformatorio e per il Codex e' nelle
 # Dreamlands, ma in_dreamlands() non lo riconosceva: li' WAKE non svegliava.
+# "caso_sogno_": le stanze sognate delle indagini (world/indagini/motore.py).
 DREAMLANDS_HUB_PREFIXES = ("ulthar_temple", "dylath_reformatory", "zoog_village",
-                           "dylath_bounty_office")
+                           "dylath_bounty_office", "caso_sogno_")
 DREAMLANDS_TAG_CATEGORIES = ("ulthar_room", "zoogvillage_room", "dreamlands_overworld")
 
 CROCEVIA_TAG = "dlo_crocevia"
@@ -115,7 +116,14 @@ def sveglia_da_sogno(personaggio, messaggio=None):
     world/posizione.py:tenta_wake() su un bersaglio altrui)."""
     if not in_dreamlands(personaggio.location):
         return False
-    destinazione = personaggio.db.recall_room or personaggio.db.respawn_room
+    from world import indagini
+
+    del_caso = indagini.risveglio(personaggio)
+    if del_caso:
+        # il sogno di un'indagine: ci si sveglia dove ci si era addormentati
+        destinazione, messaggio = del_caso
+    else:
+        destinazione = personaggio.db.recall_room or personaggio.db.respawn_room
     if not destinazione:
         return False
     if messaggio:

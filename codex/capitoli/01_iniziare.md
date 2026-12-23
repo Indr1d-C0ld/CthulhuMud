@@ -99,6 +99,14 @@ Un nesso sbagliato costa un punto di sanità (una volta sola per coppia, e mai s
 - Ha **quattro finali**, e anche accusare la persona sbagliata è uno di questi.
 - Il premio è 400 punti esperienza, 200 monete d'oro, 4 practice e un'impresa (n. 20003), una volta sola per personaggio.
 
+**Il dormiente** comincia alla Casa di Riposo di Arkham, in via Derby Est: `CHIEDI INFERMIERA`. Nella stanza nove un uomo dorme da trentacinque anni e non è invecchiato di un giorno. Stamattina aveva le occhiaie.
+
+- La casa ha **due lati**. Nella stanza nove, `SOGNA` ti porta sempre nell'altro: senza tiri, senza incubi e senza mostri. `SVEGLIATI` ti riporta ai piedi del letto.
+- Ogni nesso unisce **un indizio da sveglio e uno trovato in sogno**. Se due indizi vengono dalla stessa parte, il gioco te lo dice.
+- A caso chiuso, chi vive lì cambia: tu lo vedi com'è finita la tua storia, un altro giocatore com'è finita la sua.
+- Ha **quattro finali**. Tre sono in vista; il quarto è una parola che qualcuno, in città, ti ha quasi detto.
+- Il premio è 400 punti esperienza, 200 monete d'oro, 4 practice e un'impresa (n. 20004), una volta sola per personaggio.
+
 A `CHIEDI` rispondono anche gli altri abitanti degli edifici di Arkham: il loro mestiere, le voci che girano, qualche consiglio.
 
 ## I comandi si scrivono in italiano
@@ -221,9 +229,9 @@ da sola e in quattro barre — Vita, Mana, Movimento e Sanità mentale.
 
 ### Perché una parte della mappa resta storta
 
-Nel mondo di CthulhuMUD circa un terzo delle uscite (194 su 512) ha un
+Nel mondo di CthulhuMUD circa un terzo delle uscite (200 su 518) ha un
 **nome proprio** (`tribunale`, `navata`) invece di una direzione
-cardinale, e 155 stanze su 248 hanno solo uscite cardinali, contando
+cardinale, e 154 stanze su 252 hanno solo uscite cardinali, contando
 anche `dentro` e `fuori`.
 È una caratteristica del MUD originale, che questo porting ha conservato.
 

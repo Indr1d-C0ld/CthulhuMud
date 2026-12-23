@@ -17,7 +17,7 @@ from world.lingua import N, T, nome_per, unisci
 _VUOTE = {
     "a", "ad", "al", "alla", "allo", "all", "di", "del", "della", "dello", "dei", "delle", "dell",
     "su", "sul", "sulla", "sui", "il", "lo", "la", "i", "gli", "le", "l", "un", "una", "con", "per",
-    "about", "the", "to", "of", "an", "with", "for", "his", "dr", "dottor", "doctor", "uno",
+    "about", "the", "to", "of", "an", "with", "for", "his", "dr", "dottor", "doctor", "uno", "in",
 }  # non tradurre
 
 
@@ -80,9 +80,14 @@ class CmdAsk(Command):
                          "Usage: ask <character> [topic]. Here you find: {nomi}.").format(
                 nomi=unisci(", ", [N(p) for p in presenti])))
             return
-        # Il PNG che riconosce piu' parole
-        punti = [(len(set(parole) & _nomi(p)), p) for p in presenti]
-        migliore = max(punti, key=lambda v: v[0], default=(0, None))
+        # Il PNG che riconosce piu' parole; a pari merito quello nominato per
+        # primo: in ASK PRUETT MAN l'uomo e' l'argomento
+        punti = []
+        for png in presenti:
+            posti = [i for i, parola in enumerate(parole) if parola in _nomi(png)]
+            punti.append((len({parole[i] for i in posti}), -posti[0] if posti else 0, png))
+        punti = [(quante, png) for quante, _posto, png in sorted(punti, key=lambda v: v[:2], reverse=True)]
+        migliore = punti[0] if punti else (0, None)
         if not migliore[0]:
             caller.msg(T("Qui non c'e' nessuno con quel nome a cui chiedere.",
                          "There is no one by that name to ask here."))

@@ -128,12 +128,12 @@ def ruolo_npc(npc):
 
 def area_di(stanza):
     """La chiave dell'area (dai tag, come world.gmcp) o None."""
-    from world.gmcp import AREE
+    from world.gmcp import AREE, area_del_tag
 
     try:
         for tag in stanza.tags.all(return_objs=True):
             if tag.db_category in AREE:
-                return tag.db_category
+                return area_del_tag(tag.db_key, tag.db_category)
     except Exception:
         pass
     return None
@@ -644,7 +644,7 @@ def mondo():
     senza creare oggetti."""
     from evennia.objects.models import ObjectDB
 
-    from world.gmcp import AREE
+    from world.gmcp import AREE, area_del_tag
 
     firma = _firma_mondo()
     if _cache_mondo["firma"] == firma and _cache_mondo["dati"] is not None:
@@ -686,7 +686,7 @@ def mondo():
             "id": rid,
             "nome": nome,
             "nome_en": a.get("nome_en"),
-            "area": (aree.get(rid) or [(None, None)])[0][1],
+            "area": area_del_tag(*(aree.get(rid) or [(None, None)])[0]),
             "desc": (a.get("desc") or "")[:400],
             "desc_en": (a.get("desc_en") or "")[:400] or None,
             "uscite": uscite_per_stanza.get(rid, []),

@@ -54,7 +54,7 @@ Each building is a single room reached by a dedicated exit from the street, with
 
 Inside and beneath the campus there are also four rooms of the investigation *The Harlow Case* (chapter *Getting Started*): the **dormitory** and the **cellars**, from the entrance, then the **tunnels** and the **walled chamber**. The cellars stay locked until the night porter, Ezra Pym, trusts you; cellars and tunnels are always dark.
 
-Three places open only to those who follow the investigation *Tomorrow's Obituary*: the **composing room** below the Arkham Observer, the **printer's grave** behind the hedge of Olde Towne Cemetery and **Tobias Reed's room** in Dombrowski's Boarding House. Two more open with *The Dead Frequency*: the **control room** of WHPL Radio and, up the ladder, the **roof**.
+Three places open only to those who follow the investigation *Tomorrow's Obituary*: the **composing room** below the Arkham Observer, the **printer's grave** behind the hedge of Olde Towne Cemetery and **Tobias Reed's room** in Dombrowski's Boarding House. Two more open with *The Dead Frequency*: the **control room** of WHPL Radio and, up the ladder, the **roof**. *The Sleeper* opens the **residents' hallway** and **room nine** of the Home for the Elderly, and the same two places as seen in a dream.
 
 ### Clothing shops (6)
 
@@ -237,7 +237,7 @@ with a +20 bonus if the character is under the effect of the **Trance** spell (w
 
 ### Getting out: the WAKE command
 
-`WAKE` brings the character back from the Dreamlands to their own RECALL room in the real world. It also works on another character asleep in the Dreamlands, fixing a real bug in the first implementation (the waking logic lived only inside the automatic wake-up). Outside the Dreamlands, `WAKE` with no target instead means getting back on your feet (it is part of the REST/SLEEP/STAND system; see the chapter on movement and position). Neither `DREAM` nor `WAKE` from the Dreamlands can be used in the middle of a fight (since 16 December 2026: they were a free escape and a recall from anywhere in the world).
+`WAKE` brings the character back from the Dreamlands to their own RECALL room in the real world. The exception is the dream of the investigation *The Sleeper*, from which you wake in the room where you fell asleep. It also works on another character asleep in the Dreamlands, fixing a real bug in the first implementation (the waking logic lived only inside the automatic wake-up). Outside the Dreamlands, `WAKE` with no target instead means getting back on your feet (it is part of the REST/SLEEP/STAND system; see the chapter on movement and position). Neither `DREAM` nor `WAKE` from the Dreamlands can be used in the middle of a fight (since 16 December 2026: they were a free escape and a recall from anywhere in the world).
 
 **Dying in the Dreamlands.** The port introduces no special rule: the game's standard death behavior (the corpse stays where you die, respawn always brings you back to your own RESPAWN room in the real world) already produces the desired effect naturally — dying in a dream leaves your corpse and belongings in the Dreamlands, out of reach until you dream your way back there.
 

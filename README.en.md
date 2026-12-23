@@ -108,14 +108,16 @@ The first case is **Tomorrow's Obituary**: the Arkham Observer is receiving obit
 
 The second is **The Dead Frequency**: WHPL Radio signs off at midnight, but at three in the morning it goes on the air all the same, with the voice of its night engineer, dead these three weeks. Four people had a reason to kill her, and **the culprit changes from player to player**: the game draws one when the case opens, and the evidence changes to match. Thirteen clues, five deductions, two new places and **four endings**; there is only one confession you can ask for, and whom you ask matters. It begins with `ask announcer`, at WHPL Radio. The reward is 400 experience points, 200 gold pieces, 4 practices and a deed. This too is original content.
 
+The third is **The Sleeper**: in room nine of the Home for the Elderly a man has been asleep for thirty-five years without aging, and one morning he has dark circles under his eyes. The house has **two sides, the waking one and the dreamed one**: at the foot of the bed `dream` takes you to the other, with no rolls and no nightmares, and `wake` brings you back; every deduction links a clue from up here with one from down there. Thirteen clues, five deductions, four new places with four characters who exist only there, and **four endings**, one of which is a word you have to find. It begins with `ask nurse`, at the Home for the Elderly on East Derby Street. The reward is the same as for the second case. Original content again.
+
 The 33 residents of Arkham's buildings also answer `ask`, from the archivist to the cemetery caretaker: each has a trade, some rumors and a piece of advice or two.
 
 ## The game in numbers
 
 | | | | |
 |---:|:---|---:|:---|
-| **249** | rooms | **512** | exits |
-| **218** | NPCs in the live world | **12** | monster types in the bestiary |
+| **253** | rooms | **518** | exits |
+| **222** | NPCs in the live world | **12** | monster types in the bestiary |
 | **6** | playable races | **3** | permanent subraces (Lich, Vampire, Werewolf) |
 | **16** | starting professions | **39** | advanced professions |
 | **289** | skills | **235** | spells |
@@ -156,13 +158,13 @@ The images come from real games on a test server, in Italian: telnet is from 13 
 
 The world is split into two halves, waking and dreaming, which touch at a single point: the Great Library of the Yithians.
 
-- **The waking world** (207 rooms, counting the 10 of the Great Library) revolves around **Arkham**: 36 streets and 72 buildings, from Miskatonic University to the police station. It also includes the sunken **wreck of the U-29**, **Cairo** with its Bazaar and the Sphinx, and the **non-human realms**: the sunken city of Y'ha-nthlei, the Mi-Go Mothership and Yuggoth.
-- **The Dreamlands** (41 rooms) are reached by dreaming, with the `DREAM` command. They hold **Ulthar**, the **Zoog Village**, the Reformatory and the Bounty Office of **Dylath-Leen**, and the paths between them.
+- **The waking world** (209 rooms, counting the 10 of the Great Library) revolves around **Arkham**: 36 streets and 72 buildings, from Miskatonic University to the police station. It also includes the sunken **wreck of the U-29**, **Cairo** with its Bazaar and the Sphinx, and the **non-human realms**: the sunken city of Y'ha-nthlei, the Mi-Go Mothership and Yuggoth.
+- **The Dreamlands** (43 rooms) are reached by dreaming, with the `DREAM` command. They hold **Ulthar**, the **Zoog Village**, the Reformatory and the Bounty Office of **Dylath-Leen**, and the paths between them. Two rooms can only be reached by following the investigation *The Sleeper*.
 - **The Great Library** of the Yithians (10 rooms, already counted in the waking world) is an area of its own: players of a Yithian are born there, and from there a gate leads on foot to the Dreamlands Crossroads. For the dream rules (`DREAM`, `WAKE`) it belongs to the waking world.
 
-Each starting profession has its own **recall** room, its own **respawn** room and, almost always, its own **morgue**. These are the "starting places" on the map, plus the four rooms of the Harlow Case, the three of *Tomorrow's Obituary* and the two of *The Dead Frequency*.
+Each starting profession has its own **recall** room, its own **respawn** room and, almost always, its own **morgue**. These are the "starting places" on the map, plus the four rooms of the Harlow Case, the three of *Tomorrow's Obituary*, the two of *The Dead Frequency* and the two waking ones of *The Sleeper*.
 
-About a third of the exits (194 of 512) have a proper name (in Italian `tribunale`, `navata`; each one has its English name too) instead of a direction, as in the original MUD; 155 rooms out of 248 have only compass exits, counting `in` and `out` too. The figures are those of the world rebuilt from scratch.
+About a third of the exits (200 of 518) have a proper name (in Italian `tribunale`, `navata`; each one has its English name too) instead of a direction, as in the original MUD; 154 rooms out of 252 have only compass exits, counting `in` and `out` too. The figures are those of the world rebuilt from scratch.
 
 ## Game systems
 
@@ -234,7 +236,7 @@ What follows is the list of implemented systems. Each one is described in full i
   <img src="docs/immagini/codex.png" alt="Cover, table of contents and races chapter of the Codex" width="94%">
 </p>
 
-The [CthulhuMud Codex](codex/codex_cthulhumud_en.pdf) is the complete game manual, as a PDF. The English edition's Markdown sources are in [`codex/en/capitoli/`](codex/en/capitoli); the Italian original, 157 pages, is [`codex/codex_cthulhumud.pdf`](codex/codex_cthulhumud.pdf), with its sources in [`codex/capitoli/`](codex/capitoli).
+The [CthulhuMud Codex](codex/codex_cthulhumud_en.pdf) is the complete game manual, as a PDF. The English edition's Markdown sources are in [`codex/en/capitoli/`](codex/en/capitoli); the Italian original, 160 pages, is [`codex/codex_cthulhumud.pdf`](codex/codex_cthulhumud.pdf), with its sources in [`codex/capitoli/`](codex/capitoli).
 
 | Chapter | Contents |
 |---|---|
@@ -486,7 +488,7 @@ Before putting an update live (of Evennia, Django, Twisted or any library) and a
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-The tests ([`game/tests/`](game/tests/), 316) use a test database that they create and delete on their own: the real database is not touched. They cover:
+The tests ([`game/tests/`](game/tests/), 338) use a test database that they create and delete on their own: the real database is not touched. They cover:
 
 - the game's hooks into Evennia: two languages, saving, input functions, internal names;
 - the permission matrix of 434 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
@@ -497,7 +499,7 @@ The tests ([`game/tests/`](game/tests/), 316) use a test database that they crea
 - the world's consistency and the translation checker;
 - the web client's map and bars, and the links to Arkham on the home page;
 - the way into the game and the Harlow Case, with both endings and the difficulty of the fight;
-- the investigations: the cases played through in both languages, every ending, the hints, the doors, the highlighted words that must always get an answer; for *The Dead Frequency*, all four culprits, found by reading nothing but the notebook;
+- the investigations: the cases played through in both languages, every ending, the hints, the doors, the highlighted words that must always get an answer; for *The Dead Frequency*, all four culprits, found by reading nothing but the notebook; for *The Sleeper*, the way down into the dream, the way back, and what each player sees once the story is over;
 - the dependencies: the lock's Twisted, the telnet defence with Twisted 24.11 and 26.10, the panel's and the Codex's locks, the website libraries with their hashes, no deprecated Python calls.
 
 A known finding not yet fixed can be documented with a test marked `@unittest.expectedFailure`: once fixed it becomes an "unexpected success", and the mark has to go (as happened with MAG-1 and MAG-13 in the third round). If a lock changes on purpose, the permission table is regenerated by putting `CTHULHU_AGGIORNA_PERMESSI=1` in front of the test command.
@@ -534,7 +536,7 @@ Since 14 December 2026 CthulhuMUD has an administration panel, like Balthasar's 
 |---|---|
 | Overview | game status; start, reload, restart and shutdown with a warning to players in both languages; online players; resources; heartbeat of the global scripts |
 | Players | sessions, accounts and characters with the full sheet; messages, teleport, restore, freeze, kick, ban, permissions, password, language |
-| Map | the 249 rooms area by area, like an archive chart, with players live, monsters and NPCs; click a room for details and teleport |
+| Map | the 253 rooms area by area, like an archive chart, with players live, monsters and NPCs; click a room for details and teleport |
 | Statistics | accounts, characters by race, profession, level and language, economy, leaderboards, events of the week, monsters by species |
 | Telemetry | online players, server and portal CPU and RAM, Balthasar's load: 2 hours, 24 hours, 7 and 30 days |
 | Console | live server and portal logs; staff commands (those that run code, such as `py`, are refused) |
@@ -751,6 +753,8 @@ Only telnet over IPv6 from outside remains to be tested.
 | 15 December 2026 | The audit's unfair advantages fixed: theft, money, mana and XP from nothing, unbounded boosts, PK rules in a single place, vanishing NPCs |
 | 16 December 2026 | The staff hierarchy fixed: no more escalation from Builder or Admin to Developer powers |
 | 16 December 2026 | Control room and app fixed: passwords out of the logs, attempt limit under parallel requests, finite settings, waits and watchdog; Android app 1.0.1 |
+| 23 December 2026 | [Logbook note 160](https://timrouter.dns.army/?post=160&lang=en): *The Sleeper* |
+| 23 December 2026 | The Arkham investigations: the third case, *The Sleeper*, to be solved partly awake and partly in a dream; `dream` and `wake` no longer show the room you arrive in twice (live the same day) |
 | 23 December 2026 | [Logbook note 157](https://timrouter.dns.army/?post=157&lang=en): *The Dead Frequency* |
 | 23 December 2026 | The Arkham investigations: the second case, *The Dead Frequency*, with a culprit that changes from player to player (live the same night) |
 | 22 December 2026 | The private repository leaves GitHub: the code goes from Melchior to Balthasar over ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |

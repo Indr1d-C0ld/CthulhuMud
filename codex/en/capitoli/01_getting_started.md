@@ -99,6 +99,14 @@ A wrong link costs one point of sanity (only once per pair, and never below 30 p
 - It has **four endings**, and accusing the wrong person is one of them.
 - The reward is 400 experience points, 200 gold pieces, 4 practices and a deed (no. 20003), once per character.
 
+**The Sleeper** begins at the Arkham Home for the Elderly, on East Derby Street: `ASK NURSE`. In room nine a man has been asleep for thirty-five years and has not aged a day. This morning he had dark circles under his eyes.
+
+- The house has **two sides**. In room nine, `DREAM` always takes you to the other one: no rolls, no nightmares and no monsters. `WAKE` brings you back to the foot of the bed.
+- Every link joins **one clue found awake and one found in the dream**. If two clues come from the same side, the game tells you so.
+- Once the case is closed, the people who live there change: you see them as your story left them, another player as theirs did.
+- It has **four endings**. Three are in plain sight; the fourth is a word that someone in town almost told you.
+- The reward is 400 experience points, 200 gold pieces, 4 practices and a deed (no. 20004), once per character.
+
 The other residents of Arkham's buildings answer `ASK` too: their trade, the rumors going round, a piece of advice or two.
 
 ## Commands in two languages
@@ -179,7 +187,7 @@ The server sends two out-of-band packages: the current room at every move (numbe
 
 ### Why part of the map stays crooked
 
-In the world of CthulhuMUD about a third of the exits (194 of 512) have a **proper name** (`courthouse`, `nave`) instead of a compass direction, and 155 rooms out of 248 have only compass exits, `in` and `out` included. This is a feature of the original MUD, and this port has kept it.
+In the world of CthulhuMUD about a third of the exits (200 of 518) have a **proper name** (`courthouse`, `nave`) instead of a compass direction, and 154 rooms out of 252 have only compass exits, `in` and `out` included. This is a feature of the original MUD, and this port has kept it.
 
 Mudlet can only lay out compass directions on its grid. So the server sends the exits **split into two groups**, and the package treats them accordingly: the compass exits go on the grid, while the ones with a proper name become special links, clickable and usable for speedwalking, but without a geometric position.
 

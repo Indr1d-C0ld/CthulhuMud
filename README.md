@@ -100,14 +100,16 @@ Il primo caso è **Il necrologio di domani**: all'Osservatore di Arkham arrivano
 
 Il secondo è **La frequenza morta**: Radio WHPL spegne a mezzanotte, ma alle tre di notte trasmette lo stesso, con la voce della tecnica morta tre settimane prima. Quattro persone avevano un motivo per ucciderla, e **il colpevole cambia da giocatore a giocatore**: lo estrae il gioco all'apertura del caso, e con lui cambiano le prove. Tredici indizi, cinque deduzioni, due luoghi nuovi e **quattro finali**; una sola confessione da chiedere, e a chi la chiedi conta. Si comincia con `chiedi speaker`, a Radio WHPL. Premio: 400 punti esperienza, 200 monete d'oro, 4 practice e un'impresa. Anche questo è un contenuto originale.
 
+Il terzo è **Il dormiente**: nella stanza nove della Casa di Riposo un uomo dorme da trentacinque anni senza invecchiare, e una mattina ha le occhiaie. La casa ha **due lati, quello sveglio e quello sognato**: in fondo al letto `sogna` porta nell'altro, senza tiri e senza incubi, e `svegliati` riporta indietro; ogni deduzione unisce un indizio di quassù e uno di laggiù. Tredici indizi, cinque deduzioni, quattro luoghi nuovi con quattro personaggi che esistono solo lì, e **quattro finali**, uno dei quali è una parola da trovare. Si comincia con `chiedi infermiera`, alla Casa di Riposo di via Derby Est. Il premio è lo stesso del secondo caso. Originale anche questo.
+
 Rispondono a `chiedi` anche i 33 abitanti fissi degli edifici di Arkham, dall'archivista al custode del cimitero: ognuno ha il suo mestiere, le sue voci e qualche consiglio.
 
 ## Il gioco in cifre
 
 | | | | |
 |---:|:---|---:|:---|
-| **249** | stanze | **512** | uscite |
-| **218** | PNG nel mondo in esercizio | **12** | tipi di mostri nel bestiario |
+| **253** | stanze | **518** | uscite |
+| **222** | PNG nel mondo in esercizio | **12** | tipi di mostri nel bestiario |
 | **6** | razze giocabili | **3** | sottorazze permanenti (Lich, Vampiro, Licantropo) |
 | **16** | professioni di partenza | **39** | professioni avanzate |
 | **289** | skill | **235** | incantesimi |
@@ -148,13 +150,13 @@ Le immagini vengono da partite vere su un server di prova: il telnet è del 13 d
 
 Il mondo è diviso in due metà, la veglia e il sogno, che si toccano in un punto solo: la Grande Biblioteca degli Yithiani.
 
-- **Il mondo della veglia** (207 stanze, contando le 10 della Grande Biblioteca) ruota intorno ad **Arkham**: 36 vie e 72 edifici, dalla Miskatonic University al Commissariato. Ne fanno parte anche il **relitto dello U-29** sommerso, **il Cairo** con il suo Bazaar e la Sfinge, e le **aree non umane**: la città sommersa di Y'ha-nthlei, la Nave Madre dei Mi-Go e Yuggoth.
-- **Le Dreamlands** (41 stanze) si raggiungono sognando, con il comando `DREAM`. Contengono **Ulthar**, il **Villaggio degli Zoog**, il Riformatorio e l'Ufficio Taglie di **Dylath-Leen** e i sentieri che li collegano.
+- **Il mondo della veglia** (209 stanze, contando le 10 della Grande Biblioteca) ruota intorno ad **Arkham**: 36 vie e 72 edifici, dalla Miskatonic University al Commissariato. Ne fanno parte anche il **relitto dello U-29** sommerso, **il Cairo** con il suo Bazaar e la Sfinge, e le **aree non umane**: la città sommersa di Y'ha-nthlei, la Nave Madre dei Mi-Go e Yuggoth.
+- **Le Dreamlands** (43 stanze) si raggiungono sognando, con il comando `DREAM`. Contengono **Ulthar**, il **Villaggio degli Zoog**, il Riformatorio e l'Ufficio Taglie di **Dylath-Leen** e i sentieri che li collegano. Due stanze si raggiungono solo seguendo l'indagine *Il dormiente*.
 - **La Grande Biblioteca** degli Yithiani (10 stanze, già contate nella veglia) è un'area a sé: ci nasce chi gioca uno Yithiano, e da lì un varco porta a piedi al Crocevia delle Dreamlands. Per le regole del sogno (`DREAM`, `WAKE`) è nel mondo della veglia.
 
-Ogni professione di partenza ha la propria stanza di **recall**, di **respawn** e, quasi sempre, un proprio **obitorio**. I "luoghi di partenza" della mappa sono questi, più le quattro stanze del caso Harlow, le tre del *Necrologio di domani* e le due della *Frequenza morta*.
+Ogni professione di partenza ha la propria stanza di **recall**, di **respawn** e, quasi sempre, un proprio **obitorio**. I "luoghi di partenza" della mappa sono questi, più le quattro stanze del caso Harlow, le tre del *Necrologio di domani*, le due della *Frequenza morta* e le due sveglie del *Dormiente*.
 
-Circa un terzo delle uscite (194 su 512) ha un nome proprio (`tribunale`, `navata`) invece di una direzione, come nel MUD originale; 155 stanze su 248 hanno solo uscite cardinali, contando anche `dentro` e `fuori`. Le cifre sono quelle del mondo ricostruito da zero.
+Circa un terzo delle uscite (200 su 518) ha un nome proprio (`tribunale`, `navata`) invece di una direzione, come nel MUD originale; 154 stanze su 252 hanno solo uscite cardinali, contando anche `dentro` e `fuori`. Le cifre sono quelle del mondo ricostruito da zero.
 
 ## I sistemi di gioco
 
@@ -226,7 +228,7 @@ Quello che segue è l'elenco dei sistemi implementati. Ognuno è descritto per e
   <img src="docs/immagini/codex.png" alt="Copertina, indice e capitolo sulle razze del Codex" width="94%">
 </p>
 
-Il [Codex di CthulhuMud](codex/codex_cthulhumud.pdf) è il manuale completo del gioco, 157 pagine in PDF. I sorgenti Markdown sono in [`codex/capitoli/`](codex/capitoli):
+Il [Codex di CthulhuMud](codex/codex_cthulhumud.pdf) è il manuale completo del gioco, 160 pagine in PDF. I sorgenti Markdown sono in [`codex/capitoli/`](codex/capitoli):
 
 | Capitolo | Contenuto |
 |---|---|
@@ -475,7 +477,7 @@ Prima di mettere in esercizio un aggiornamento (di Evennia, Django, Twisted o di
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-I test ([`game/tests/`](game/tests/), 316) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
+I test ([`game/tests/`](game/tests/), 338) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
 
 - gli agganci del gioco dentro Evennia: due lingue, salvataggi, funzioni d'ingresso, nomi interni;
 - la matrice dei permessi di 434 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
@@ -484,7 +486,7 @@ I test ([`game/tests/`](game/tests/), 316) usano un database di prova che creano
 - combattimento, sottorazze, sonno, fame e sete, porte, missioni, clan, forgiatura, banca e oro;
 - le regole PK, il cambio di valuta, i filtri e le regolazioni della regia;
 - l'ingresso nel gioco e il caso Harlow, con i due finali e la difficoltà dello scontro;
-- le indagini: i casi giocati per intero nelle due lingue, tutti i finali, gli aiuti, le porte, le parole in evidenza che devono sempre rispondere; per *La frequenza morta*, tutti e quattro i colpevoli, trovati leggendo soltanto il taccuino;
+- le indagini: i casi giocati per intero nelle due lingue, tutti i finali, gli aiuti, le porte, le parole in evidenza che devono sempre rispondere; per *La frequenza morta*, tutti e quattro i colpevoli, trovati leggendo soltanto il taccuino; per *Il dormiente*, la discesa nel sogno, il risveglio e quello che ognuno vede a storia finita;
 - la coerenza del mondo e il controllo delle traduzioni;
 - mappa e barre del client web, e i collegamenti ad Arkham nella home;
 - le dipendenze: la Twisted del lock, la difesa telnet con Twisted 24.11 e 26.10, i lock del pannello e del Codex, le librerie del sito con il loro hash, nessuna chiamata deprecata di Python.
@@ -523,7 +525,7 @@ Dal 14 dicembre 2026 CthulhuMUD ha un pannello di amministrazione, come gli altr
 |---|---|
 | Panoramica | stato del gioco; avvio, reload, riavvio e spegnimento con avviso ai giocatori nelle due lingue; connessi; risorse; battito degli script globali |
 | Giocatori | sessioni, account e personaggi con scheda completa; messaggi, teletrasporto, ristoro, congelamento, espulsione, ban, permessi, password, lingua |
-| Mappa | le 249 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
+| Mappa | le 253 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
 | Statistiche | account, personaggi per razza, professione, livello e lingua, economia, classifiche, eventi della settimana, mostri per specie |
 | Telemetria | connessi, CPU e RAM di server e portal, carico di Balthasar: 2 ore, 24 ore, 7 e 30 giorni |
 | Console | log dal vivo di server e portal; comandi di staff (rifiutati quelli che eseguono codice, come `py`) |
@@ -740,6 +742,8 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 15 dicembre 2026 | Corretti i vantaggi indebiti dell'audit: furti, denaro, mana ed XP dal nulla, potenziamenti senza tetto, regole PK in un punto solo, PNG che sparivano |
 | 16 dicembre 2026 | Corretta la gerarchia dello staff: niente più scalate da Builder o da Admin ai poteri del Developer |
 | 16 dicembre 2026 | Corrette regia e app: password fuori dai registri, limite ai tentativi in parallelo, regolazioni finite, attese e watchdog; app Android 1.0.1 |
+| 23 dicembre 2026 | [Nota 160 del diario](https://timrouter.dns.army/?post=160): *Il dormiente* |
+| 23 dicembre 2026 | Le indagini di Arkham: il terzo caso, *Il dormiente*, da risolvere un po' da svegli e un po' in sogno; `sogna` e `svegliati` non mostrano più due volte la stanza d'arrivo (in esercizio il giorno stesso) |
 | 23 dicembre 2026 | [Nota 157 del diario](https://timrouter.dns.army/?post=157): *La frequenza morta* |
 | 23 dicembre 2026 | Le indagini di Arkham: il secondo caso, *La frequenza morta*, con un colpevole diverso da giocatore a giocatore (in esercizio la notte stessa) |
 | 22 dicembre 2026 | Il repository privato lascia GitHub: il codice passa da Melchior a Balthasar via ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |

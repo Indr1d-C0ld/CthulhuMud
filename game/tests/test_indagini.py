@@ -10,15 +10,17 @@ from evennia.utils import create
 from evennia.utils.test_resources import EvenniaTest
 
 from commands.cthulhu import CmdLook
+from commands.cthulhu_dream import CmdDream, CmdWake
 from commands.cthulhu_imprese import CmdQuest
 from commands.cthulhu_indagine import CmdAsk, CmdChoose, CmdCombine, CmdNotebook, _parole
 from world import indagini
-from world.indagini import frequenza as f, motore, necrologio as n
+from world.dreamlands import in_dreamlands
+from world.indagini import dormiente as d, frequenza as f, motore, necrologio as n
 from world.indagini.voci import VOCI, _abitanti, luogo_del_png
 from world.lingua import con_lingua, imposta_inglese, rendi
 
 EVIDENZIATE = re.compile(r"\|w([^|]+)\|n")
-CASI = (n, f)
+CASI = (n, f, d)
 
 
 def _edifici(luoghi):
@@ -43,8 +45,11 @@ class TestTestiDelleIndagini(EvenniaTest):
         if not callable(testo):
             return [testo]
         versioni = []
-        for chiave in f.SOSPETTATI:
-            self.char1.db.indagini = {f.ID: {"fase": motore.APERTO, "dati": {"colpevole": chiave, "preso": chiave}}}
+        for volta, chiave in enumerate(f.SOSPETTATI):
+            self.char1.db.indagini = {
+                f.ID: {"fase": motore.APERTO, "dati": {"colpevole": chiave, "preso": chiave}},
+                d.ID: {"fase": motore.APERTO, "dati": {"discese": volta}},
+            }
             versioni.append(testo(self.char1))
         return versioni
 
@@ -54,11 +59,14 @@ class TestTestiDelleIndagini(EvenniaTest):
                 if not p.isupper() and "<" not in p and len(p) > 1]
 
     def _parole_del_luogo(self, luogo):
+        """`luogo`: un edificio, una stanza di un caso o uno dei suoi abitanti."""
         parole = set()
         for elenco in [caso.BATTUTE.get(luogo, ()) for caso in CASI] + [VOCI.get(luogo, ())]:
             for battuta in elenco:
                 parole.update(battuta.parole)
         for caso in CASI:
+            if luogo in caso.CASO.abitanti:
+                luogo = caso.CASO.abitanti[luogo].luogo
             for dettaglio in caso.DETTAGLI.get(luogo, ()):
                 parole.update(dettaglio.parole + dettaglio.parole_en)
             for uscita in caso.USCITE:
@@ -67,7 +75,7 @@ class TestTestiDelleIndagini(EvenniaTest):
         return parole
 
     def test_parole_in_evidenza_nei_dialoghi(self):
-        for fonte in (n.BATTUTE, f.BATTUTE, VOCI):
+        for fonte in [caso.BATTUTE for caso in CASI] + [VOCI]:
             for luogo, battute in fonte.items():
                 valide = self._parole_del_luogo(luogo)
                 for battuta in battute:
@@ -81,7 +89,10 @@ class TestTestiDelleIndagini(EvenniaTest):
         from world.popola_npc_ambientazione import NPC_DA_CREARE
 
         nomi = {tag: set(_parole(nome.per("it")) + _parole(nome.per("en"))) for tag, _c, nome, _d in NPC_DA_CREARE}
-        for fonte in (n.BATTUTE, f.BATTUTE, VOCI):
+        for chiave, voce in d.ABITANTI.items():
+            nomi[chiave] = set(_parole(" ".join(
+                (voce.nome.per("it"), voce.nome.per("en")) + voce.alias + voce.alias_en)))
+        for fonte in [caso.BATTUTE for caso in CASI] + [VOCI]:
             for luogo, battute in fonte.items():
                 for battuta in battute:
                     for lingua in ("it", "en"):
@@ -106,7 +117,11 @@ class TestTestiDelleIndagini(EvenniaTest):
 
     def test_chi_parla_nei_casi_abita_li(self):
         for caso in CASI:
-            self.assertLessEqual(set(caso.BATTUTE), set(_abitanti()))
+            self.assertLessEqual(set(caso.BATTUTE), set(_abitanti()) | set(caso.CASO.abitanti))
+            for chiave, voce in caso.CASO.abitanti.items():
+                self.assertIn(voce.luogo, caso.STANZE)
+                # qualunque cosa gli si chieda, risponde
+                self.assertFalse(caso.BATTUTE[chiave][-1].parole, chiave)
 
     def test_indizi_e_deduzioni_raggiungibili(self):
         for caso in CASI:
@@ -706,3 +721,332 @@ class TestFrequenza(Partita):
         self._fai(CmdAsk, "infermiera Wanda")
         self.assertEqual(n.CASO.stato(self.pg).indizi, ["orario"])
         self.assertEqual(self._stato().indizi, ["trasmissione", "striscia"])
+
+
+class TestDormiente(Partita):
+    LUOGHI = (d.RIPOSO, d.OSPEDALE, d.POMPIERI)
+    INIZIO = d.RIPOSO
+    CASO = d.CASO
+
+    PASSI = {
+        "it": {"infermiera": "infermiera", "mormorio": "mormorio", "nove": ("cartella", "bicchiere"),
+               "ada": ("Pruett giornale", "Pruett sonno"), "wren": "infermiera Wren", "vigile": "vigile Wren",
+               "porte": "porte", "tilda": "Tilda compagnia", "silas": ("Silas moglie", "Silas muro"),
+               "lenzuolo": "lenzuolo",
+               "nessi": {"insieme": "mormorio e porte", "attesa": "ricovero sposa", "muro": "giornale con vicina",
+                         "forma": "bicchiere respiro", "cambio": "consegna compagnia"}},
+        "en": {"infermiera": "nurse", "mormorio": "murmur", "nove": ("chart", "glass"),
+               "ada": ("Pruett newspaper", "Pruett sleep"), "wren": "nurse Wren", "vigile": "firefighter Wren",
+               "porte": "doors", "tilda": "Tilda company", "silas": ("Silas wife", "Silas wall"),
+               "lenzuolo": "sheet",
+               "nessi": {"insieme": "murmur and doors", "attesa": "admission wife", "muro": "newspaper with neighbor",
+                         "forma": "glass breath", "cambio": "orders company"}},
+    }
+
+    @property
+    def _p(self):
+        return self.PASSI[self.lingua]
+
+    def _apri(self):
+        return self._fai(CmdAsk, self._p["infermiera"])
+
+    def _qui(self, tag):
+        self.assertEqual(self.pg.location, motore.stanza_con_tag(tag))
+
+    def _raccogli(self):
+        p = self._p
+        self._apri()
+        self._va("corridoio")
+        self._fai(CmdLook, p["mormorio"])
+        self._va("nove")
+        for dettaglio in p["nove"]:
+            self._fai(CmdLook, dettaglio)
+        for domanda in p["ada"]:
+            self._fai(CmdAsk, domanda)
+        self._in(d.OSPEDALE)
+        self._fai(CmdAsk, p["wren"])
+        self._in(d.POMPIERI)
+        self._fai(CmdAsk, p["vigile"])
+        self._in(d.NOVE)
+        self._fai(CmdDream)
+        self._qui(d.SOGNO_CORRIDOIO)
+        self._fai(CmdLook, p["porte"])
+        self._fai(CmdAsk, p["tilda"])
+        self._va("nove")
+        for domanda in p["silas"]:
+            self._fai(CmdAsk, domanda)
+        self._fai(CmdLook, p["lenzuolo"])
+        self.assertEqual(set(self._stato().indizi), set(d.INDIZI))
+
+    def _deduci(self, *quali):
+        for chiave in quali or d.DEDUZIONI:
+            self._fai(CmdCombine, self._p["nessi"][chiave])
+        self.assertEqual(set(self._stato().deduzioni), set(quali or d.DEDUZIONI))
+        self.assertEqual(self.pg.db.sanity, 100)
+
+    def _finisci(self, scelta, finale):
+        self._raccogli()
+        self._deduci()
+        self._in(d.SOGNO_NOVE)
+        testo = self._fai(CmdChoose, scelta)
+        self.assertEqual((self._stato().fase, self._stato().finale), (motore.RITORNO, finale))
+        self.assertEqual(self.pg.db.alignment, d.ALLINEAMENTO_FINALE[finale])
+        self.assertEqual(self.pg.db.sanity, 100 - d.SANITA_FINALE[finale])
+        # ci si sveglia dove ci si era addormentati, e si esce a piedi
+        self._qui(d.NOVE)
+        self._va("corridoio")
+        self._va("ingresso")
+        self._qui(d.RIPOSO)
+        oro = self.pg.db.gold or 0
+        for _volta in range(2):     # il premio si riceve una volta sola
+            self.assertTrue(self._fai(CmdAsk, self._p["infermiera"]))
+            self.assertEqual(self._stato().fase, motore.CONCLUSO)
+            self.assertEqual(self.pg.db.gold, oro + d.CASO.oro)
+        self.assertIn("deed_20004", self.pg.db.imprese)
+        self.assertIn(str(d.FINALI[finale].per(self.lingua)),
+                      self._fai(CmdNotebook, "dormiente" if self.lingua == "it" else "sleeper"))
+        return testo
+
+    # ---- i finali ----
+    def test_finale_cambio_in_italiano(self):
+        self.assertIn("Niente da segnalare", self._finisci("cambio", "cambio"))
+        self._in(d.NOVE)
+        self.assertIn("sessantotto", self._fai(CmdLook, "uomo"))
+        self.assertIn("sessantotto", self._fai(CmdAsk, "uomo"))
+
+    def test_finale_cambio_in_inglese(self):
+        self.lingua = "en"
+        self.assertIn("Nothing to report", self._finisci("relief", "cambio"))
+
+    def test_finale_sedia_in_inglese(self):
+        self.lingua = "en"
+        self._finisci("chair", "sedia")
+
+    def test_finale_verita(self):
+        self._finisci("verità", "verita")
+        self._in(d.NOVE)
+        self.assertIn("ferma come il ghiaccio", self._fai(CmdLook, "bicchiere"))
+        self.assertIn("sottolineato", self._fai(CmdLook, "cartella"))
+
+    def test_finale_bugia_in_inglese(self):
+        self.lingua = "en"
+        self._finisci("lie", "bugia")
+        self._in(d.NOVE)
+        self.assertIn("one more night", self._fai(CmdAsk, "man"))
+        self.assertIn("trembles", self._fai(CmdLook, "glass"))
+
+    def test_a_caso_chiuso_tutti_se_ne_ricordano(self):
+        domande = {d.RIPOSO: ("infermiera", "nove", "Pruett", "Wren", "Tilda"), d.OSPEDALE: ("infermiera", "Wren"),
+                   d.POMPIERI: ("vigile", "Wren"), d.NOVE: ("Pruett", "uomo", "Ada", "giornale")}
+        for finale in d.FINALI:
+            for fase in (motore.RITORNO, motore.CONCLUSO):
+                for luogo, (chi, *argomenti) in domande.items():
+                    for argomento in argomenti:
+                        self.pg.db.indagini = {d.ID: {"fase": fase, "finale": finale}}
+                        self._in(luogo)
+                        testo = self._fai(CmdAsk, f"{chi} {argomento}")
+                        self.assertIn("dice:", testo)
+                        self.assertNotIn("Di questo non so niente", testo, (finale, luogo, argomento))
+
+    # ---- i due lati della casa ----
+    def test_ogni_nesso_unisce_la_veglia_e_il_sogno(self):
+        self.assertEqual(set(d.SOPRA) | set(d.SOTTO), set(d.INDIZI))
+        self.pg.db.indagini = {d.ID: {"fase": motore.APERTO, "indizi": ["ricovero"]}}
+        for chiave, deduzione in d.DEDUZIONI.items():
+            coppie = deduzione.coppie(self._stato()) if callable(deduzione.coppie) else deduzione.coppie
+            for sopra, sotto in coppie:
+                self.assertIn(sopra, d.SOPRA, chiave)
+                self.assertIn(sotto, d.SOTTO, chiave)
+
+    def test_due_indizi_dallo_stesso_lato(self):
+        self._raccogli()
+        self.assertIn("stessa parte della casa", self._fai(CmdCombine, "cartella mormorio"))
+        self.assertIn("stessa parte della casa", self._fai(CmdCombine, "porte respiro"))
+        self.assertNotIn("stessa parte", self._fai(CmdCombine, "cartella respiro"))
+        self.assertEqual(self.pg.db.sanity, 97)
+
+    def test_la_cartella_da_sola_non_dice_chi_sia_la_signora_pruett(self):
+        self.pg.db.indagini = {d.ID: {"fase": motore.APERTO, "indizi": ["cartella", "sposa"]}}
+        self.assertIn("Che fine ha fatto Ada Wren", self._fai(CmdCombine, "cartella sposa"))
+        self.assertEqual(self._stato().deduzioni, [])
+        d.CASO.aggiungi_indizio(self.pg, "insonnia")
+        self._fai(CmdCombine, "cartella sposa")
+        self.assertEqual(self._stato().deduzioni, ["attesa"])
+
+    def test_si_scende_senza_tiri_e_si_torna_al_letto(self):
+        self._apri()
+        self._in(d.NOVE)
+        self.pg.db.posizione = "dormendo"
+        self.pg.db.recall_room = self.stanze[d.OSPEDALE]
+        self.assertIn("Settanta gradini", self._fai(CmdDream))
+        self._qui(d.SOGNO_CORRIDOIO)
+        self.assertEqual(self.pg.db.posizione, "in_piedi")
+        self.assertTrue(in_dreamlands(self.pg.location))
+        self.assertIn("gia' immerso", self._fai(CmdDream))
+        # RECURRING DREAM non riporta in un sogno che si apre solo a caso aperto
+        self._va("nove")
+        self.assertIsNone(self.pg.db.ultimo_sogno)
+        self.assertNotIn("occhiaie", self._fai(CmdWake))
+        self._qui(d.NOVE)
+        self.assertNotIn("Settanta gradini", self._fai(CmdDream))
+        self.assertIn("occhiaie", self._fai(CmdWake))
+        self._qui(d.NOVE)
+
+    def test_a_caso_chiuso_la_stanza_nove_non_e_piu_una_porta(self):
+        for stato in ({}, {d.ID: {"fase": motore.RITORNO, "finale": "verita"}}):
+            self.pg.db.indagini = stato
+            self._in(d.NOVE)
+            self.assertFalse(indagini.sogna(self.pg))
+            self._qui(d.NOVE)
+        # altrove si sogna come sempre
+        self._in(d.RIPOSO)
+        self.assertFalse(indagini.sogna(self.pg))
+
+    def test_il_corridoio_a_caso_chiuso(self):
+        self._in(d.CORRIDOIO)
+        for finale, atteso in (("cambio", "da mezzanotte alle due"), ("sedia", "le teniamo compagnia"),
+                               ("verita", "il nome di nessuno"), ("bugia", "Dormono tutti")):
+            self.pg.db.indagini = {d.ID: {"fase": motore.CONCLUSO, "finale": finale}}
+            self.assertIn(atteso, self._fai(CmdLook, "mormorio"))
+
+    def test_scendendo_e_salendo_la_stanza_si_vede_una_volta(self):
+        self._apri()
+        self._in(d.NOVE)
+        self.assertEqual(self._fai(CmdDream).count("Settanta gradini"), 1)
+        self.assertEqual("\n".join(self.ricevuti).count("Personaggi:"), 1)
+        self.assertEqual(self._fai(CmdWake).count("Personaggi:"), 1)
+
+    def test_area_per_la_mappa(self):
+        """La mappa di gioco e quella della regia, nei suoi due modi."""
+        from world.gmcp import _area_di
+        from world.regia import dati
+
+        mondo = {stanza["id"]: stanza["area"] for stanza in dati.mondo()["stanze"]}
+        for tag in d.STANZE:
+            sogno = tag.startswith(motore.PREFISSO_SOGNO)
+            stanza = motore.stanza_con_tag(tag)
+            self.assertEqual("Dreamlands" in _area_di(stanza, "en"), sogno, tag)
+            for area in (dati.area_di(stanza), mondo[stanza.id]):
+                self.assertEqual(area, "dreamlands_overworld" if sogno else "start_room", tag)
+
+    # ---- chi vive qui ----
+    def test_svegliare_il_dormiente(self):
+        self._apri()
+        self._in(d.NOVE)
+        for nome in ("uomo", "Silas"):
+            self.assertIn("cadere da una sedia", self._fai(CmdWake, nome))
+        self.assertIn("non sta dormendo", self._fai(CmdWake, "Pruett"))
+        self.pg.db.indagini = {d.ID: {"fase": motore.CONCLUSO, "finale": "cambio"}}
+        self.assertIn("gia' sveglio", self._fai(CmdWake, "uomo"))
+
+    def test_a_chi_si_parla_nella_stanza_nove(self):
+        self._apri()
+        self._in(d.NOVE)
+        self.assertIn("Sono sveglio", self._fai(CmdAsk, "uomo sogno"))
+        self.assertIn("vedetta", self._fai(CmdAsk, "Pruett uomo"))
+        self.assertIn("vedetta", self._fai(CmdAsk, "Pruett Silas"))
+        self.lingua = "en"
+        self.assertIn("I am awake", self._fai(CmdAsk, "man in room nine"))
+
+    def test_ognuno_vede_la_sua_storia(self):
+        uomo = next(o for o in motore.stanza_con_tag(d.NOVE).contents if o.db.indagine == d.UOMO)
+        self.pg.db.indagini = {d.ID: {"fase": motore.CONCLUSO, "finale": "cambio"}}
+        self.assertIn("rughe", uomo.get_display_desc(self.pg))
+        self.assertIn("braccioli", uomo.get_display_desc(self.char2))
+        self.assertTrue(uomo.intoccabile)
+
+    # ---- la scelta ----
+    def test_la_scelta_si_apre_quando_si_e_capito(self):
+        self._raccogli()
+        self.assertIn("niente da decidere", self._fai(CmdChoose, "sedia"))
+        self._deduci("attesa", "forma")
+        testo = self._fai(CmdChoose)
+        for scelta in ("VERITA", "SEDIA", "BUGIA"):
+            self.assertIn(scelta, testo)
+        self.assertNotIn("torre", testo)
+        # la parola giusta, senza sapere chi chiamare
+        self.assertIn("E chi monta?", self._fai(CmdChoose, "cambio"))
+        self.assertIn("Non e' questo", self._fai(CmdChoose, "caffe"))
+        self.assertTrue(self._stato().aperto)
+        self._fai(CmdCombine, self._p["nessi"]["cambio"])
+        testo = self._fai(CmdChoose)
+        self.assertIn("torre", testo)
+        self.assertNotIn("CAMBIO", testo.upper().replace("|W", ""))
+        self._fai(CmdWake)
+        self.assertIn("niente da decidere", self._fai(CmdChoose, "cambio"))
+        # anche senza aver ragionato sulla vedetta, a chi trova la parola basta dirla
+        self._fai(CmdCombine, self._p["nessi"]["insieme"])
+        self._in(d.SOGNO_NOVE)
+        self._fai(CmdChoose, "turno")
+        self.assertEqual(self._stato().finale, "cambio")
+
+    def test_gli_aiuti_portano_fino_in_fondo(self):
+        p = self._p
+        self._apri()
+        visti = []
+
+        def aiuto(atteso):
+            visti.append(self._fai(CmdNotebook, "aiuto"))
+            self.assertIn(atteso, visti[-1])
+
+        aiuto("via Derby Est")
+        self._in(d.CORRIDOIO)
+        self._fai(CmdLook, p["mormorio"])
+        self._in(d.NOVE)
+        for dettaglio in p["nove"]:
+            self._fai(CmdLook, dettaglio)
+        aiuto("CHIEDI PRUETT GIORNALE")
+        for domanda in p["ada"]:
+            self._fai(CmdAsk, domanda)
+        aiuto("CHIEDI INFERMIERA WREN")
+        self._in(d.OSPEDALE)
+        self._fai(CmdAsk, p["wren"])
+        aiuto("CHIEDI VIGILE WREN")
+        self._in(d.POMPIERI)
+        self._fai(CmdAsk, p["vigile"])
+        aiuto("SOGNA")
+        self._in(d.NOVE)
+        self._fai(CmdDream)
+        aiuto("CHIEDI TILDA COMPAGNIA")
+        self._fai(CmdLook, p["porte"])
+        self._fai(CmdAsk, p["tilda"])
+        aiuto("GUARDA LENZUOLO")
+        self._va("nove")
+        for domanda in p["silas"]:
+            self._fai(CmdAsk, domanda)
+        self._fai(CmdLook, p["lenzuolo"])
+        for chiave, atteso in (("attesa", "Ada Wren"), ("forma", "nove minuti"), ("insieme", "parlano fra loro"),
+                               ("muro", "Il cane"), ("cambio", "una consegna")):
+            aiuto(atteso)
+            self._fai(CmdCombine, p["nessi"][chiave])
+        aiuto("La quarta e' una parola")
+        self._fai(CmdChoose, "cambio")
+        aiuto("CHIEDI INFERMIERA")
+        self.assertEqual(len(set(visti)), len(visti))
+
+    # ---- il mondo ----
+    def test_porta_chiusa_a_chi_non_indaga(self):
+        self.assertIn("chiedi", self._va("corridoio"))
+        self._qui(d.RIPOSO)
+        self._apri()
+        self._va("corridoio")
+        self._va("nove")
+        self._qui(d.NOVE)
+
+    def test_costruzione_idempotente(self):
+        self.assertEqual(self.creati, len(d.STANZE) + len(d.USCITE) + len(d.ABITANTI))
+        self.assertEqual(indagini.crea_indagini(), 0)
+        # chi si e' allontanato torna al suo posto
+        silas = next(o for o in motore.stanza_con_tag(d.SOGNO_NOVE).contents if o.db.indagine == d.SILAS)
+        silas.move_to(self.stanze[d.RIPOSO], quiet=True)
+        self.assertEqual(indagini.crea_indagini(), 0)
+        self.assertEqual(silas.location, motore.stanza_con_tag(d.SOGNO_NOVE))
+
+    def test_quest(self):
+        from world.quest import elenco_quest, id_quest
+
+        self.assertEqual(id_quest("the sleeper"), "il_dormiente")
+        self.assertIn("CHIEDI INFERMIERA", self._fai(CmdQuest, "start il dormiente"))
+        self._apri()
+        stato = next(s for q, _t, s in elenco_quest(self.pg) if q == "il_dormiente")
+        self.assertIn("1 indizi su 13", stato.per("it"))

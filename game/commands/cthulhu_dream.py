@@ -94,6 +94,11 @@ class CmdDream(Command):
                          "You are already deep in a dream. Use |wwake|n to wake up."))
             return
 
+        # Il sogno di un'indagine, dove ce n'e' uno (world/indagini/): senza tiri
+        from world import indagini
+        if indagini.sogna(caller):
+            return
+
         destinazione = get_destinazione_ingresso(caller.location)
         if not destinazione:
             caller.msg(T(
@@ -141,7 +146,6 @@ class CmdDream(Command):
             caller.db.ultimo_sogno = destinazione
             caller.move_to(destinazione, quiet=True, move_type="teleport")
             fluttua_skill_casuali(caller)
-            caller.msg(caller.at_look(caller.location))
             return
 
         if rating_dreaming <= 0 and random.randint(1, 100) <= PROBABILITA_INCUBO_SENZA_SKILL:
@@ -160,7 +164,6 @@ class CmdDream(Command):
                             "The nightmare fades, leaving you shaken but awake."))
             caller.db.ultimo_sogno = destinazione
             caller.move_to(destinazione, quiet=True, move_type="teleport")
-            caller.msg(caller.at_look(caller.location))
             return
 
         caller.msg(T(
@@ -244,7 +247,6 @@ class CmdWake(Command):
                 return
             if sveglia_da_sogno(caller, T("|mTi svegli di soprassalto, il cuore che batte forte.|n",
                                           "|mYou wake with a start, your heart pounding.|n")):
-                caller.msg(caller.at_look(caller.location))
                 return
             from world.posizione import tenta_wake
             messaggio = tenta_wake(caller, "")

@@ -214,7 +214,7 @@ comparire un sergente di polizia che nel Commissariato non c'era mai
 stato.
 
 Il mondo è stato ricostruito per intero a partire da un database vuoto,
-ottenendo **249 stanze e 512 uscite identiche** a quelle del mondo in
+ottenendo **253 stanze e 518 uscite identiche** a quelle del mondo in
 esercizio, senza un solo errore. Le poche differenze residue sono scorie
 di gioco e di collaudo (oggetti di prova, equipaggiamento generato
 durante i test, un mostro che aveva vagato fuori dalla propria stanza),
@@ -364,7 +364,7 @@ giusto per l'outputfunc.
 
 Le uscite vengono mandate **divise in due campi**, `exits` per quelle
 cardinali e `specials` per quelle con nome proprio, perché nel nostro
-mondo circa un terzo (194 su 512) è del secondo tipo e un client non ha
+mondo circa un terzo (200 su 518) è del secondo tipo e un client non ha
 modo di distinguerle da solo. Contano come cardinali anche `dentro` e
 `fuori` (`DIREZIONI_CARDINALI` in `world/gmcp.py`). Il pacchetto Mudlet in
 `client/mudlet/` dispone le prime sulla griglia e tratta le seconde come
@@ -389,7 +389,7 @@ partita reale.
 | ogni incantesimo, in ogni situazione raggiungibile da CAST | 696 | zero guasti |
 | nascita di un personaggio per ciascuna professione di partenza | 16 | tutte in un hub completo e percorribile |
 | meccaniche toccate dalle correzioni | 35 controlli | tutti superati |
-| ricostruzione del mondo da un database vuoto | — | 249 stanze e 512 uscite identiche |
+| ricostruzione del mondo da un database vuoto | — | 253 stanze e 518 uscite identiche |
 | analisi statica di tutto il codice (pyflakes) | — | zero nomi indefiniti |
 
 Ogni corsa gira in una stanza temporanea con personaggi usa-e-getta,

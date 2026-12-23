@@ -30,6 +30,11 @@ I testi di un caso (indizi, deduzioni, dettagli, battute, aiuti, finali) sono
 un T oppure una funzione(personaggio) -> T, se cambiano da un giocatore
 all'altro. Quello che distingue la partita di un giocatore, come il colpevole,
 lo decide Caso.prepara all'apertura e resta in stato.dati.
+
+Un caso puo' avere personaggi suoi (Abitante), che vivono nelle sue stanze, e
+un sogno (Sogno): DREAM nella stanza giusta porta di la' senza tiri, WAKE
+riporta indietro. Le stanze del sogno hanno il tag che comincia con
+PREFISSO_SOGNO: per il resto del gioco fanno parte delle Dreamlands.
 """
 
 from dataclasses import dataclass, field
@@ -44,6 +49,8 @@ from world.lingua import N, T, imposta_bilingue, imposta_inglese, unisci
 # stanze della loro zona, e in queste non entrano.
 CATEGORIA_STANZE = "start_room"
 CATEGORIA_EDIFICI = "arkham_building"
+CATEGORIA_ABITANTI = "caso_png"
+PREFISSO_SOGNO = "caso_sogno_"  # lo conosce anche world/dreamlands.py
 
 NON_INIZIATO, APERTO, RITORNO, CONCLUSO = range(4)
 
@@ -116,6 +123,29 @@ class Uscita:
     a: str
     segno: Optional[str] = None
     chiusa: Optional[T] = None
+
+
+@dataclass
+class Abitante:
+    """Un personaggio che esiste solo per un caso; nessuno gli puo' fare del
+    male. La sua chiave in Caso.abitanti vale anche in Caso.battute."""
+    luogo: str                         # il tag di una stanza del caso
+    nome: T
+    descrizione: T
+    alias: tuple = ()
+    alias_en: tuple = ()
+    aspetto: Optional[Callable] = None  # funzione(stato) -> T o None: com'e' per chi lo guarda
+    scosso: Optional[Callable] = None   # funzione(stato) -> T: che cosa succede con WAKE
+
+
+@dataclass
+class Sogno:
+    """DREAM nella stanza `da`, a caso aperto, porta nella stanza `a`; WAKE
+    riporta a `da`. I due testi sono funzioni(personaggio) -> T, o T."""
+    da: str
+    a: str
+    discesa: object
+    risveglio: object
 
 
 class Stato:
@@ -222,6 +252,8 @@ class Caso:
     battute: dict = field(default_factory=dict)     # tag del luogo -> [Battuta]
     aiuti: tuple = ()           # ((funzione(stato) -> bool, T), ...): vale il primo
     finali: dict = field(default_factory=dict)      # id -> T, la riga del taccuino
+    abitanti: dict = field(default_factory=dict)    # chiave -> Abitante
+    sogno: Optional[Sogno] = None
     scelte: Optional[Callable] = None   # funzione(caso, personaggio, stato) -> T o None
     scegli: Optional[Callable] = None   # funzione(caso, personaggio, stato, parole)
     prepara: Optional[Callable] = None  # funzione(stato), all'apertura: riempie stato.dati
@@ -431,6 +463,28 @@ class Caso:
         return T("in corso: {n} indizi su {tutti} (TACCUINO)", "in progress: {n} clues of {tutti} (NOTEBOOK)").format(
             n=len(stato.indizi), tutti=len(self.indizi))
 
+    # ---- il sogno ----
+    def addormenta(self, personaggio):
+        """DREAM nella stanza del sogno: quante volte si e' scesi resta in
+        stato.dati["discese"]."""
+        stato = self.stato(personaggio)
+        stato.dati["discese"] = stato.dati.get("discese", 0) + 1
+        stato.salva()
+        personaggio.msg(testo_per(self.sogno.discesa, personaggio))
+        return self.sposta(personaggio, self.sogno.a)
+
+    def sposta(self, personaggio, tag):
+        """Porta il personaggio in una stanza del caso, in piedi. False se la
+        stanza non c'e'."""
+        from world.posizione import IN_PIEDI
+
+        stanza = stanza_con_tag(tag)
+        if stanza is None:
+            return False
+        personaggio.db.posizione = IN_PIEDI
+        personaggio.move_to(stanza, quiet=True, move_type="teleport")
+        return True
+
     # ---- mondo ----
     def costruisci(self):
         """Crea, o completa, stanze e uscite. Idempotente; ritorna quante cose
@@ -461,6 +515,21 @@ class Caso:
                 creati += 1
             imposta_inglese(uscita, nome=voce.nome_en, alias=voce.alias_en)
             uscita.db.indagine = self.id
+        for chiave, voce in self.abitanti.items():
+            trovati = search.search_tag(chiave, category=CATEGORIA_ABITANTI)
+            png = trovati[0] if trovati else None
+            if png is None:
+                png = create.create_object("typeclasses.npcs.NPC", key=voce.nome.per("it"),
+                                           location=luoghi[voce.luogo], home=luoghi[voce.luogo])
+                png.tags.add(chiave, category=CATEGORIA_ABITANTI)
+                creati += 1
+            elif png.location != luoghi[voce.luogo]:
+                png.move_to(luoghi[voce.luogo], quiet=True, move_type="teleport")
+            png.db.indagine = chiave
+            png.db.intoccabile = True
+            png.aliases.add(list(voce.alias))
+            imposta_bilingue(png, "desc", voce.descrizione)
+            imposta_inglese(png, nome=voce.nome.per("en"), alias=voce.alias_en)
         return creati
 
     def uscita_permessa(self, uscita, personaggio):

@@ -310,6 +310,10 @@ def tenta_wake(personaggio, testo):
         return messaggio
     if not getattr(bersaglio, "db", None):
         return T("Non puoi svegliare {nome}.", "You cannot wake {nome}.").format(nome=N(bersaglio))
+    from world import indagini
+    testo_del_caso = indagini.scuoti(personaggio, bersaglio)
+    if testo_del_caso:
+        return testo_del_caso
 
     addormentato_magicamente = bool((bersaglio.db.stati or {}).get("addormentato"))
     if _posizione(bersaglio) != DORMENDO and not addormentato_magicamente:

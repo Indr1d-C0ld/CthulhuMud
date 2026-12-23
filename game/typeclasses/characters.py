@@ -475,11 +475,12 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
             interrompi_lancio(self, T("Ti allontani, interrompendo il tuo incantesimo.",
                                       "You move away, interrupting your spell."))
         from world.dreamlands import in_dreamlands
-        if in_dreamlands(self.location):
+        if in_dreamlands(self.location) and not self.location.db.indagine:
             # Fase K, ventiseiesima tornata: helps/dreaming.txt (via
             # recurring_dream.txt) - RECURRING DREAM riporta "all'ultimo
             # punto in cui si sognava": aggiornato ad ogni spostamento
-            # dentro le Dreamlands, non solo al primo ingresso.
+            # dentro le Dreamlands, non solo al primo ingresso. I sogni delle
+            # indagini no: ci si entra solo a caso aperto (world/indagini/).
             self.db.ultimo_sogno = self.location
 
         # GMCP: dice al client dove siamo finiti, cosi' Mudlet puo'

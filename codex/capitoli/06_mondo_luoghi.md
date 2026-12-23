@@ -54,7 +54,7 @@ Ogni edificio è una singola stanza raggiungibile con un'uscita dedicata dalla v
 
 Sotto e dentro il campus ci sono anche quattro stanze dell'indagine *Il caso Harlow* (capitolo *Iniziare a Giocare*): il **dormitorio** e le **cantine**, dall'ingresso, poi le **gallerie** e la **camera murata**. Le cantine sono chiuse a chiave finché il custode, Ezra Pym, non si fida di te; cantine e gallerie sono sempre buie.
 
-Tre luoghi si aprono solo a chi segue l'indagine *Il necrologio di domani*: la **tipografia** sotto l'Osservatore di Arkham, la **fossa dello stampatore** dietro la siepe del Cimitero della Città Vecchia e la **stanza di Tobias Reed** nella Pensione di Dombrowski. Altri due si aprono con *La frequenza morta*: la **cabina di trasmissione** di Radio WHPL e, su per la scala, il **tetto**.
+Tre luoghi si aprono solo a chi segue l'indagine *Il necrologio di domani*: la **tipografia** sotto l'Osservatore di Arkham, la **fossa dello stampatore** dietro la siepe del Cimitero della Città Vecchia e la **stanza di Tobias Reed** nella Pensione di Dombrowski. Altri due si aprono con *La frequenza morta*: la **cabina di trasmissione** di Radio WHPL e, su per la scala, il **tetto**. *Il dormiente* apre il **corridoio delle camere** e la **stanza nove** della Casa di Riposo, e gli stessi due luoghi visti in sogno.
 
 ### Negozi di abbigliamento (6)
 
@@ -237,7 +237,7 @@ con un bonus di +20 se il personaggio è sotto l'effetto dell'incantesimo **Tran
 
 ### Come uscire: il comando WAKE
 
-`WAKE` (alias `SVEGLIATI`/`SVEGLIA`) riporta il personaggio dalle Dreamlands alla propria stanza di RECALL nel mondo reale. Funziona anche su un altro personaggio addormentato nelle Dreamlands, correggendo un bug reale della prima implementazione (la logica di risveglio viveva solo dentro l'auto-risveglio). Fuori dalle Dreamlands, `WAKE` senza bersaglio equivale invece a rialzarsi in piedi (fa parte del sistema REST/SLEEP/STAND, vedi il capitolo su movimento e posizione). Né `DREAM` né `WAKE` dalle Dreamlands si possono usare nel mezzo di un combattimento (dal 16 dicembre 2026: erano una fuga gratuita e un richiamo da qualunque punto del mondo).
+`WAKE` (alias `SVEGLIATI`/`SVEGLIA`) riporta il personaggio dalle Dreamlands alla propria stanza di RECALL nel mondo reale. Fa eccezione il sogno dell'indagine *Il dormiente*, da cui ci si sveglia nella stanza in cui ci si era addormentati. Funziona anche su un altro personaggio addormentato nelle Dreamlands, correggendo un bug reale della prima implementazione (la logica di risveglio viveva solo dentro l'auto-risveglio). Fuori dalle Dreamlands, `WAKE` senza bersaglio equivale invece a rialzarsi in piedi (fa parte del sistema REST/SLEEP/STAND, vedi il capitolo su movimento e posizione). Né `DREAM` né `WAKE` dalle Dreamlands si possono usare nel mezzo di un combattimento (dal 16 dicembre 2026: erano una fuga gratuita e un richiamo da qualunque punto del mondo).
 
 **Morire nelle Dreamlands.** Il porting non introduce alcuna regola speciale: il comportamento di morte standard del gioco (il cadavere resta dove si muore, il respawn riporta sempre alla propria stanza RESPAWN nel mondo reale) produce già naturalmente l'effetto desiderato — morire in sogno lascia cadavere e oggetti nelle Dreamlands, irraggiungibili finché non ci si torna a sognare.
 

@@ -452,6 +452,7 @@ ID_QUEST_EN = {
     "caso_harlow": "harlow_case",
     "necrologio_di_domani": "tomorrows_obituary",
     "frequenza_morta": "dead_frequency",
+    "il_dormiente": "the_sleeper",
     QUEST_RISVEGLIO_ID: "awakening",
     "laurea": "graduation",
     "marduk": "marduk",

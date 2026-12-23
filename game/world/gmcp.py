@@ -80,6 +80,17 @@ AREE = {
 ALTROVE = T("Altrove", "Elsewhere")
 
 
+def area_del_tag(chiave, categoria):
+    """La chiave di AREE per un tag di zona. Le stanze sognate delle indagini
+    (world/indagini/motore.py) hanno il tag start_room perche' i mostri non ci
+    entrino, ma sulla mappa stanno nelle Dreamlands."""
+    from world.indagini.motore import CATEGORIA_STANZE, PREFISSO_SOGNO
+
+    if categoria == CATEGORIA_STANZE and (chiave or "").startswith(PREFISSO_SOGNO):
+        return "dreamlands_overworld"
+    return categoria
+
+
 def _area_di(stanza, lingua="it"):
     """Nome dell'area a cui appartiene la stanza, dai suoi tag, nella
     lingua data.
@@ -88,7 +99,7 @@ def _area_di(stanza, lingua="it"):
     trovato, nell'ordine del database, e le 36 vie (che hanno anche il
     tag arkham_location) finivano tutte in "Arkham - Luoghi": l'area
     "Arkham - Vie" non arrivava mai. Ora decide l'ordine di AREE."""
-    categorie = {tag.db_category for tag in stanza.tags.all(return_objs=True)}
+    categorie = {area_del_tag(tag.db_key, tag.db_category) for tag in stanza.tags.all(return_objs=True)}
     for categoria, nome in AREE.items():
         if categoria in categorie:
             return nome.per(lingua)
