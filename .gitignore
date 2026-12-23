@@ -12,6 +12,10 @@ game/server/*.restart
 game/server/.static/*
 game/server/.media/*
 
+# SQLite in WAL: file d'appoggio del database vivo
+game/server/evennia.db3-wal
+game/server/evennia.db3-shm
+
 # La regia: token dell'API e registro degli eventi (locali, mai in git)
 game/server/regia.token
 # acceso solo sul server in esercizio (vedi GAME_INDEX_ENABLED in settings.py)

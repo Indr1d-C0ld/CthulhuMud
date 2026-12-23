@@ -755,6 +755,7 @@ Only telnet over IPv6 from outside remains to be tested.
 | 22 December 2026 | The front door: `create` logs in at once, `play`, help for beginners, a home page with link previews, and the guided investigation *The Harlow Case* (live the same evening) |
 | 22 December 2026 | [Logbook note 109](https://timrouter.dns.army/?post=109&lang=en): the Harlow Case and the three commands to begin |
 | 22 December 2026 | The game in the [Evennia game index](http://games.evennia.com/); the home page credits and links the original CthulhuMUD, from which this project is independent |
+| 22 December 2026 | Database in WAL mode: fewer writes to the SSD and no risk of ruining it in a power cut; copies with the game running are made only with `.backup` |
 | 22 December 2026 | [Logbook note 130](https://timrouter.dns.army/?post=130&lang=en): the Arkham investigations and *Tomorrow's Obituary* |
 | 22 December 2026 | The Arkham investigations: a shared engine, `combine` and `choose`, 33 residents who answer `ask`, and the first case, *Tomorrow's Obituary* (live the same evening) |
 | 22 December 2026 | [Logbook note 120](https://timrouter.dns.army/?post=120&lang=en): the map in the browser and Arkham in the foreground |

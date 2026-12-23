@@ -25,6 +25,7 @@ put secret game- or server-specific settings in secret_settings.py.
 """
 
 import os
+import sys
 
 # Use the defaults from Evennia unless explicitly overridden
 from evennia.settings_default import *
@@ -362,6 +363,30 @@ Free to play, nothing to buy. Use the web client, or telnet to timrouter.dns.arm
     "game_website": "https://timrouter.dns.army/cthulhumud/?lang=en",  # non tradurre
     "web_client_url": "https://timrouter.dns.army/cthulhumud/webclient/?lang=en",  # non tradurre
 }
+
+
+# Il database in modalita' WAL. Il gioco salva di continuo, anche senza
+# giocatori (i mostri che vagano, il tick di rigenerazione), e con il journal
+# predefinito di SQLite ogni commit scriveva le pagine due volte, nel journal e
+# nel database: quasi 4 GB al giorno sull'SSD di Balthasar (misura del 22
+# dicembre 2026). Con il WAL si accodano una volta sola a evennia.db3-wal.
+# Evennia di suo usa synchronous=OFF, che dopo un'interruzione di corrente puo'
+# lasciare un database rovinato. Con WAL e NORMAL si possono perdere gli ultimi
+# secondi, ma il database resta integro, e il disco si forza solo ai checkpoint.
+# Una copia a gioco acceso va fatta con `sqlite3 ... ".backup"`, mai con `cp`:
+# il solo .db3 puo' essere indietro.
+# Non per `evennia test`: aprirebbe comunque questo file, e il cambio di
+# modalita' resta scritto nel .db3, che in sviluppo e' tracciato da git.
+if sys.argv[1:2] != ["test"]:  # non tradurre
+    DATABASES["default"]["OPTIONS"] = {
+        **DATABASES["default"].get("OPTIONS", {}),
+        "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",  # non tradurre
+    }
+    # il Server li esegue all'avvio, dopo init_command: qui OFF vincerebbe
+    SQLITE3_PRAGMAS = tuple(
+        "PRAGMA synchronous=NORMAL" if "synchronous" in p else p  # non tradurre
+        for p in SQLITE3_PRAGMAS
+    )
 
 
 ######################################################################

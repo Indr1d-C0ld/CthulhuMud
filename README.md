@@ -744,6 +744,7 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 22 dicembre 2026 | La porta d'ingresso: `create` entra subito, `gioca`, aiuto per chi comincia, home con anteprime per i link, e l'indagine guidata *Il caso Harlow* (in esercizio la sera stessa) |
 | 22 dicembre 2026 | [Nota 109 del diario](https://timrouter.dns.army/?post=109): il caso Harlow e i tre comandi per cominciare |
 | 22 dicembre 2026 | Il gioco nell'[indice dei giochi Evennia](http://games.evennia.com/); la home cita e collega il CthulhuMUD originale, da cui il progetto è indipendente |
+| 22 dicembre 2026 | Database in modalità WAL: meno scritture sull'SSD e nessun rischio di rovinarlo se manca la corrente; le copie a gioco acceso si fanno solo con `.backup` |
 | 22 dicembre 2026 | [Nota 130 del diario](https://timrouter.dns.army/?post=130): le indagini di Arkham e *Il necrologio di domani* |
 | 22 dicembre 2026 | Le indagini di Arkham: motore comune, `collega` e `scegli`, 33 abitanti che rispondono a `chiedi`, e il primo caso, *Il necrologio di domani* (in esercizio la sera stessa) |
 | 22 dicembre 2026 | [Nota 120 del diario](https://timrouter.dns.army/?post=120): la mappa nel browser e Arkham in primo piano |
