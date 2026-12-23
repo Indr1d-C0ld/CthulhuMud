@@ -751,6 +751,7 @@ Only telnet over IPv6 from outside remains to be tested.
 | 15 December 2026 | The audit's unfair advantages fixed: theft, money, mana and XP from nothing, unbounded boosts, PK rules in a single place, vanishing NPCs |
 | 16 December 2026 | The staff hierarchy fixed: no more escalation from Builder or Admin to Developer powers |
 | 16 December 2026 | Control room and app fixed: passwords out of the logs, attempt limit under parallel requests, finite settings, waits and watchdog; Android app 1.0.1 |
+| 23 December 2026 | [Logbook note 157](https://timrouter.dns.army/?post=157&lang=en): *The Dead Frequency* |
 | 23 December 2026 | The Arkham investigations: the second case, *The Dead Frequency*, with a culprit that changes from player to player (live the same night) |
 | 22 December 2026 | The private repository leaves GitHub: the code goes from Melchior to Balthasar over ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |
 | 22 December 2026 | The minor choices: grace period, Yithian anchors, closed doors in `LOOK` |

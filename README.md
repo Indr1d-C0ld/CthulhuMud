@@ -740,6 +740,7 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 15 dicembre 2026 | Corretti i vantaggi indebiti dell'audit: furti, denaro, mana ed XP dal nulla, potenziamenti senza tetto, regole PK in un punto solo, PNG che sparivano |
 | 16 dicembre 2026 | Corretta la gerarchia dello staff: niente più scalate da Builder o da Admin ai poteri del Developer |
 | 16 dicembre 2026 | Corrette regia e app: password fuori dai registri, limite ai tentativi in parallelo, regolazioni finite, attese e watchdog; app Android 1.0.1 |
+| 23 dicembre 2026 | [Nota 157 del diario](https://timrouter.dns.army/?post=157): *La frequenza morta* |
 | 23 dicembre 2026 | Le indagini di Arkham: il secondo caso, *La frequenza morta*, con un colpevole diverso da giocatore a giocatore (in esercizio la notte stessa) |
 | 22 dicembre 2026 | Il repository privato lascia GitHub: il codice passa da Melchior a Balthasar via ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |
 | 22 dicembre 2026 | Le scelte minori: tempo di grazia, ancore degli Yithiani, porte chiuse in `LOOK` |
