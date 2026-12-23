@@ -451,6 +451,7 @@ def completa_risveglio(personaggio):
 ID_QUEST_EN = {
     "caso_harlow": "harlow_case",
     "necrologio_di_domani": "tomorrows_obituary",
+    "frequenza_morta": "dead_frequency",
     QUEST_RISVEGLIO_ID: "awakening",
     "laurea": "graduation",
     "marduk": "marduk",

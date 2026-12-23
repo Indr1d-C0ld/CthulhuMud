@@ -71,7 +71,7 @@ It is original content of this port: it does not come from the original CthulhuM
 
 **Protection for your first steps.** Below level 3, monsters do not attack you first. If you attack them they defend themselves, so `CONSIDER` before you `KILL`.
 
-## The investigations: Tomorrow's Obituary
+## The Arkham investigations
 
 The Harlow Case takes you by the hand; the other investigations do not. You solve them by reasoning, and the clues can be found in any order.
 
@@ -90,6 +90,14 @@ A wrong link costs one point of sanity (only once per pair, and never below 30 p
 - There is no fighting: it suits any character, even at level 0.
 - It has **three endings**. One requires finding out a name that the game will not tell you.
 - The reward is 300 experience points, 150 gold pieces, 3 practices and a deed (no. 20002), once per character.
+
+**The Dead Frequency** begins at WHPL Radio, on North Peabody Avenue: `ASK ANNOUNCER`. The station signs off at midnight, but at three it goes on the air all the same, with the voice of Wanda Kowalski, the night engineer, who fell from the roof and died.
+
+- It is a murder with four suspects, and **the culprit is not the same for everyone**: it changes from player to player, and so does the evidence. The name a friend gives you may be wrong for you.
+- `COMBINE` also compares a piece of evidence with a suspect: `COMBINE ASH ACTOR`. On its own, one piece of evidence is never enough.
+- You can ask **only one** of the four to confess (`ASK <whom> CONFESSION`). If you are wrong, one ending is closed for good.
+- It has **four endings**, and accusing the wrong person is one of them.
+- The reward is 400 experience points, 200 gold pieces, 4 practices and a deed (no. 20003), once per character.
 
 The other residents of Arkham's buildings answer `ASK` too: their trade, the rumors going round, a piece of advice or two.
 
@@ -171,7 +179,7 @@ The server sends two out-of-band packages: the current room at every move (numbe
 
 ### Why part of the map stays crooked
 
-In the world of CthulhuMUD about a third of the exits (190 of 508) have a **proper name** (`courthouse`, `nave`) instead of a compass direction, and 156 rooms out of 246 have only compass exits, `in` and `out` included. This is a feature of the original MUD, and this port has kept it.
+In the world of CthulhuMUD about a third of the exits (194 of 512) have a **proper name** (`courthouse`, `nave`) instead of a compass direction, and 155 rooms out of 248 have only compass exits, `in` and `out` included. This is a feature of the original MUD, and this port has kept it.
 
 Mudlet can only lay out compass directions on its grid. So the server sends the exits **split into two groups**, and the package treats them accordingly: the compass exits go on the grid, while the ones with a proper name become special links, clickable and usable for speedwalking, but without a geometric position.
 

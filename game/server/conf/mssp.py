@@ -73,7 +73,7 @@ MSSPTable = {
     # il loro numero cambia con il gioco (6 nel mondo appena ricostruito,
     # 960 nel database del 13 dicembre)
     "OBJECTS": "0",
-    "ROOMS": "247",  # use 0 if room-less
+    "ROOMS": "249",  # use 0 if room-less
     "CLASSES": "16",  # professioni di partenza (piu' 39 avanzate)
     "LEVELS": "0",  # use 0 if level-less (qui: nessun tetto fisso, remort dal 201)
     "RACES": "6",  # use 0 if race-less
@@ -105,7 +105,7 @@ MSSPTable = {
     # Extended variables
     # World
     "DBSIZE": "0",
-    "EXITS": "508",
+    "EXITS": "512",
     "EXTRA DESCRIPTIONS": "0",  # non tradurre
     "MUDPROGS": "0",
     "MUDTRIGS": "0",

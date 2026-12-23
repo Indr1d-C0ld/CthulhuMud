@@ -25,6 +25,11 @@ tutti, ogni giocatore vive il suo caso. I dettagli dei casi NON sono
 oggetti di scena della stanza (db.eds): li conosce solo il motore, cosi'
 possono cambiare da un giocatore all'altro e il popolamento della
 scenografia non li tocca.
+
+I testi di un caso (indizi, deduzioni, dettagli, battute, aiuti, finali) sono
+un T oppure una funzione(personaggio) -> T, se cambiano da un giocatore
+all'altro. Quello che distingue la partita di un giocatore, come il colpevole,
+lo decide Caso.prepara all'apertura e resta in stato.dati.
 """
 
 from dataclasses import dataclass, field
@@ -57,22 +62,21 @@ class Indizio:
     quella mostrata nel taccuino."""
     parole: tuple
     parole_en: tuple
-    testo: T
+    testo: object
 
 
 @dataclass
 class Deduzione:
-    """Nasce unendo due indizi. `coppie`: le coppie che la fanno scattare."""
-    coppie: tuple
-    testo: T          # che cosa si capisce, sul momento
-    nota: T           # come resta nel taccuino
+    """Nasce unendo due indizi. `coppie`: le coppie che la fanno scattare, o
+    una funzione(stato) che le da'."""
+    coppie: object
+    testo: object     # che cosa si capisce, sul momento
+    nota: object      # come resta nel taccuino
 
 
 @dataclass
 class Dettaglio:
-    """Qualcosa da guardare in un luogo del caso. `testo` puo' essere una
-    funzione(personaggio) -> T, per i dettagli diversi da giocatore a
-    giocatore."""
+    """Qualcosa da guardare in un luogo del caso."""
     parole: tuple
     parole_en: tuple
     testo: object
@@ -84,14 +88,15 @@ class Dettaglio:
 @dataclass
 class Battuta:
     """Che cosa risponde un PNG. `parole` vuoto = quando gli si parla senza
-    un argomento. Vale la prima battuta adatta, nell'ordine in cui sono
-    scritte."""
+    un argomento; `sempre` = qualunque cosa gli si chieda. Vale la prima
+    battuta adatta, nell'ordine in cui sono scritte."""
     parole: tuple
-    testo: T
+    testo: object
     indizio: Optional[str] = None
     segno: Optional[str] = None
     se: Optional[Callable] = None      # funzione(stato) -> bool
     dopo: Optional[Callable] = None    # funzione(caso, personaggio, png)
+    sempre: bool = False
 
 
 @dataclass
@@ -127,6 +132,7 @@ class Stato:
         self.segni = list(dati.get("segni") or [])
         self.provate = [tuple(p) for p in dati.get("provate") or []]
         self.finale = dati.get("finale")
+        self.dati = dict(dati.get("dati") or {})
 
     @property
     def aperto(self):
@@ -149,6 +155,7 @@ class Stato:
         tutti[self._caso_id] = {
             "fase": self.fase, "indizi": self.indizi, "deduzioni": self.deduzioni,
             "segni": self.segni, "provate": [list(p) for p in self.provate], "finale": self.finale,
+            "dati": self.dati,
         }
         self._personaggio.db.indagini = tutti
 
@@ -180,6 +187,11 @@ def dice(png, personaggio, testo):
     personaggio.msg(T('{png} dice: "{testo}"', '{png} says: "{testo}"').format(png=N(png), testo=testo))
 
 
+def testo_per(testo, personaggio):
+    """Il testo di un caso per questo giocatore."""
+    return testo(personaggio) if callable(testo) else testo
+
+
 def scegli_battuta(battute, stato, parole):
     """La prima battuta adatta. Con un argomento valgono solo quelle che lo
     riconoscono; senza, solo quelle senza parole."""
@@ -187,7 +199,7 @@ def scegli_battuta(battute, stato, parole):
     for battuta in battute:
         if battuta.se is not None and not battuta.se(stato):
             continue
-        if (parole & set(battuta.parole)) if parole else not battuta.parole:
+        if battuta.sempre or ((parole & set(battuta.parole)) if parole else not battuta.parole):
             return battuta
     return None
 
@@ -212,6 +224,9 @@ class Caso:
     finali: dict = field(default_factory=dict)      # id -> T, la riga del taccuino
     scelte: Optional[Callable] = None   # funzione(caso, personaggio, stato) -> T o None
     scegli: Optional[Callable] = None   # funzione(caso, personaggio, stato, parole)
+    prepara: Optional[Callable] = None  # funzione(stato), all'apertura: riempie stato.dati
+    # funzione(stato, indizio, indizio) -> T o None: perche' due indizi non si legano
+    mancato: Optional[Callable] = None
     xp: int = 0
     oro: int = 0
     practice: int = 0
@@ -237,6 +252,8 @@ class Caso:
         if stato.fase != NON_INIZIATO:
             return
         stato.fase = APERTO
+        if self.prepara:
+            self.prepara(stato)
         stato.salva()
         personaggio.msg(T(
             "\n|yHai iniziato un'indagine: {titolo}.|n\n"
@@ -272,7 +289,7 @@ class Caso:
         return scegli_battuta(self.battute.get(luogo, ()), self.stato(personaggio), parole)
 
     def recita(self, personaggio, png, battuta):
-        dice(png, personaggio, battuta.testo)
+        dice(png, personaggio, testo_per(battuta.testo, personaggio))
         if battuta.segno:
             self.segna(personaggio, battuta.segno)
         if battuta.dopo:
@@ -290,8 +307,7 @@ class Caso:
                 continue
             if dettaglio.se is not None and not dettaglio.se(stato):
                 continue
-            testo = dettaglio.testo(personaggio) if callable(dettaglio.testo) else dettaglio.testo
-            personaggio.msg(testo)
+            personaggio.msg(testo_per(dettaglio.testo, personaggio))
             if stato.fase == NON_INIZIATO and dettaglio.indizio:
                 personaggio.msg(T("(C'e' sotto una storia. {inizio})", "(There is a story behind this. {inizio})").format(
                     inizio=self.inizio))
@@ -318,14 +334,16 @@ class Caso:
         stato = self.stato(personaggio)
         coppia = tuple(sorted((uno, due)))
         for chiave, deduzione in self.deduzioni.items():
-            if coppia not in [tuple(sorted(c)) for c in deduzione.coppie]:
+            coppie = deduzione.coppie(stato) if callable(deduzione.coppie) else deduzione.coppie
+            if coppia not in [tuple(sorted(c)) for c in coppie]:
                 continue
             if chiave in stato.deduzioni:
-                personaggio.msg(T("Lo sai gia': {nota}", "You already know: {nota}").format(nota=deduzione.nota))
+                personaggio.msg(T("Lo sai gia': {nota}", "You already know: {nota}").format(
+                    nota=testo_per(deduzione.nota, personaggio)))
                 return True
             stato.deduzioni.append(chiave)
             stato.salva()
-            personaggio.msg(deduzione.testo)
+            personaggio.msg(testo_per(deduzione.testo, personaggio))
             personaggio.msg(T("|y[Nuova deduzione nel taccuino]|n", "|y[New deduction in your notebook]|n"))
             self.registra(personaggio, f"deduzione {chiave}", deduzione=chiave)
             return True
@@ -335,7 +353,7 @@ class Caso:
             return False
         stato.provate.append(coppia)
         stato.salva()
-        personaggio.msg(T(
+        personaggio.msg((self.mancato(stato, uno, due) if self.mancato else None) or T(
             "Li tieni uno accanto all'altro finche' le parole perdono senso. Non c'e' nesso, "
             "o non sei in grado di vederlo.",
             "You hold them side by side until the words lose their meaning. There is no link, "
@@ -385,14 +403,16 @@ class Caso:
             righe.append(T("Indizi:", "Clues:"))
             for indizio in stato.indizi:
                 voce = self.indizi[indizio]
-                righe.append(unisci("", ["  |w", T(voce.parole[0], voce.parole_en[0]), "|n - ", voce.testo]))
+                righe.append(unisci("", ["  |w", T(voce.parole[0], voce.parole_en[0]), "|n - ",
+                                       testo_per(voce.testo, personaggio)]))
         else:
             righe.append(T("Ancora nessun indizio.", "No clues yet."))
         if stato.deduzioni:
             righe.append(T("Deduzioni:", "Deductions:"))
-            righe.extend(unisci("", ["  - ", self.deduzioni[d].nota]) for d in stato.deduzioni)
+            righe.extend(unisci("", ["  - ", testo_per(self.deduzioni[d].nota, personaggio)])
+                         for d in stato.deduzioni)
         if stato.finale:
-            righe.append(self.finali[stato.finale])
+            righe.append(testo_per(self.finali[stato.finale], personaggio))
         elif len(stato.indizi) > 1:
             righe.append(T("(|wCOLLEGA|n unisce due indizi; |wTACCUINO AIUTO|n se sei fermo.)",
                            "(|wCOMBINE|n links two clues; |wNOTEBOOK HINT|n if you are stuck.)"))
@@ -400,7 +420,7 @@ class Caso:
 
     def aiuto(self, personaggio):
         stato = self.stato(personaggio)
-        return next((testo for condizione, testo in self.aiuti if condizione(stato)), None)
+        return next((testo_per(testo, personaggio) for condizione, testo in self.aiuti if condizione(stato)), None)
 
     def stato_quest(self, personaggio):
         stato = self.stato(personaggio)

@@ -98,13 +98,15 @@ Dopo il caso Harlow, che insegna, ci sono le indagini vere: si risolvono ragiona
 
 Il primo caso è **Il necrologio di domani**: all'Osservatore di Arkham arrivano necrologi di persone ancora vive, e l'ultimo porta il nome di chi gioca. Dodici indizi, quattro deduzioni, tre luoghi nuovi e **tre finali**. Si comincia con `chiedi giornalista`, in redazione. Premio: 300 punti esperienza, 150 monete d'oro, 3 practice e un'impresa. È un contenuto originale di questo porting.
 
+Il secondo è **La frequenza morta**: Radio WHPL spegne a mezzanotte, ma alle tre di notte trasmette lo stesso, con la voce della tecnica morta tre settimane prima. Quattro persone avevano un motivo per ucciderla, e **il colpevole cambia da giocatore a giocatore**: lo estrae il gioco all'apertura del caso, e con lui cambiano le prove. Tredici indizi, cinque deduzioni, due luoghi nuovi e **quattro finali**; una sola confessione da chiedere, e a chi la chiedi conta. Si comincia con `chiedi speaker`, a Radio WHPL. Premio: 400 punti esperienza, 200 monete d'oro, 4 practice e un'impresa. Anche questo è un contenuto originale.
+
 Rispondono a `chiedi` anche i 33 abitanti fissi degli edifici di Arkham, dall'archivista al custode del cimitero: ognuno ha il suo mestiere, le sue voci e qualche consiglio.
 
 ## Il gioco in cifre
 
 | | | | |
 |---:|:---|---:|:---|
-| **247** | stanze | **508** | uscite |
+| **249** | stanze | **512** | uscite |
 | **218** | PNG nel mondo in esercizio | **12** | tipi di mostri nel bestiario |
 | **6** | razze giocabili | **3** | sottorazze permanenti (Lich, Vampiro, Licantropo) |
 | **16** | professioni di partenza | **39** | professioni avanzate |
@@ -146,13 +148,13 @@ Le immagini vengono da partite vere su un server di prova: il telnet è del 13 d
 
 Il mondo è diviso in due metà, la veglia e il sogno, che si toccano in un punto solo: la Grande Biblioteca degli Yithiani.
 
-- **Il mondo della veglia** (205 stanze, contando le 10 della Grande Biblioteca) ruota intorno ad **Arkham**: 36 vie e 72 edifici, dalla Miskatonic University al Commissariato. Ne fanno parte anche il **relitto dello U-29** sommerso, **il Cairo** con il suo Bazaar e la Sfinge, e le **aree non umane**: la città sommersa di Y'ha-nthlei, la Nave Madre dei Mi-Go e Yuggoth.
+- **Il mondo della veglia** (207 stanze, contando le 10 della Grande Biblioteca) ruota intorno ad **Arkham**: 36 vie e 72 edifici, dalla Miskatonic University al Commissariato. Ne fanno parte anche il **relitto dello U-29** sommerso, **il Cairo** con il suo Bazaar e la Sfinge, e le **aree non umane**: la città sommersa di Y'ha-nthlei, la Nave Madre dei Mi-Go e Yuggoth.
 - **Le Dreamlands** (41 stanze) si raggiungono sognando, con il comando `DREAM`. Contengono **Ulthar**, il **Villaggio degli Zoog**, il Riformatorio e l'Ufficio Taglie di **Dylath-Leen** e i sentieri che li collegano.
 - **La Grande Biblioteca** degli Yithiani (10 stanze, già contate nella veglia) è un'area a sé: ci nasce chi gioca uno Yithiano, e da lì un varco porta a piedi al Crocevia delle Dreamlands. Per le regole del sogno (`DREAM`, `WAKE`) è nel mondo della veglia.
 
-Ogni professione di partenza ha la propria stanza di **recall**, di **respawn** e, quasi sempre, un proprio **obitorio**. I "luoghi di partenza" della mappa sono questi, più le quattro stanze del caso Harlow e le tre del *Necrologio di domani*.
+Ogni professione di partenza ha la propria stanza di **recall**, di **respawn** e, quasi sempre, un proprio **obitorio**. I "luoghi di partenza" della mappa sono questi, più le quattro stanze del caso Harlow, le tre del *Necrologio di domani* e le due della *Frequenza morta*.
 
-Circa un terzo delle uscite (190 su 508) ha un nome proprio (`tribunale`, `navata`) invece di una direzione, come nel MUD originale; 156 stanze su 246 hanno solo uscite cardinali, contando anche `dentro` e `fuori`. Le cifre sono quelle del mondo ricostruito da zero.
+Circa un terzo delle uscite (194 su 512) ha un nome proprio (`tribunale`, `navata`) invece di una direzione, come nel MUD originale; 155 stanze su 248 hanno solo uscite cardinali, contando anche `dentro` e `fuori`. Le cifre sono quelle del mondo ricostruito da zero.
 
 ## I sistemi di gioco
 
@@ -473,7 +475,7 @@ Prima di mettere in esercizio un aggiornamento (di Evennia, Django, Twisted o di
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-I test ([`game/tests/`](game/tests/), 295) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
+I test ([`game/tests/`](game/tests/), 316) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
 
 - gli agganci del gioco dentro Evennia: due lingue, salvataggi, funzioni d'ingresso, nomi interni;
 - la matrice dei permessi di 434 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
@@ -482,7 +484,7 @@ I test ([`game/tests/`](game/tests/), 295) usano un database di prova che creano
 - combattimento, sottorazze, sonno, fame e sete, porte, missioni, clan, forgiatura, banca e oro;
 - le regole PK, il cambio di valuta, i filtri e le regolazioni della regia;
 - l'ingresso nel gioco e il caso Harlow, con i due finali e la difficoltà dello scontro;
-- le indagini: il caso giocato per intero nelle due lingue, i tre finali, gli aiuti, le porte, le parole in evidenza che devono sempre rispondere;
+- le indagini: i casi giocati per intero nelle due lingue, tutti i finali, gli aiuti, le porte, le parole in evidenza che devono sempre rispondere; per *La frequenza morta*, tutti e quattro i colpevoli, trovati leggendo soltanto il taccuino;
 - la coerenza del mondo e il controllo delle traduzioni;
 - mappa e barre del client web, e i collegamenti ad Arkham nella home;
 - le dipendenze: la Twisted del lock, la difesa telnet con Twisted 24.11 e 26.10, i lock del pannello e del Codex, le librerie del sito con il loro hash, nessuna chiamata deprecata di Python.
@@ -521,7 +523,7 @@ Dal 14 dicembre 2026 CthulhuMUD ha un pannello di amministrazione, come gli altr
 |---|---|
 | Panoramica | stato del gioco; avvio, reload, riavvio e spegnimento con avviso ai giocatori nelle due lingue; connessi; risorse; battito degli script globali |
 | Giocatori | sessioni, account e personaggi con scheda completa; messaggi, teletrasporto, ristoro, congelamento, espulsione, ban, permessi, password, lingua |
-| Mappa | le 247 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
+| Mappa | le 249 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
 | Statistiche | account, personaggi per razza, professione, livello e lingua, economia, classifiche, eventi della settimana, mostri per specie |
 | Telemetria | connessi, CPU e RAM di server e portal, carico di Balthasar: 2 ore, 24 ore, 7 e 30 giorni |
 | Console | log dal vivo di server e portal; comandi di staff (rifiutati quelli che eseguono codice, come `py`) |
@@ -738,6 +740,7 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 15 dicembre 2026 | Corretti i vantaggi indebiti dell'audit: furti, denaro, mana ed XP dal nulla, potenziamenti senza tetto, regole PK in un punto solo, PNG che sparivano |
 | 16 dicembre 2026 | Corretta la gerarchia dello staff: niente più scalate da Builder o da Admin ai poteri del Developer |
 | 16 dicembre 2026 | Corrette regia e app: password fuori dai registri, limite ai tentativi in parallelo, regolazioni finite, attese e watchdog; app Android 1.0.1 |
+| 23 dicembre 2026 | Le indagini di Arkham: il secondo caso, *La frequenza morta*, con un colpevole diverso da giocatore a giocatore (in esercizio la notte stessa) |
 | 22 dicembre 2026 | Il repository privato lascia GitHub: il codice passa da Melchior a Balthasar via ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |
 | 22 dicembre 2026 | Le scelte minori: tempo di grazia, ancore degli Yithiani, porte chiuse in `LOOK` |
 | 22 dicembre 2026 | [Nota 99 del diario](https://timrouter.dns.army/?post=99): il client Arkham (1.0.0 verificata con il gioco di oggi) e i ritocchi |

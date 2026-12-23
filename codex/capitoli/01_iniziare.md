@@ -71,7 +71,7 @@ Chi comincia alla Miskatonic University trova il Dr. Armitage in sala comune: `C
 
 **La protezione dei primi passi.** Sotto il livello 3 i mostri non attaccano per primi. Se sei tu ad attaccarli si difendono, quindi `VALUTA` (`CONSIDER`) prima di `ATTACCA`.
 
-## Le indagini: Il necrologio di domani
+## Le indagini di Arkham
 
 Il caso Harlow ti prende per mano; le altre indagini no. Si risolvono ragionando, e gli indizi si trovano in qualunque ordine.
 
@@ -90,6 +90,14 @@ Un nesso sbagliato costa un punto di sanità (una volta sola per coppia, e mai s
 - Non si combatte: va bene per qualunque personaggio, anche al livello 0.
 - Ha **tre finali**. Uno richiede di scoprire un nome che il gioco non ti dirà.
 - Il premio è 300 punti esperienza, 150 monete d'oro, 3 practice e un'impresa (n. 20002), una volta sola per personaggio.
+
+**La frequenza morta** comincia a Radio WHPL, in viale Peabody Nord: `CHIEDI SPEAKER`. La stazione spegne a mezzanotte, ma alle tre trasmette lo stesso, con la voce di Wanda Kowalski, la tecnica di notte, morta cadendo dal tetto.
+
+- È un delitto con quattro sospettati, e **il colpevole non è lo stesso per tutti**: cambia da giocatore a giocatore, e le prove con lui. Il nome che ti dà un amico può essere sbagliato per te.
+- `COLLEGA` serve anche a confrontare una prova con un sospettato: `COLLEGA CENERE ATTORE`. Da sola una prova non basta mai.
+- Puoi chiedere la confessione (`CHIEDI <chi> CONFESSIONE`) a **uno solo** dei quattro. Se sbagli, un finale si chiude per sempre.
+- Ha **quattro finali**, e anche accusare la persona sbagliata è uno di questi.
+- Il premio è 400 punti esperienza, 200 monete d'oro, 4 practice e un'impresa (n. 20003), una volta sola per personaggio.
 
 A `CHIEDI` rispondono anche gli altri abitanti degli edifici di Arkham: il loro mestiere, le voci che girano, qualche consiglio.
 
@@ -213,9 +221,9 @@ da sola e in quattro barre — Vita, Mana, Movimento e Sanità mentale.
 
 ### Perché una parte della mappa resta storta
 
-Nel mondo di CthulhuMUD circa un terzo delle uscite (190 su 508) ha un
+Nel mondo di CthulhuMUD circa un terzo delle uscite (194 su 512) ha un
 **nome proprio** (`tribunale`, `navata`) invece di una direzione
-cardinale, e 156 stanze su 246 hanno solo uscite cardinali, contando
+cardinale, e 155 stanze su 248 hanno solo uscite cardinali, contando
 anche `dentro` e `fuori`.
 È una caratteristica del MUD originale, che questo porting ha conservato.
 

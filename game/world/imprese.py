@@ -53,6 +53,7 @@ REGISTRO_IMPRESE = {
     "deed_20001": (T("Ha riportato indietro Thomas Harlow", "Brought Thomas Harlow back"), "pubblico", "buono"),
     # Le indagini di Arkham (world/indagini/)
     "deed_20002": (T("Ha corretto il necrologio di domani", "Corrected tomorrow's obituary"), "pubblico", None),
+    "deed_20003": (T("Ha ascoltato la frequenza morta", "Listened to the dead frequency"), "pubblico", None),
 }
 
 

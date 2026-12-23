@@ -18,9 +18,10 @@ from world.indagini.motore import APERTO, CONCLUSO, NON_INIZIATO, RITORNO, e_gio
 
 
 def casi():
+    from world.indagini.frequenza import CASO as frequenza
     from world.indagini.necrologio import CASO as necrologio
 
-    return (necrologio,)
+    return (necrologio, frequenza)
 
 
 def caso_con_id(testo):
@@ -54,11 +55,13 @@ def parla_con(personaggio, png, parole):
     for argomento in ((parole, []) if parole else ([],)):
         if parole and not argomento:
             dice(png, personaggio, NON_SO)
-        for caso in casi():
-            battuta = caso.battuta(personaggio, luogo, argomento)
-            if battuta is not None:
-                caso.recita(personaggio, png, battuta)
-                return True
+        # Chi c'entra con piu' casi risponde per tutti
+        risposte = [(caso, caso.battuta(personaggio, luogo, argomento)) for caso in casi()]
+        risposte = [(caso, battuta) for caso, battuta in risposte if battuta is not None]
+        for caso, battuta in risposte:
+            caso.recita(personaggio, png, battuta)
+        if risposte:
+            return True
         battuta = scegli_battuta(VOCI.get(luogo, ()), None, argomento)
         if battuta is not None:
             dice(png, personaggio, battuta.testo)

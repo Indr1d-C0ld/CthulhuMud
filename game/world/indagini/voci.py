@@ -315,8 +315,8 @@ VOCI = {
             "Chiudiamo a mezzanotte. Eppure mi scrivono per farmi i complimenti per il programma delle tre.",
             "We sign off at midnight. And yet people write to congratulate me on the three o'clock show.")),
         Battuta((), T(
-            "Buonasera, Arkham! No, non siamo in onda. Credo. La |wradio|n ha le sue abitudini.",
-            "Good evening, Arkham! No, we are not on the air. I think. The |wradio|n has its own habits.")),
+            "Buonasera, Arkham! No, non siamo in onda. Credo. Di |wnotte|n la radio ha le sue abitudini.",
+            "Good evening, Arkham! No, we are not on the air. I think. At |wnight|n the radio has its own habits.")),
     ),
     "building_community_theatre": (
         Battuta(("commedia", "spettacolo", "re", "giallo", "play", "show", "king", "yellow"), T(

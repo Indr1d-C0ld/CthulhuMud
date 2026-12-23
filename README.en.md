@@ -106,13 +106,15 @@ After the Harlow Case, which teaches, come the real investigations: you solve th
 
 The first case is **Tomorrow's Obituary**: the Arkham Observer is receiving obituaries of people who are still alive, and the latest bears the player's name. Twelve clues, four deductions, three new places and **three endings**. It begins with `ask reporter`, in the newsroom. The reward is 300 experience points, 150 gold pieces, 3 practices and a deed. It is original content of this port.
 
+The second is **The Dead Frequency**: WHPL Radio signs off at midnight, but at three in the morning it goes on the air all the same, with the voice of its night engineer, dead these three weeks. Four people had a reason to kill her, and **the culprit changes from player to player**: the game draws one when the case opens, and the evidence changes to match. Thirteen clues, five deductions, two new places and **four endings**; there is only one confession you can ask for, and whom you ask matters. It begins with `ask announcer`, at WHPL Radio. The reward is 400 experience points, 200 gold pieces, 4 practices and a deed. This too is original content.
+
 The 33 residents of Arkham's buildings also answer `ask`, from the archivist to the cemetery caretaker: each has a trade, some rumors and a piece of advice or two.
 
 ## The game in numbers
 
 | | | | |
 |---:|:---|---:|:---|
-| **247** | rooms | **508** | exits |
+| **249** | rooms | **512** | exits |
 | **218** | NPCs in the live world | **12** | monster types in the bestiary |
 | **6** | playable races | **3** | permanent subraces (Lich, Vampire, Werewolf) |
 | **16** | starting professions | **39** | advanced professions |
@@ -154,13 +156,13 @@ The images come from real games on a test server, in Italian: telnet is from 13 
 
 The world is split into two halves, waking and dreaming, which touch at a single point: the Great Library of the Yithians.
 
-- **The waking world** (205 rooms, counting the 10 of the Great Library) revolves around **Arkham**: 36 streets and 72 buildings, from Miskatonic University to the police station. It also includes the sunken **wreck of the U-29**, **Cairo** with its Bazaar and the Sphinx, and the **non-human realms**: the sunken city of Y'ha-nthlei, the Mi-Go Mothership and Yuggoth.
+- **The waking world** (207 rooms, counting the 10 of the Great Library) revolves around **Arkham**: 36 streets and 72 buildings, from Miskatonic University to the police station. It also includes the sunken **wreck of the U-29**, **Cairo** with its Bazaar and the Sphinx, and the **non-human realms**: the sunken city of Y'ha-nthlei, the Mi-Go Mothership and Yuggoth.
 - **The Dreamlands** (41 rooms) are reached by dreaming, with the `DREAM` command. They hold **Ulthar**, the **Zoog Village**, the Reformatory and the Bounty Office of **Dylath-Leen**, and the paths between them.
 - **The Great Library** of the Yithians (10 rooms, already counted in the waking world) is an area of its own: players of a Yithian are born there, and from there a gate leads on foot to the Dreamlands Crossroads. For the dream rules (`DREAM`, `WAKE`) it belongs to the waking world.
 
-Each starting profession has its own **recall** room, its own **respawn** room and, almost always, its own **morgue**. These are the "starting places" on the map, plus the four rooms of the Harlow Case and the three of *Tomorrow's Obituary*.
+Each starting profession has its own **recall** room, its own **respawn** room and, almost always, its own **morgue**. These are the "starting places" on the map, plus the four rooms of the Harlow Case, the three of *Tomorrow's Obituary* and the two of *The Dead Frequency*.
 
-About a third of the exits (190 of 508) have a proper name (in Italian `tribunale`, `navata`; each one has its English name too) instead of a direction, as in the original MUD; 156 rooms out of 246 have only compass exits, counting `in` and `out` too. The figures are those of the world rebuilt from scratch.
+About a third of the exits (194 of 512) have a proper name (in Italian `tribunale`, `navata`; each one has its English name too) instead of a direction, as in the original MUD; 155 rooms out of 248 have only compass exits, counting `in` and `out` too. The figures are those of the world rebuilt from scratch.
 
 ## Game systems
 
@@ -484,7 +486,7 @@ Before putting an update live (of Evennia, Django, Twisted or any library) and a
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-The tests ([`game/tests/`](game/tests/), 295) use a test database that they create and delete on their own: the real database is not touched. They cover:
+The tests ([`game/tests/`](game/tests/), 316) use a test database that they create and delete on their own: the real database is not touched. They cover:
 
 - the game's hooks into Evennia: two languages, saving, input functions, internal names;
 - the permission matrix of 434 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
@@ -495,7 +497,7 @@ The tests ([`game/tests/`](game/tests/), 295) use a test database that they crea
 - the world's consistency and the translation checker;
 - the web client's map and bars, and the links to Arkham on the home page;
 - the way into the game and the Harlow Case, with both endings and the difficulty of the fight;
-- the investigations: the case played through in both languages, the three endings, the hints, the doors, the highlighted words that must always get an answer;
+- the investigations: the cases played through in both languages, every ending, the hints, the doors, the highlighted words that must always get an answer; for *The Dead Frequency*, all four culprits, found by reading nothing but the notebook;
 - the dependencies: the lock's Twisted, the telnet defence with Twisted 24.11 and 26.10, the panel's and the Codex's locks, the website libraries with their hashes, no deprecated Python calls.
 
 A known finding not yet fixed can be documented with a test marked `@unittest.expectedFailure`: once fixed it becomes an "unexpected success", and the mark has to go (as happened with MAG-1 and MAG-13 in the third round). If a lock changes on purpose, the permission table is regenerated by putting `CTHULHU_AGGIORNA_PERMESSI=1` in front of the test command.
@@ -532,7 +534,7 @@ Since 14 December 2026 CthulhuMUD has an administration panel, like Balthasar's 
 |---|---|
 | Overview | game status; start, reload, restart and shutdown with a warning to players in both languages; online players; resources; heartbeat of the global scripts |
 | Players | sessions, accounts and characters with the full sheet; messages, teleport, restore, freeze, kick, ban, permissions, password, language |
-| Map | the 247 rooms area by area, like an archive chart, with players live, monsters and NPCs; click a room for details and teleport |
+| Map | the 249 rooms area by area, like an archive chart, with players live, monsters and NPCs; click a room for details and teleport |
 | Statistics | accounts, characters by race, profession, level and language, economy, leaderboards, events of the week, monsters by species |
 | Telemetry | online players, server and portal CPU and RAM, Balthasar's load: 2 hours, 24 hours, 7 and 30 days |
 | Console | live server and portal logs; staff commands (those that run code, such as `py`, are refused) |
@@ -749,6 +751,7 @@ Only telnet over IPv6 from outside remains to be tested.
 | 15 December 2026 | The audit's unfair advantages fixed: theft, money, mana and XP from nothing, unbounded boosts, PK rules in a single place, vanishing NPCs |
 | 16 December 2026 | The staff hierarchy fixed: no more escalation from Builder or Admin to Developer powers |
 | 16 December 2026 | Control room and app fixed: passwords out of the logs, attempt limit under parallel requests, finite settings, waits and watchdog; Android app 1.0.1 |
+| 23 December 2026 | The Arkham investigations: the second case, *The Dead Frequency*, with a culprit that changes from player to player (live the same night) |
 | 22 December 2026 | The private repository leaves GitHub: the code goes from Melchior to Balthasar over ssh ([`strumenti/invia_balthasar.sh`](strumenti/invia_balthasar.sh)) |
 | 22 December 2026 | The minor choices: grace period, Yithian anchors, closed doors in `LOOK` |
 | 22 December 2026 | [Logbook note 99](https://timrouter.dns.army/?post=99&lang=en): the Arkham client (1.0.0 checked against today's game) and the latest touches |
