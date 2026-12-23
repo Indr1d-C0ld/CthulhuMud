@@ -209,6 +209,8 @@ def _verifica_battito_script_globali():
         "typeclasses.scripts.InteresseBancarioScript",
         "typeclasses.scripts.MeteoScript",
         "typeclasses.scripts.GiornaleScript",
+        "typeclasses.scripts.AllucinazioniScript",
+        "typeclasses.scripts.InvasioneScript",
     )
     for script in ScriptDB.objects.filter(db_typeclass_path__in=globali):
         if script.time_until_next_repeat() is None:

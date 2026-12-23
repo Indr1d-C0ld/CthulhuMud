@@ -117,7 +117,7 @@
   // Audit del 15 dicembre 2026 (REG-13): il filtro per tipo chiede al gioco
   // solo quel tipo, invece di filtrare gli ultimi 3000 eventi (i tipi rari
   // più vecchi sparivano). L'elenco dei tipi è quello di game/world/regia/eventi.py.
-  const TIPI_EVENTO = ["accesso", "accesso_fallito", "admin", "caso", "errore", "livello", "morte", "nuovo_account",
+  const TIPI_EVENTO = ["accesso", "accesso_fallito", "admin", "caso", "errore", "invasione", "livello", "morte", "nuovo_account",
     "nuovo_personaggio", "pk", "remort", "server", "uccisione", "uscita"];
 
   function rigaEvento(e) {

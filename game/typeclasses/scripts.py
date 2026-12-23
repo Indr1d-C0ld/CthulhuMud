@@ -464,6 +464,42 @@ class GiornaleScript(Script):
         stampa_se_serve()
 
 
+class AllucinazioniScript(Script):
+    """
+    Che cosa vede chi ha perso la ragione (mondo vivo, 23 dicembre 2026):
+    vedi world/allucinazioni.py. Una volta al minuto.
+    """
+
+    def at_script_creation(self):
+        self.key = "allucinazioni"
+        self.interval = 60
+        self.persistent = True
+        self.start_delay = True
+
+    def at_repeat(self):
+        from world.allucinazioni import tick_allucinazioni
+        tick_allucinazioni()
+
+
+class InvasioneScript(Script):
+    """
+    L'invasione del sabato sera (mondo vivo, 23 dicembre 2026): vedi
+    world/invasione.py. Ogni mezzo minuto guarda se e' ora di cominciare,
+    di mandare un'altra ondata o di finire; lo stato sta in db.invasione.
+    """
+
+    def at_script_creation(self):
+        self.key = "invasione"
+        self.interval = 30
+        self.persistent = True
+        self.start_delay = True
+        self.db.invasione = None
+
+    def at_repeat(self):
+        from world.invasione import tick_invasione
+        tick_invasione()
+
+
 class StatoScadenzaScript(Script):
     """
     Fase K, sesta tornata: fa scadere uno stato temporaneo (booleano) in

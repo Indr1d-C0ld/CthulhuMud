@@ -93,7 +93,7 @@ def perdi_sanita(personaggio, quantita, fonte=None, tipo=None):
     personaggio.db.resistenze_paura = resistenze
 
     if fonte:
-        personaggio.msg(_orrore(T("La vista di {fonte} ti scuote nel profondo.",
+        personaggio.msg(_orrore(T("Guardi {fonte}, e qualcosa ti scuote nel profondo.",
                                    "The sight of {fonte} shakes you to the core.").format(fonte=fonte)))
     if (personaggio.db.sanity or 0) <= SOGLIA_GRAVE:
         personaggio.msg(_orrore(T("La tua mente vacilla sull'orlo del baratro.",

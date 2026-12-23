@@ -376,6 +376,29 @@ Since 23 December 2026 the sky changes. The source confirms that every area has 
 
 Those who do not want the messages can turn them off with `NOTIFY WEATHER` (see *Communication*).
 
+### The Saturday night invasion
+
+The source gives *Questors* the `INVADE` command (*helps/invade.txt*): *"This command schedules an invasion for the area. During an invasion, several mobs are summoned to random points in the area to attack players and NPCs."* Here invasions also have a regular appointment: **every Saturday at 9 p.m., Italian time**. Everything else is a design choice.
+
+| Week | Invasion | Area | The leader waits |
+|---|---|---|---|
+| 1 | The Black Tide | Arkham | at the Passenger Docks |
+| 2 | The Procession of the Nameless | Cairo | before the Sphinx |
+| 3 | The Black Galley | Dreamlands | along the Skai |
+| 4 | The Ghouls' Banquet | Arkham | in the Olde Towne Cemetery |
+| 5 | The Flood of the Wrong River | Cairo | at the Nile docks |
+| 6 | The Night of Wings | Dreamlands | at the Crossroads |
+
+Then it starts over; the first was set for 26 December 2026.
+
+- **Three waves**: the second arrives when the first is over, the third brings a leader. After an hour and a half the remaining creatures leave, and no one loses anything.
+- **It can be faced alone.** How many there are and how strong depends on who is in the area while the wave is still untouched: three creatures for one player, two more for each one who joins. They are scattered and do not help each other.
+- **They stay outdoors.** Shops, buildings and starting rooms are safe, the residents are left alone, and the local monsters do not attack first while it lasts. Below level 3 the invaders do not attack first either.
+- **`INVASION`** (`INVASIONE`) tells when the next one will be and how to get there; while one is under way, where the remaining creatures are. The Observer announces it on Friday and Saturday, and on Sunday tells how it went.
+- **The reward** goes to those who have brought down at least one, in a group too, and are in the game at the end: two fifths of the experience of their level (at least 100), 50 gold plus 5 per level, 5 Fame points and up to 10 sanity.
+
+The minds of the invaders cannot be possessed. The notices are turned off with `NOTIFY INVASIONS`.
+
 ### Darkness and light
 
 Confirmed by the source as a real mechanic: the **Darkness** spell (*helps/darkness.txt*) *"fills an entire room with a magical wave of darkness"*; the `LIGHT`/`EXTINGUISH` commands (*helps/light.txt*) control a light object (*"holding a light object automatically ignites it, and removing it automatically extinguishes it"*); the **Infravision** spell (*helps/infravision.txt*) *"enables a character to see in the dark [...] provides the infrared affect, which allows you to see in pitch-black conditions"*; and the official FAQ confirms the link: *"The room is dark and there's all these glowing red eyes!? [...] The room is affected by magical darkness. Get the spell infravision."*

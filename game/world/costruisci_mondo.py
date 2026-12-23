@@ -245,6 +245,8 @@ SCRIPT_GLOBALI = [
     ("world.banca", "avvia_interesse_bancario", T("interessi bancari", "bank interest")),
     ("world.meteo", "avvia_meteo", T("meteo", "weather")),
     ("world.giornale", "avvia_giornale", T("L'Osservatore di Arkham", "the Arkham Observer")),
+    ("world.allucinazioni", "avvia_allucinazioni", T("allucinazioni", "hallucinations")),
+    ("world.invasione", "avvia_invasioni", T("invasione del sabato", "Saturday invasion")),
 ]
 
 

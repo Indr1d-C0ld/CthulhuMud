@@ -89,6 +89,23 @@ _VOCI = [
      "Ripopolamento di una zona abitata (secondi)",  # non tradurre
      "Ogni quanti secondi si ripopolano i mostri di una zona dove ci sono giocatori.",  # non tradurre
      "int", 30, 86400),
+    # ------------------------------------------------- invasione del sabato
+    ("INVASIONI_ATTIVE", "world.invasione", "Invasione del sabato",  # non tradurre
+     "Invasioni del sabato",  # non tradurre
+     "Se vero, ogni sabato sera ne comincia una da sola. INVADE funziona comunque.",  # non tradurre
+     "bool", None, None),
+    ("ORA_INVASIONE", "world.invasione", "Invasione del sabato",  # non tradurre
+     "Ora d'inizio",  # non tradurre
+     "L'ora italiana in cui comincia, il sabato.",  # non tradurre
+     "int", 8, 23),
+    ("DURATA_MINUTI", "world.invasione", "Invasione del sabato",  # non tradurre
+     "Durata massima in minuti",  # non tradurre
+     "Dopo questo tempo le creature se ne vanno, senza premi e senza danni. Vale dalla prossima.",  # non tradurre
+     "int", 15, 240),
+    ("CREATURE_PER_ONDATA", "world.invasione", "Invasione del sabato",  # non tradurre
+     "Creature per ondata",  # non tradurre
+     "Quante per un giocatore solo; ogni giocatore in piu' nell'area ne porta altre due.",  # non tradurre
+     "int", 1, 10),
     # ------------------------------------------------------------------ PK
     ("LIVELLO_NEWBIE_MIN", "world.pk", "PK e taglie",  # non tradurre
      "Livello minimo da novizio",  # non tradurre
@@ -158,6 +175,14 @@ _VOCI = [
      "Soglia della follia grave",  # non tradurre
      "Sotto questa sanita' il rischio di azioni erratiche raddoppia.",  # non tradurre
      "int", 0, 1000),
+    ("PROBABILITA_ALLUCINAZIONE", "world.allucinazioni", "Sanita'",
+     "Probabilita' di un'allucinazione",  # non tradurre
+     "Ogni minuto, sotto la soglia delle azioni erratiche. 0 = mai.",  # non tradurre
+     "percento", 0, 100),
+    ("PROBABILITA_ALLUCINAZIONE_GRAVE", "world.allucinazioni", "Sanita'",
+     "Probabilita' di un'allucinazione, follia grave",  # non tradurre
+     "Ogni minuto, sotto la soglia grave. 0 = mai.",  # non tradurre
+     "percento", 0, 100),
     # ------------------------------------------------------------ economia
     ("TASSO_INTERESSE", "world.banca", "Economia",
      "Interesse bancario",  # non tradurre

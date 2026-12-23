@@ -35,7 +35,7 @@ The `@channel` command (aliases `@chan`, `@channels`) remains available for adva
 
 ### NOTIFY
 
-`NOTIFY` chooses which notices you receive, like the source's own command (*helps/notify.txt*). On its own it lists the notices and shows which are on; `NOTIFY <name>` turns one off or back on, `NOTIFY ALL` and `NOTIFY NONE` change them all at once. In this port there are two: **weather**, changes in the weather while you are outdoors, and **newspaper**, a new issue of the Observer.
+`NOTIFY` chooses which notices you receive, like the source's own command (*helps/notify.txt*). On its own it lists the notices and shows which are on; `NOTIFY <name>` turns one off or back on, `NOTIFY ALL` and `NOTIFY NONE` change them all at once. In this port there are three: **weather**, changes in the weather while you are outdoors; **newspaper**, a new issue of the Observer; **invasions**, those of Saturday night.
 
 ## The Arkham Observer
 
@@ -44,6 +44,7 @@ In the source the town newspaper is only an address, 209 East College Street. He
 - `NEWS` shows today's issue, `NEWS LIST` the last thirty, `NEWS <number>` one of those.
 - **The town news is real**: deaths, creatures slain, closed investigations, who gained a level and who has just arrived, in the previous twenty-four hours. It never names the killer when one player kills another, and it never tells how an investigation ended.
 - **The sky** reports the weather in the three areas and the times of the full moon.
+- **The Saturday invasion** is announced on Friday and Saturday, and on Sunday you can read how it ended (see *The World and Its Places*).
 - The rest (the streets of Arkham, the letters, the classified ads) is made up, and different every day. One box gives a tip to those who have just arrived.
 
 The same newspaper can be read on the website, under *Newspaper*. The website is public, so **the names of the characters do not appear there**.

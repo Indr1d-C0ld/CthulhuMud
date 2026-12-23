@@ -94,6 +94,7 @@ from commands.cthulhu_gruppo import (
 from commands.cthulhu_posizione import CmdRest, CmdSleep, CmdStand
 from commands.cthulhu_tempo import CmdHours, CmdNotify, CmdTime, CmdWeather
 from commands.cthulhu_giornale import CmdNews
+from commands.cthulhu_invasione import CmdInvade, CmdInvasion
 from commands.cthulhu_illuminazione import CmdLight, CmdExtinguish
 from commands.cthulhu_mosse_speciali import (
     CmdKick, CmdBash, CmdTrip, CmdDisarm, CmdDirtKicking, CmdBackstab,
@@ -199,6 +200,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdWeather)
         self.add(CmdNotify)
         self.add(CmdNews)
+        self.add(CmdInvasion)
         self.add(CmdLight)
         self.add(CmdExtinguish)
         self.add(CmdKick)
@@ -208,6 +210,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdDirtKicking)
         self.add(CmdBackstab)
         self.add(CmdHolylight)
+        self.add(CmdInvade)
         self.add(CmdRestore)
         self.add(CmdAdvance)
         self.add(CmdSlay)

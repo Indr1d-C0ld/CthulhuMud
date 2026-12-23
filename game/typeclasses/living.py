@@ -373,19 +373,19 @@ class LivingMixin:
             base += 20
         return max(5, min(95, base))
 
-    def calcola_danno(self):
-        """Danno di un colpo: dado dell'arma impugnata (o 1-4 a mani nude) +
-        bonus fisso dell'arma + bonus Forza/Danno Potenziato."""
+    def _dado_del_danno(self):
+        """(minimo, massimo, parte fissa) del danno di un colpo: dado
+        dell'arma impugnata (o 1-4 a mani nude) + bonus fisso dell'arma +
+        bonus Forza/Danno Potenziato."""
         from world.equipment import arma_equipaggiata, bonus_arma_attivo
 
         arma = arma_equipaggiata(self)
         if arma and bonus_arma_attivo(arma):
             dado_min = arma.db.dado_min or 1
             dado_max = arma.db.dado_max or dado_min
-            base = random.randint(dado_min, dado_max)
             bonus_arma = arma.db.bonus_danno or 0
         else:
-            base = random.randint(1, 4)
+            dado_min, dado_max = 1, 4
             bonus_arma = 0
 
         forza = 0
@@ -395,7 +395,17 @@ class LivingMixin:
             forza = self.db.forza or 10
         bonus_forza = forza // 5
         bonus_danno = self.skill_rating("enhanced_damage") // 25
-        return base + bonus_arma + bonus_forza + bonus_danno + (self.db.bonus_danno_temp or 0)
+        return dado_min, dado_max, bonus_arma + bonus_forza + bonus_danno + (self.db.bonus_danno_temp or 0)
+
+    def calcola_danno(self):
+        """Danno di un colpo, vedi _dado_del_danno."""
+        dado_min, dado_max, fisso = self._dado_del_danno()
+        return random.randint(dado_min, dado_max) + fisso
+
+    def danno_medio(self):
+        """Il danno medio di un colpo, senza tirare dadi (world/invasione.py)."""
+        dado_min, dado_max, fisso = self._dado_del_danno()
+        return (dado_min + dado_max) / 2 + fisso
 
     def subisci_danno(self, quantita, fisico=True):
         """Applica danno; ritorna True se l'entita' muore per questo colpo.

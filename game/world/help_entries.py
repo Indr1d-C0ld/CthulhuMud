@@ -119,6 +119,45 @@ ARMITAGE|n. Until level 3, monsters do not attack you first.
 shows the whole index.
 """)
 
+# La promette la prima allucinazione (world/allucinazioni.py). La fonte ha
+# la stessa voce: helps/sanity.txt.
+_SANITA = T("""
+|wLa sanita' mentale|n
+
+E' la quarta barra, e sta nella |wSCHEDA|n: di solito va da 0 a 100.
+
+|wSi perde|n affrontando gli orrori peggiori e allenando l'Intelligenza.
+|wSi recupera|n salendo di livello, allenando la Saggezza, con la |wTERAPIA|n (a
+pagamento, da un terapeuta nelle stanze di partenza) e con la |wPSICOLOGIA|n
+di un altro personaggio.
+
+|wSotto 30|n la mente comincia a cedere, e sotto 10 molto di piu':
+  - in combattimento puoi fare cose che non hai deciso: piangere, scappare,
+    colpire a caso, rifiutarti di fuggire;
+  - fuori dal combattimento senti e vedi cose che non ci sono. Le vedi solo
+    tu e non ti tolgono nulla. Una presenza sparisce se la |wGUARDI|n.
+
+Le uscite, la mappa e le barre dicono sempre il vero.
+""", """
+|wSanity|n
+
+It is the fourth bar, and it is in your |wSCORE|n: it usually runs from 0 to 100.
+
+|wYou lose it|n by facing the worst horrors and by training Intelligence.
+|wYou regain it|n by gaining levels, by training Wisdom, with |wTHERAPY|n (for a fee,
+from a therapist in the starting rooms) and with another character's
+|wPSYCHOLOGY|n.
+
+|wBelow 30|n the mind begins to give way, and below 10 far more so:
+  - in combat you may do things you did not decide: cry, run away, strike at
+    random, refuse to flee;
+  - out of combat you hear and see things that are not there. Only you can
+    see them and they take nothing from you. A presence vanishes if you
+    |wLOOK|n at it.
+
+The exits, the map and the bars always tell the truth.
+""")
+
 HELP_ENTRY_DICTS = [
     {
         "key": "newbie",
@@ -126,6 +165,13 @@ HELP_ENTRY_DICTS = [
         "category": "Generale",
         "text": PRIMI_PASSI.per("it"),
         "text_en": PRIMI_PASSI.per("en"),
+    },
+    {
+        "key": "sanity",
+        "aliases": ["sanita", "sanita'", "sanità", "follia", "madness", "allucinazioni", "hallucinations"],  # non tradurre
+        "category": "Generale",
+        "text": _SANITA.per("it"),
+        "text_en": _SANITA.per("en"),
     },
     {
         "key": "evennia",

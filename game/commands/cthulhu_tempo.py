@@ -161,7 +161,7 @@ class CmdNotify(Command):
     NONE (o NESSUNO) li spegne tutti.
 
     Avvisi: METEO (il tempo che cambia), GIORNALE (il numero nuovo
-    dell'Osservatore di Arkham).
+    dell'Osservatore di Arkham), INVASIONI (quelle del sabato sera).
     """
 
     help_en = """
@@ -178,7 +178,7 @@ class CmdNotify(Command):
     NONE turns them all off.
 
     Notices: WEATHER (changes in the weather), NEWSPAPER (a new issue of
-    the Arkham Observer).
+    the Arkham Observer), INVASIONS (those of Saturday night).
     """
 
     key = "notify"

@@ -38,6 +38,7 @@ TIPI = (
     "accesso", "uscita", "nuovo_account", "nuovo_personaggio", "morte",
     "uccisione", "pk", "livello", "remort", "admin", "errore", "server",
     "caso",              # world/caso_harlow.py
+    "invasione",         # world/invasione.py: comincia, respinta, passata, fermata
     "accesso_fallito",   # in piu' rispetto al contratto: password sbagliate
 )
 

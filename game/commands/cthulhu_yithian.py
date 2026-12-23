@@ -67,7 +67,7 @@ class CmdMindtransfer(MuxCommand):
         if e_intoccabile(npc):
             caller.msg(messaggio_intoccabile(npc))
             return
-        if npc.db.protetto:
+        if npc.mente_custodita:
             # Audit del 15 dicembre 2026 (MAG-7): le guardie protette si
             # potevano possedere (e poi far sparire).
             caller.msg(T("La mente di {npc} e' saldamente custodita: non riesci a entrarvi.",

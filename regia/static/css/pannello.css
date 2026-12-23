@@ -224,7 +224,7 @@ dd.mono { word-break: break-all; }
 .tipo-accesso, .tipo-nuovo_account, .tipo-nuovo_personaggio { color: var(--verderame); }
 .tipo-uscita { color: var(--carta-3); }
 .tipo-livello, .tipo-remort, .tipo-caso { color: var(--ottone-chiaro); }
-.tipo-uccisione { color: #c3a6f0; }
+.tipo-uccisione, .tipo-invasione { color: #c3a6f0; }
 .tipo-admin, .tipo-server { color: #8db8ef; }
 
 .dettagli-griglia { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: .88rem; }

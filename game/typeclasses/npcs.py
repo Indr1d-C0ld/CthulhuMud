@@ -92,6 +92,13 @@ class NPC(LivingMixin, ObjectParent, DefaultCharacter):
             return True
         return any(self.attributes.get(ruolo) for ruolo in self.RUOLI_INTOCCABILI)
 
+    @property
+    def mente_custodita(self):
+        """Vero per chi non si puo' possedere (MINDTRANSFER, Possessione): le
+        guardie protette e gli invasori del sabato (world/invasione.py), che
+        spariscono da soli e porterebbero via la mente di chi li abita."""
+        return bool(self.db.protetto or self.db.invasore)
+
     def get_display_name(self, looker, **kwargs):
         """helps/bounty.txt: "the subject of your search will have the
         [TARGET] flag next to its name" - mostrato solo a chi ha
@@ -142,6 +149,9 @@ class NPC(LivingMixin, ObjectParent, DefaultCharacter):
             from world.caso_harlow import cosa_sconfitta
             cosa_sconfitta(self, uccisore)
             return
+        if self.db.invasore:
+            from world.invasione import invasore_sconfitto
+            invasore_sconfitto(self, uccisore)
         if self.db.bersaglio_missione_di:
             from evennia.utils import search
             richiedenti = search.search_object(self.db.bersaglio_missione_di, exact=True)
@@ -169,7 +179,7 @@ class NPC(LivingMixin, ObjectParent, DefaultCharacter):
             except Exception:
                 pass
 
-            if self.db.bestiario_chiave:
+            if self.db.bestiario_chiave or self.db.invasore:
                 # world/quest.py: contatore per l'impresa deed_9061
                 # ("Si e' dimostrato/a valoroso/a in combattimento") -
                 # solo i mostri veri del bestiario contano, non gli NPC

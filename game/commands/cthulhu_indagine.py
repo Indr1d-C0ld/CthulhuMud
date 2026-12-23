@@ -70,7 +70,8 @@ class CmdAsk(Command):
             return
         presenti = [o for o in stanza.contents
                     if o is not caller and o.is_typeclass("typeclasses.npcs.NPC", exact=False)
-                    and not o.db.bestiario_chiave and not o.db.caso_di and o.access(caller, "view", default=True)]
+                    and not o.db.bestiario_chiave and not o.db.invasore and not o.db.caso_di
+                    and o.access(caller, "view", default=True)]
         parole = _parole(self.args)
         if not parole:
             if not presenti:

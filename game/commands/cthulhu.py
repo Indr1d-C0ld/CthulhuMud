@@ -1667,7 +1667,9 @@ class CmdLook(Command):
                     return
                 target = target[0] if target else None
             if not target:
-                from world import indagini
+                from world import allucinazioni, indagini
+                if allucinazioni.guardata(caller, self.args):
+                    return
                 if indagini.dettaglio_guardato(caller, self.args):
                     return
                 from world.caso_harlow import dettaglio_guardato, puo_vedere_dettagli

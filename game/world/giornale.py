@@ -10,7 +10,8 @@ COME SI COMPONE UN NUMERO
 -------------------------
 - I fatti veri delle ventiquattr'ore prima, dal registro della regia
   (world/regia/eventi.py): morti, mostri abbattuti, livelli, rinascite,
-  indagini chiuse, nuovi arrivi.
+  indagini chiuse, nuovi arrivi, l'esito di un'invasione; e l'annuncio di
+  quella del sabato (world/invasione.py).
 - Il cielo: il tempo nelle tre aree all'ora di stampa e gli orari della
   luna piena (world/meteo.py, world/sottorazze.py).
 - La cronaca inventata, le lettere, i consigli e gli annunci, da un mazzo
@@ -36,7 +37,7 @@ ultimi NUMERI_CONSERVATI. I testi si salvano come dizionari
 import datetime
 import random
 
-from world.lingua import T, unisci
+from world.lingua import T, con_maiuscola, unisci
 from world.tempo import FUSO, adesso_locale
 
 NUMERI_CONSERVATI = 30
@@ -114,7 +115,8 @@ def _eventi(da, a):
     try:
         from world.regia import eventi
 
-        for tipo in ("morte", "uccisione", "livello", "remort", "caso", "nuovo_personaggio"):
+        for tipo in ("morte", "uccisione", "livello", "remort", "caso", "nuovo_personaggio",
+                     "invasione"):
             raccolti[tipo] = [e["dati"] for e in eventi.leggi(dopo=da, limite=5000, tipo=tipo) if e["ts"] <= a]
     except Exception:
         from evennia.utils import logger
@@ -234,6 +236,43 @@ def _fatti(raccolti):
               "The register of arrivals shows one new name. Let there be a welcome, and let no one tell everything "
               "on the first day.")))
     return articoli
+
+
+def _invasioni(raccolti):
+    """Com'e' finita l'invasione di ieri sera (world/invasione.py). Di
+    quelle fermate dallo staff non si parla."""
+    from world.invasione_testi import TEMI
+
+    articoli = []
+    for dati in raccolti.get("invasione") or []:
+        tema = TEMI.get(dati.get("tema"))
+        if not tema or dati.get("esito") not in ("respinta", "passata"):
+            continue
+        nomi = dati.get("personaggi") or []
+        if dati["esito"] == "passata":
+            articoli.append(_articolo("fatti", *tema["passata"]))
+        elif nomi:
+            titolo, testo, senza_nomi = tema["respinta"]
+            articoli.append(_articolo("fatti", titolo, testo.format(nomi=_elenco(nomi)), senza_nomi))
+        else:
+            articoli.append(_articolo("fatti", tema["respinta"][0], tema["respinta"][2]))
+    return articoli
+
+
+def _annuncio(stampa):
+    """L'invasione di stasera o di domani sera, il venerdi' e il sabato."""
+    from world import invasione
+    from world.invasione_testi import TEMI
+
+    appuntamento = invasione.prossima(stampa)
+    if appuntamento is None or (appuntamento[0].date() - stampa.date()).days > 1:
+        return []
+    inizio, tema = appuntamento
+    titolo, testo = TEMI[tema]["annuncio"]
+    quando = invasione.quando(inizio, stampa)
+    coda = T(" L'ora e' quella italiana. Per sapere dove: |wINVASIONE|n.",
+             " The time is Italian. To know where: |wINVASION|n.")
+    return [_articolo("fatti", titolo, testo.format(quando=quando, Quando=con_maiuscola(quando)) + coda)]
 
 
 def _caccia(cacce):
@@ -359,7 +398,7 @@ def componi(giorno):
     stampa."""
     stampa = datetime.datetime.combine(giorno, datetime.time(ORA_DI_STAMPA), FUSO)
     raccolti = _eventi((stampa - datetime.timedelta(days=1)).timestamp(), stampa.timestamp())
-    fatti = _fatti(raccolti)
+    fatti = _invasioni(raccolti) + _annuncio(stampa) + _fatti(raccolti)
     return {
         "data": giorno.isoformat(),
         "numero": numero_di_testata(giorno),

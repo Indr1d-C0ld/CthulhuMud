@@ -245,6 +245,15 @@ Sotto **30 punti sanity** (`SOGLIA_ERRATICO`, scelta di design) scatta un rischi
 
 Sotto la soglia grave (≤10), il personaggio riceve anche un avviso testuale (*"La tua mente vacilla sull'orlo del baratro"*).
 
+### Le allucinazioni
+
+La fonte ha il flag HALLUCINATING (*immhelp_flags.txt*: *"The character is hallucinating (annoying!)"*) e un incantesimo che *"brings figments of their imagination to life"* (*helps/hallucinate.txt*). Dal 23 dicembre 2026, sotto le stesse due soglie, il personaggio comincia anche a sentire e a vedere cose che non ci sono. Quando e che cosa è una scelta di design.
+
+- **Le vede solo lui.** Nella stanza nessun altro riceve nulla. Possono essere suoni (diversi ad Arkham, al Cairo, nelle Dreamlands e al chiuso), voci di nessuno, un passante che per un istante sembra sbagliato, oppure una **presenza**: qualcuno che compare fra i presenti di `GUARDA`, e che sparisce appena lo si guarda bene, lo si tocca o ci si allontana.
+- **Ogni minuto** la probabilità è del 20% sotto 30 di sanità e del 45% sotto 10 (si regola dalla regia). L'incantesimo **Allucina** ne provoca una subito, e per la sua durata vale come follia grave.
+- **Non tolgono nulla e non ingannano sul gioco**: uscite, mappa e barre dicono sempre il vero, e nessuna voce è attribuita a un giocatore o a un personaggio. Tacciono in combattimento, nel sonno, nei menu e nei luoghi in cui un'indagine aperta ha ancora qualcosa da dire.
+- La prima volta il gioco spiega che cosa succede e come si cura.
+
 ### Recupero: THERAPY e PSYCHOLOGY
 
 **THERAPY** (`world/sanita.py:esegui_therapy`): a pagamento presso un NPC terapeuta, con tre trattamenti (base/intensiva/completa, costi e recuperi crescenti) — confermato dalla fonte che esistono più trattamenti a pagamento e che il risultato **non è garantito** (*"the therapist will not give you a refund if it fails"*); nel porting c'è un 20% di probabilità che la seduta non sortisca alcun effetto (scelta di design, percentuale non data dalla fonte). Nomi dei trattamenti, costi esatti e quantità di recupero sono scelte di design.
@@ -356,7 +365,8 @@ Per chiarezza, le principali cifre e meccaniche **non** confermate dalla fonte o
 - Le formule esatte di hit chance e danno (struttura generale e tutti i coefficienti numerici).
 - Il divisore Destrezza→attacchi extra (10) per Second/Third/Fourth Attack.
 - La percentuale di fallimento di FLEE (25%) e il costo fisso in XP (5).
-- Le soglie di sanity per le azioni erratiche (30/10) e le relative probabilità (7%/15%).
+- Le soglie di sanity per le azioni erratiche (30/10) e le relative probabilità (7%/15%); la frequenza e i testi delle allucinazioni.
+- L'invasione del sabato: giorno, temi, ondate, forza e premi (vedi *Il Mondo e i Suoi Luoghi*).
 - Le soglie di fame/sete (50/80/100) e l'entità di malus/danno.
 - Costi e percentuali di THERAPY (trattamenti, tassi di fallimento).
 - Le soglie e importi di perdita XP alla morte (livello 10, 200 XP).

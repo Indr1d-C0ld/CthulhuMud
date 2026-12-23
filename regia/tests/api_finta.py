@@ -95,7 +95,9 @@ class Stato:
                 "script": [{"chiave": "battito_mostri", "intervallo": 10, "prossimo_s": 4, "attivo": True, "ripetizioni": 0},
                            {"chiave": "meteo", "intervallo": 300, "prossimo_s": None, "attivo": False, "ripetizioni": 0},
                            {"chiave": "interessi_banca", "intervallo": 86400, "prossimo_s": 40000, "attivo": True, "ripetizioni": 0}],
-                "ora_di_gioco": "21:30", "luna": "piena"}
+                "ora_di_gioco": "21:30", "luna": "piena",
+                "meteo": "Arkham neve, Il Cairo sereno, Dreamlands nebbia",
+                "invasione": "La marea nera: ondata 2 di 3, 3 creature rimaste"}
 
     def sessioni(self):
         out = []

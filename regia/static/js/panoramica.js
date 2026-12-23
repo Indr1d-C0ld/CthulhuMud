@@ -126,6 +126,7 @@
         el("dt", {}, "Evennia"), el("dd", {}, api.versione_evennia || "—"),
         el("dt", {}, "Ora di gioco"), el("dd", {}, api.ora_di_gioco ? `${api.ora_di_gioco}${api.luna ? ` · luna ${api.luna}` : ""}` : "—"),
         api.meteo ? el("dt", {}, "Tempo") : null, api.meteo ? el("dd", {}, api.meteo) : null,
+        api.invasione ? el("dt", {}, "Invasione") : null, api.invasione ? el("dd", {}, api.invasione) : null,
         el("dt", {}, "Wizlock"), el("dd", {}, api.wizlock === undefined ? "—" : [
           R.etichetta(api.wizlock ? "attivo" : "spento", api.wizlock ? "attenzione" : ""), " ",
           el("button", { class: "piccolo", type: "button", onclick: () => wizlock(!api.wizlock) }, api.wizlock ? "Togli" : "Attiva")]),

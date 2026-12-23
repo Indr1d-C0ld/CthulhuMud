@@ -53,6 +53,24 @@ class Room(ObjectParent, DefaultRoom):
             return desc
         return f"{desc}\n{AMBIENTE}{rendi(riga, lingua_di(looker))}{RESET}"
 
+    def get_display_characters(self, looker, **kwargs):
+        """I presenti, e in fondo chi vede solo la mente di chi guarda
+        (mondo vivo, 23 dicembre 2026: vedi world/allucinazioni.py). Senza
+        una presenza, e' quello di Evennia."""
+        from world.allucinazioni import presenza_di
+
+        presenza = presenza_di(looker, self)
+        if presenza is None:
+            return super().get_display_characters(looker, **kwargs)
+        from django.utils.translation import gettext as _
+        from evennia.utils.utils import iter_to_str
+
+        from world.lingua import lingua_di
+
+        presenti = self.filter_visible(self.contents_get(content_type="character"), looker, **kwargs)
+        nomi = [p.get_display_name(looker, **kwargs) for p in presenti] + [presenza["nome"].per(lingua_di(looker))]
+        return f"|w{_('Characters')}:|n {iter_to_str(nomi, endsep=_(', and'))}"  # non tradurre: msgid di Evennia
+
     def get_display_exits(self, looker, **kwargs):
         """L'elenco delle uscite segna le porte chiuse (decisione
         dell'utente del 22 dicembre 2026, CMB-31): vedi
@@ -83,6 +101,11 @@ class Room(ObjectParent, DefaultRoom):
         # world.mostri.tenta_aggro centralizza sia il caso AGGRESSIVE
         # (immhelp_flags.txt) sia il caso guardia/criminale
         # (helps/criminal.txt), gia' descritti nel modulo condiviso.
+        # Gli invasori del sabato si misurano su chi arriva, finche' nessuno
+        # li ha toccati (world/invasione.py).
+        if any(o.db.invasore for o in self.contents):
+            from world.invasione import adatta
+            adatta()
         for npc in self.contents:
             if npc is obj:
                 continue

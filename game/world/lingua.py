@@ -479,6 +479,11 @@ def unisci(separatore, elementi):
     return Testo._da(lambda l: rendi(separatore, l).join(rendi(e, l) for e in elementi))
 
 
+def con_maiuscola(testo):
+    """Lo stesso testo con l'iniziale maiuscola, nelle due lingue."""
+    return Testo._da(lambda l: rendi(testo, l)[:1].upper() + rendi(testo, l)[1:])
+
+
 def scegli(lingua, it, en):
     """Per i casi in cui serve scegliere un valore (non solo un testo)
     secondo la lingua: scegli(lingua_di(caller), dati_it, dati_en)."""

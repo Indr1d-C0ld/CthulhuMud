@@ -87,7 +87,7 @@ Italian remains the source language of the port: every text is born in Italian a
 
 <sub>The same scene in the Miskatonic Common Room, seen at the same moment by Ellery, who plays in English, and by Bruno, who plays in Italian: even Dr. Armitage answers each of them in their own language.</sub>
 
-The code holds **8,351 bilingual texts** (`T(italian, english)`), none left in Italian only according to the checker [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); rooms, exits, objects and NPCs carry their English name and description in the `nome_en` and `desc_en` attributes.
+The code holds **8,601 bilingual texts** (`T(italian, english)`), none left in Italian only according to the checker [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); rooms, exits, objects and NPCs carry their English name and description in the `nome_en` and `desc_en` attributes.
 
 ## Start in a minute
 
@@ -116,16 +116,23 @@ The 33 residents of Arkham's buildings also answer `ask`, from the archivist to 
 
 ## The living world
 
-Since 23 December 2026 things happen in Arkham even when nobody is playing. This is a first round: more will follow.
+Since 23 December 2026 things happen in Arkham even when nobody is playing.
 
 - **The sky changes** ([`game/world/meteo.py`](game/world/meteo.py)). Arkham, Cairo and the Dreamlands each have their own climate, only outdoors and with the seasons of the real calendar: at Christmas it snows in Arkham. The room description has one more line, different by day and by night, and a message arrives when the weather changes. `weather` reports it on demand.
 - **It matters.** Control Weather acts on the whole area; Call Lightning and Acid Rain ask for open air and bad weather, as in the source; Werewolves recharge only under the moon.
 - **A newspaper comes out**, *The Arkham Observer* ([`game/world/giornale.py`](game/world/giornale.py)): one issue a day, at six in the morning (Italian time). The town news is real (deaths, hunts, closed investigations and new arrivals of the previous twenty-four hours), with the weather and the times of the full moon; the rest is made up and changes every day. Read it in the game with `news`, or on the website under *Newspaper*, in both languages. On the website, which is public, **the names of the characters do not appear**; whoever kills another player is never named, and the endings of the investigations are never told.
-- **`notify`** turns the weather and newspaper messages off and on.
+- **On Saturday night something invades** ([`game/world/invasione.py`](game/world/invasione.py)): at 9 p.m., Italian time, each week in a different area among Arkham, Cairo and the Dreamlands. Six themes, three waves, one leader. **It can be faced alone**: how many creatures come, and how strong they are, depends on who is there. They stay outdoors, the residents are left alone, and if time runs out no one loses anything. The newspaper announces it from Friday and on Sunday tells how it went; `invasion` says where the fighting is, or when the next one will be.
+- **Those who lose their reason see things that are not there** ([`game/world/allucinazioni.py`](game/world/allucinazioni.py)): below 30 sanity come sounds, voices and presences that only that player can see, more often below 10. They take nothing away, and exits, map, bars and investigations always tell the truth.
+- **`notify`** turns the weather, newspaper and invasion messages off and on.
 
 <p align="center">
   <img src="docs/immagini/giornale_en.png" alt="An issue of the Arkham Observer on the website: news, sky, letters and classified ads" width="80%">
   <br><sub>The Arkham Observer on the website, from the test server.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/immagini/invasione_en.png" alt="The Black Tide in the web client: where the creatures are, and a fight in Goode Lane under the snow" width="80%">
+  <br><sub>The Black Tide, a Saturday invasion, from the test server.</sub>
 </p>
 
 ## The game in numbers
@@ -137,10 +144,10 @@ Since 23 December 2026 things happen in Arkham even when nobody is playing. This
 | **6** | playable races | **3** | permanent subraces (Lich, Vampire, Werewolf) |
 | **16** | starting professions | **39** | advanced professions |
 | **289** | skills | **235** | spells |
-| **204** | socials | **408** | commands (socials included) |
+| **204** | socials | **410** | commands (socials included) |
 | **6** | secret societies | **20** | quests, plus 20 deeds |
-| **≈ 75,000** | lines of Python, tests excluded (79,000 with the control room) | **162 + 158** | pages of Codex, in Italian and in English |
-| **8,351** | bilingual texts | **49** | game settings from the control room |
+| **≈ 77,000** | lines of Python, tests excluded (81,000 with the control room) | **164 + 159** | pages of Codex, in Italian and in English |
+| **8,601** | bilingual texts | **55** | game settings from the control room |
 
 The races are Humans, Deep Ones, Mi-Go, Shoggoths, Yithians and Zoogs. The societies include the Masonic Lodge of Arkham, the Esoteric Order of Dagon and the Warriors of Light.
 
@@ -330,12 +337,12 @@ The server sends exits in two groups: compass exits go on the grid, named exits 
 
 ```
 game/                         the game (Evennia game folder)
-├── commands/                 48 command modules: game, staff, building, socials
+├── commands/                 49 command modules: game, staff, building, socials
 ├── typeclasses/              characters, NPCs, rooms, objects, scripts
 ├── tests/                    automated tests (evennia test) and the permission table
 ├── requirements.in           direct dependencies; requirements.txt is the lock with hashes
 ├── requirements-override.txt Twisted 26.10 over Evennia 6.1.0's twisted<25 constraint
-├── world/                    110 modules: rules, registries, world building
+├── world/                    113 modules: rules, registries, world building
 │   ├── lingua.py             the two languages: T(italian, english), account language
 │   ├── ban.py                bans: one rule for BAN, the control room and every way in
 │   ├── regia/                the control room's internal API, events, settings
@@ -346,6 +353,8 @@ game/                         the game (Evennia game folder)
 │   ├── indagini/             the investigation engine, the cases and the voices of Arkham's people
 │   ├── meteo.py              the weather, the climates and the moonlight
 │   ├── giornale*.py          The Arkham Observer: composition and texts
+│   ├── invasione*.py         the Saturday night invasion: waves, strength, rewards and texts
+│   ├── allucinazioni.py      what characters with little sanity see
 │   ├── avvisi.py             the notices each player chooses to receive
 │   ├── grazia.py             the grace period when the connection drops in combat
 │   ├── insegnanti.py         who teaches what, and up to which level
@@ -509,16 +518,17 @@ Before putting an update live (of Evennia, Django, Twisted or any library) and a
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-The tests ([`game/tests/`](game/tests/), 389) use a test database that they create and delete on their own: the real database is not touched. They cover:
+The tests ([`game/tests/`](game/tests/), 442) use a test database that they create and delete on their own: the real database is not touched. They cover:
 
 - the game's hooks into Evennia: two languages, saving, input functions, internal names;
-- the permission matrix of 437 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
+- the permission matrix of 439 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
 - the defences of the public edge: players' text, bans, chat, names, channels, `pose`;
 - the magic catalogue and one cast of every spell;
 - moves that are not a step (fleeing, dying, teleports, dreams): the room you arrive in is shown only once, after the text that tells of the move;
 - combat, subraces, sleep, hunger and thirst, doors, missions, clans, forging, bank and gold;
 - the PK rules, currency exchange, the control room's filters and settings;
 - the living world: climates, outdoor rooms, spells of the sky, moonlight, and the newspaper, which on the website must never contain a character's name;
+- the hallucinations, which only the one who has them can see and which take nothing away, and the Saturday invasion: calendar, waves, strength according to who is there, rewards, safe places;
 - the world's consistency and the translation checker;
 - the web client's map and bars, and the links to Arkham on the home page;
 - the way into the game and the Harlow Case, with both endings and the difficulty of the fight;
@@ -557,14 +567,14 @@ Since 14 December 2026 CthulhuMUD has an administration panel, like Balthasar's 
 
 | Section | What it does |
 |---|---|
-| Overview | game status, with the weather in the three areas; start, reload, restart and shutdown with a warning to players in both languages; online players; resources; heartbeat of the global scripts |
+| Overview | game status, with the weather in the three areas and the invasion under way or the next one; start, reload, restart and shutdown with a warning to players in both languages; online players; resources; heartbeat of the global scripts |
 | Players | sessions, accounts and characters with the full sheet; messages, teleport, restore, freeze, kick, ban, permissions, password, language |
 | Map | the 253 rooms area by area, like an archive chart, with players live, monsters and NPCs; click a room for details and teleport |
 | Statistics | accounts, characters by race, profession, level and language, economy, leaderboards, events of the week, monsters by species |
 | Telemetry | online players, server and portal CPU and RAM, Balthasar's load: 2 hours, 24 hours, 7 and 30 days |
 | Console | live server and portal logs; staff commands (those that run code, such as `py`, are refused) |
 | Moderation | channels with their history, mute and unmute, channel announcements; account and address bans |
-| Settings | 40 game constants (experience, monsters, PK, magic, sanity, economy, remort, pre-login chat...) that take effect at once, without a restart |
+| Settings | 55 game constants (experience, monsters, Saturday invasion, PK, magic, sanity, economy, remort, pre-login chat...) that take effect at once, without a restart |
 | World, Events, Options | global scripts and `COSTRUISCIMONDO`; the log of game events and of the control room's actions; panel password |
 
 How it is built:
@@ -776,6 +786,8 @@ Only telnet over IPv6 from outside remains to be tested.
 | 15 December 2026 | The audit's unfair advantages fixed: theft, money, mana and XP from nothing, unbounded boosts, PK rules in a single place, vanishing NPCs |
 | 16 December 2026 | The staff hierarchy fixed: no more escalation from Builder or Admin to Developer powers |
 | 16 December 2026 | Control room and app fixed: passwords out of the logs, attempt limit under parallel requests, finite settings, waits and watchdog; Android app 1.0.1 |
+| 23 December 2026 | [Logbook note 174](https://timrouter.dns.army/?post=174&lang=en): hallucinations and the Saturday invasion |
+| 23 December 2026 | The living world, second round: the hallucinations of those who lose their reason and the Saturday night invasion, announced by the newspaper (live the same night) |
 | 23 December 2026 | [Logbook note 169](https://timrouter.dns.army/?post=169&lang=en): *The Arkham Observer* and the changing weather |
 | 23 December 2026 | The living world, first round: weather, moonlight and *The Arkham Observer*, in the game and on the website (live the same evening) |
 | 23 December 2026 | Fleeing, dying, Teleport, Gate, Word of Recall, `goto` and `yithabduct` show the room you arrive in only once (live the same evening) |

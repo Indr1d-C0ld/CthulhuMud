@@ -7,7 +7,8 @@ decide if they want to see weather messages, level messages, login
 messages, death messages, etc."
 
 Qui ci sono gli avvisi che il gioco manda davvero: il meteo che cambia
-(world/meteo.py) e il numero nuovo del giornale (world/giornale.py). Sono
+(world/meteo.py), il numero nuovo del giornale (world/giornale.py) e le
+invasioni (world/invasione.py). Sono
 accesi finche' non si spengono: db.avvisi_spenti elenca gli spenti.
 """
 
@@ -20,6 +21,10 @@ AVVISI = {
     "giornale": (T("giornale", "newspaper"),
                  ("giornale", "newspaper", "news", "osservatore", "observer"),  # non tradurre: parole
                  T("il numero nuovo dell'Osservatore di Arkham", "a new issue of the Arkham Observer")),
+    "invasioni": (T("invasioni", "invasions"),
+                  ("invasioni", "invasione", "invasions", "invasion"),  # non tradurre: parole
+                  T("le invasioni del sabato sera: preavviso, ondate, esito",
+                    "the Saturday night invasions: warning, waves, outcome")),
 }
 
 

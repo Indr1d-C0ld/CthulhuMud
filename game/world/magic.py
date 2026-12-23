@@ -1762,7 +1762,7 @@ def _tenta_possessione(caster, npc, consente_forti):
     if e_intoccabile(npc):
         caster.msg(messaggio_intoccabile(npc))
         return
-    if npc.db.protetto:
+    if npc.mente_custodita:
         # Audit del 15 dicembre 2026 (MAG-7)
         caster.msg(T("La mente di {npc} e' saldamente custodita: non riesci a entrarvi.",
                      "{npc}'s mind is firmly guarded: you cannot get in.").format(npc=N(npc)))
@@ -2153,6 +2153,11 @@ def _effetto_hallucinate(caster, bersaglio, testo):
                     "{bersaglio} finally stops seeing things that are not there.").format(bersaglio=N(bersaglio)))
     caster.location.msg_contents(magia(T("Lo sguardo di {bersaglio} si perde in visioni che nessun altro vede.",
                                          "The gaze of {bersaglio} is lost in visions no one else can see.").format(bersaglio=N(bersaglio))))
+    # "bringing figments of their imagination to life": un giocatore ne vede
+    # subito una (mondo vivo, 23 dicembre 2026: world/allucinazioni.py)
+    if bersaglio.is_typeclass("typeclasses.characters.Character", exact=False):
+        from world.allucinazioni import provoca
+        provoca(bersaglio, grado=2)
 
 
 def _effetto_relax(caster, bersaglio, testo):

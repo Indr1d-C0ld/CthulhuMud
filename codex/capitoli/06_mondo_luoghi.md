@@ -376,6 +376,29 @@ Dal 23 dicembre 2026 il cielo cambia. La fonte conferma che ogni area ha il suo 
 
 Chi non vuole gli avvisi li spegne con `AVVISI METEO` (vedi *Comunicazione*).
 
+### L'invasione del sabato sera
+
+La fonte dà ai *Questor* il comando `INVADE` (*helps/invade.txt*): *"This command schedules an invasion for the area. During an invasion, several mobs are summoned to random points in the area to attack players and NPCs."* Qui le invasioni hanno anche un appuntamento fisso: **ogni sabato alle 21, ora italiana**. Tutto il resto è una scelta di design.
+
+| Settimana | Invasione | Area | Il capo aspetta |
+|---|---|---|---|
+| 1 | La marea nera | Arkham | ai Moli Passeggeri |
+| 2 | La processione dei senza nome | Il Cairo | davanti alla Sfinge |
+| 3 | La galera nera | Dreamlands | lungo lo Skai |
+| 4 | Il banchetto dei ghoul | Arkham | al Cimitero della Città Vecchia |
+| 5 | La piena del fiume sbagliato | Il Cairo | ai Moli sul Nilo |
+| 6 | La notte delle ali | Dreamlands | al Crocevia |
+
+Poi si ricomincia; la prima è stata fissata per il 26 dicembre 2026.
+
+- **Tre ondate**: la seconda arriva quando la prima è finita, la terza porta un capo. Dopo un'ora e mezza le creature rimaste se ne vanno, e nessuno perde nulla.
+- **Si può affrontare da soli.** Quante sono e quanto sono forti dipende da chi è nell'area quando l'ondata è ancora intatta: tre creature per un giocatore, due in più per ognuno che si aggiunge. Sono sparse e non si aiutano fra loro.
+- **Restano all'aperto.** Negozi, edifici e stanze di partenza sono sicuri, gli abitanti non vengono toccati, e i mostri del posto non attaccano per primi finché dura. Sotto il livello 3 non attaccano nemmeno gli invasori.
+- **`INVASIONE`** (`INVASION`) dice quando sarà la prossima e come arrivarci; mentre è in corso, dove sono le creature rimaste. L'Osservatore la annuncia il venerdì e il sabato, e la domenica racconta com'è andata.
+- **Il premio** va a chi ne ha abbattuta almeno una, anche in gruppo, ed è in gioco alla fine: due quinti dell'esperienza del livello (almeno 100), 50 monete d'oro più 5 per livello, 5 punti Fama e fino a 10 di sanità.
+
+La mente degli invasori non si può possedere. Gli avvisi si spengono con `AVVISI INVASIONI`.
+
 ### Buio e luce
 
 Confermato dalla fonte come meccanica reale: l'incantesimo **Oscurità** (*helps/darkness.txt*) *"fills an entire room with a magical wave of darkness"*; i comandi `LIGHT`/`EXTINGUISH` (*helps/light.txt*) controllano un oggetto-luce (*"holding a light object automatically ignites it, and removing it automatically extinguishes it"*); l'incantesimo **Infravisione** (*helps/infravision.txt*) *"enables a character to see in the dark [...] provides the infrared affect, which allows you to see in pitch-black conditions"*; e la FAQ ufficiale conferma il collegamento: *"The room is dark and there's all these glowing red eyes!? [...] The room is affected by magical darkness. Get the spell infravision."*

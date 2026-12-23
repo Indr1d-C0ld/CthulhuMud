@@ -106,6 +106,7 @@ Commands specific to CthulhuMUD (not to Evennia's generic toolkit), from `comman
 | Command | Syntax | Permission | What it does |
 |---|---|---|---|
 | `holylight` | `holylight` | Builder | Toggles a staff convenience: while it is on, no darkness or invisibility hides anything from the user any longer. |
+| `invade` | `invade` \| `invade <theme>` \| `invade stop` | Admin | Starts an invasion at once, in the area of its theme; `stop` ends it, without rewards. On its own it lists the six themes and tells how things stand. In the source (*helps/invade.txt*) it belonged to the *Questors*. The Saturday one starts on its own (see *The World and Its Places*). |
 | `restore` | `restore` \| `restore room` \| `restore <character>` \| `restore all` | Admin (`all` requires Developer) | Restores HP/mana/movement to maximum and cures poison, plague and blindness. With no arguments (or with `room`) it affects everyone present in the room; with a target, only that character; `all` affects every character currently connected. In the source (`helps/restore.txt`) it was reserved for level 300 Immortals only: here it is reserved for the highest permission out of the same caution. |
 | `advance` | `advance <character> <level>` | Developer | Raises or lowers a character's level, granting (or taking back) the train/practice/HP/mana/movement/skill gains normally earned by leveling up. |
 | `slay` | `slay <character>` | Admin | Kills a target instantly: no roll, armor class or defensive magic can save it. Only for characters and NPCs (not rooms, exits or objects), not on yourself. |
@@ -570,14 +571,14 @@ Since 14 December 2026 CthulhuMud has a web administration panel, the **control 
 
 | Section | What it does |
 |---|---|
-| Overview | game status; start, reload, restart and shutdown with a warning to players in both languages and a chosen delay; online players with their language; resources; the heartbeat of the global scripts, with "re-arm" |
+| Overview | game status, with the weather in the three areas and the invasion under way or the next one; start, reload, restart and shutdown with a warning to players in both languages and a chosen delay; online players with their language; resources; the heartbeat of the global scripts, with "re-arm" |
 | Players | sessions, accounts and characters with the full sheet; messages in two languages, teleport, restore, freeze, kick, ban, permissions, password, language |
 | Map | every room, area by area, with players live, monsters and NPCs; tapping a room shows its description and exits and lets you teleport a player there |
 | Statistics | accounts, characters by race, profession, level and language, economy, leaderboards, events of the week |
 | Telemetry | online players, server and portal CPU and memory, machine load: two hours, a day, a week, a month |
 | Console | live logs; staff commands with their output (except those that run code, stop or reload the game, or make others run them, like `force`: the buttons are there to stop and reload) |
 | Moderation | channels with their history, mute and unmute, announcements; account and address bans |
-| Settings | forty game constants (experience, monsters, PK, magic, sanity, economy, remort, pre-login chat) that take effect at once, without a restart |
+| Settings | 55 game constants (experience, monsters, Saturday invasion, PK, magic, sanity and hallucinations, economy, remort, pre-login chat) that take effect at once, without a restart |
 | World, Events | global scripts and `costruiscimondo`; the log of game events (logins, deaths, levels, kills, PK), of the control room's own actions and of the staff commands given in the game (BAN, BOOT, PERM, FORCE, SLAY, FREEZE…), with a filter by type |
 
 How it works: the panel is a separate service, and it talks to the game through an internal API that runs inside Evennia's Server process and only answers from the machine itself, protected by a token. Settings are stored in the game's database and survive restarts. The panel refuses commands that run code on the server (`py` and the like) and those that open menus or editors.

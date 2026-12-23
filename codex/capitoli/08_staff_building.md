@@ -101,6 +101,7 @@ Comandi specifici di CthulhuMUD (non del toolkit generico Evennia), da `commands
 | Comando | Sintassi | Permesso | Cosa fa |
 |---|---|---|---|
 | `holylight` | `holylight` | Builder | Alterna una comodità da staff: mentre attivo, nessuna oscurità né invisibilità nasconde più nulla a chi la usa. |
+| `invade` | `invade` \| `invade <tema>` \| `invade stop` | Admin | Comincia subito un'invasione, nell'area del suo tema; `stop` la ferma, senza premi. Da solo elenca i sei temi e dice com'è la situazione. Nella fonte (*helps/invade.txt*) era dei *Questor*. Quella del sabato comincia da sola (vedi *Il Mondo e i Suoi Luoghi*). |
 | `restore` | `restore` \| `restore room` \| `restore <personaggio>` \| `restore all` | Admin (`all` richiede Developer) | Ripristina HP/mana/movimento al massimo e cura veleno, peste e cecità. Senza argomenti (o con `room`) agisce su tutti i presenti nella stanza; con un bersaglio, solo su di lui; `all` su ogni personaggio attualmente connesso. Nella fonte (`helps/restore.txt`) era riservato ai soli Immortali di 300° livello: qui riservato al permesso più alto per la stessa cautela. |
 | `advance` | `advance <personaggio> <livello>` | Developer | Alza o abbassa il livello di un personaggio, assegnando (o ritirando) i guadagni di train/practice/HP/mana/movimento/skill normalmente ottenuti salendo di livello. |
 | `slay` | `slay <personaggio>` | Admin | Uccide un bersaglio all'istante: nessun tiro, classe armatura o magia difensiva può salvarlo. Vale solo per personaggi e PNG (non per stanze, uscite e oggetti), non su se stessi. |
@@ -563,14 +564,14 @@ Dal 14 dicembre 2026 CthulhuMud ha un pannello di amministrazione web, la **regi
 
 | Sezione | Cosa fa |
 |---|---|
-| Panoramica | stato del gioco; avvio, reload, riavvio e spegnimento con un avviso ai giocatori nelle due lingue e un'attesa a scelta; connessi con la loro lingua; risorse; il battito degli script globali, con «riarma» |
+| Panoramica | stato del gioco, con il tempo nelle tre aree e l'invasione in corso o la prossima; avvio, reload, riavvio e spegnimento con un avviso ai giocatori nelle due lingue e un'attesa a scelta; connessi con la loro lingua; risorse; il battito degli script globali, con «riarma» |
 | Giocatori | sessioni, account e personaggi con la scheda completa; messaggi in due lingue, teletrasporto, ristoro, congelamento, espulsione, ban, permessi, password, lingua |
 | Mappa | tutte le stanze, area per area, con i giocatori dal vivo, mostri e PNG; un tocco su una stanza mostra descrizione e uscite e permette di teletrasportarci un giocatore |
 | Statistiche | account, personaggi per razza, professione, livello e lingua, economia, classifiche, eventi della settimana |
 | Telemetria | connessi, CPU e memoria di server e portal, carico della macchina: due ore, un giorno, una settimana, un mese |
 | Console | log dal vivo; i comandi di staff con la loro risposta (rifiutati quelli che eseguono codice, fermano o ricaricano il gioco, o li fanno eseguire ad altri come `force`: per spegnere e ricaricare ci sono i pulsanti) |
 | Moderazione | canali con la loro storia, silenzia e riabilita, annunci; ban di account e indirizzi |
-| Regolazioni | quaranta costanti del gioco (esperienza, mostri, PK, magia, sanità, economia, remort, chat prima del login) che valgono subito, senza riavviare |
+| Regolazioni | 55 costanti del gioco (esperienza, mostri, invasione del sabato, PK, magia, sanità e allucinazioni, economia, remort, chat prima del login) che valgono subito, senza riavviare |
 | Mondo, Eventi | script globali e `costruiscimondo`; il registro degli eventi del gioco (accessi, morti, livelli, uccisioni, PK), delle azioni della regia e dei comandi di staff dati nel gioco (BAN, BOOT, PERM, FORCE, SLAY, FREEZE…), con il filtro per tipo |
 
 Come funziona: il pannello è un servizio a parte, e parla con il gioco attraverso un'API interna che gira dentro il processo Server di Evennia e risponde solo dalla macchina stessa, protetta da un token. Le regolazioni si salvano nel database del gioco e sopravvivono ai riavvii. Il pannello rifiuta i comandi che eseguono codice sul server (`py` e simili) e quelli che aprono menu o editor.

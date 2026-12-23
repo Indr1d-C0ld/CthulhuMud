@@ -164,6 +164,7 @@ ALIAS_ITALIANI = {
     # verso la redazione dell'Osservatore: li avrebbe oscurati.
     "news": ("notizie", "osservatore"),
     "notify": ("avvisi",),
+    "invasion": ("invasione",),
     "train": ("allena",),
     "unlock": ("apriserratura",),
     "use": ("usa",),

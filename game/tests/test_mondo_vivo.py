@@ -183,8 +183,8 @@ class TestMeteo(_Base):
         self.assertIn("Da qui non vedi il cielo", self._comando(CmdWeather, self.char1))
         self.assertIn("meteo|n (spento)", self._comando(CmdNotify, self.char1, " weather"))
         self.assertIn("meteo|n (acceso)", self._comando(CmdNotify, self.char1, " meteo"))
-        self.assertEqual(self._comando(CmdNotify, self.char1, " none").count("spento"), 2)
-        self.assertEqual(self._comando(CmdNotify, self.char1, " all").count("acceso"), 2)
+        self.assertEqual(self._comando(CmdNotify, self.char1, " none").count("spento"), len(avvisi.AVVISI))
+        self.assertEqual(self._comando(CmdNotify, self.char1, " all").count("acceso"), len(avvisi.AVVISI))
         self.assertIn("Non c'e' un avviso", self._comando(CmdNotify, self.char1, " pippo"))
 
 

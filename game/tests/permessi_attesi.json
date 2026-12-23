@@ -1491,6 +1491,17 @@
   "Admin",
   "Developer"
  ],
+ "personaggio:invade": [
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:invasion": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
  "personaggio:inventory": [
   "Player",
   "Helper",

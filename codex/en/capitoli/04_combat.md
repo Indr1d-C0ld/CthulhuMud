@@ -245,6 +245,15 @@ Below **30 sanity points** (`SOGLIA_ERRATICO`, a design choice) there is a 7% ri
 
 Below the severe threshold (≤10), the character also gets a text warning (*"Your mind teeters on the brink of the abyss"*).
 
+### Hallucinations
+
+The source has a HALLUCINATING flag (*immhelp_flags.txt*: *"The character is hallucinating (annoying!)"*) and a spell that *"brings figments of their imagination to life"* (*helps/hallucinate.txt*). Since 23 December 2026, below the same two thresholds, the character also begins to hear and see things that are not there. When and what is a design choice.
+
+- **Only they can see them.** No one else in the room receives anything. They can be sounds (different in Arkham, in Cairo, in the Dreamlands and indoors), voices that belong to no one, a passer-by who for an instant looks wrong, or a **presence**: someone who appears among those listed by `LOOK`, and who vanishes as soon as you look closely, touch them or walk away.
+- **Every minute** the chance is 20% below 30 sanity and 45% below 10 (adjustable from the control room). The spell **Hallucinate** brings one on at once, and while it lasts it counts as severe madness.
+- **They take nothing away and do not deceive you about the game**: exits, map and bars always tell the truth, and no voice is attributed to a player or a character. They are silent in combat, in sleep, in menus and in places where an open investigation still has something to say.
+- The first time, the game explains what is happening and how it is cured.
+
 ### Recovery: THERAPY and PSYCHOLOGY
 
 **THERAPY** (`world/sanita.py:esegui_therapy`): paid, at a therapist NPC, with three treatments (basic/intensive/complete, with increasing costs and recovery). The source confirms that there are several paid treatments and that the result **is not guaranteed** (*"the therapist will not give you a refund if it fails"*); in the port there is a 20% chance that the session has no effect at all (a design choice; the percentage is not given by the source). The names of the treatments, the exact costs and the amounts recovered are design choices.
@@ -356,7 +365,8 @@ For clarity, the main figures and mechanics that are **not** confirmed by the or
 - The exact hit chance and damage formulas (general structure and all numerical coefficients).
 - The Dexterity divisor for extra attacks (10) for Second/Third/Fourth Attack.
 - The FLEE failure rate (25%) and its fixed XP cost (5).
-- The sanity thresholds for erratic actions (30/10) and their probabilities (7%/15%).
+- The sanity thresholds for erratic actions (30/10) and their probabilities (7%/15%); the frequency and the texts of the hallucinations.
+- The Saturday invasion: day, themes, waves, strength and rewards (see *The World and Its Places*).
 - The hunger/thirst thresholds (50/80/100) and the size of the penalty/damage.
 - THERAPY costs and percentages (treatments, failure rates).
 - The thresholds and amounts of XP loss on death (level 10, 200 XP).

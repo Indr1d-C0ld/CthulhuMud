@@ -506,6 +506,7 @@ def tenta_aggro(npc, personaggio):
         npc.db.attacca_a_vista
         and livello_effettivo(personaggio) >= LIVELLO_PRIMI_PASSI
         and livello_effettivo(personaggio) <= (npc.db.livello or 1) + MARGINE_AGGRESSIONE
+        and not _si_nasconde(npc)
     ):
         npc.location.msg_contents(
             _pericolo(T("{npc} si avventa su {pg}!", "{npc} lunges at {pg}!").format(
@@ -521,6 +522,18 @@ def tenta_aggro(npc, personaggio):
         npc.avvia_combattimento(personaggio)
         return True
     return False
+
+
+def _si_nasconde(npc):
+    """Durante un'invasione (world/invasione.py) i mostri dell'area colpita
+    si tengono alla larga, e non attaccano per primi: chi scende in strada
+    da solo ha gia' abbastanza da fare."""
+    if not npc.db.bestiario_chiave:
+        return False
+    from world import invasione
+
+    zona = invasione.zona_invasa()
+    return zona is not None and invasione.nella_zona(npc, zona)
 
 
 def tenta_assist(npc_attaccato, attaccante):

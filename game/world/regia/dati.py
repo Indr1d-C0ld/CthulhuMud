@@ -326,6 +326,13 @@ def stato():
         tempo = ", ".join(f"{_it(nome)} {_it(meteo.NOMI[meteo.tempo(area)])}" for area, nome in meteo.NOMI_AREE.items())
     except Exception:
         pass
+    invasione_in_breve = None
+    try:
+        from world import invasione
+
+        invasione_in_breve = invasione.in_breve()
+    except Exception:
+        pass
 
     return {
         "avviato": int(AVVIATO[0]),
@@ -348,6 +355,7 @@ def stato():
         "ora_di_gioco": ora_di_gioco,
         "luna": luna,
         "meteo": tempo,
+        "invasione": invasione_in_breve,
     }
 
 

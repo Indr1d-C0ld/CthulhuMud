@@ -403,6 +403,19 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         fine del tempo di grazia (world/grazia.py)."""
         super().at_post_unpuppet(account=None, session=None)
 
+    def search(self, searchdata, *args, **kwargs):
+        """Come quello di Evennia; ma se il nome e' quello di una presenza
+        che vede solo questo personaggio (world/allucinazioni.py), la cerca
+        prima fra le cose vere e poi risponde che li' non c'e' nessuno. Con
+        quiet=True decide chi chiama (LOOK)."""
+        semplice = not args and not (set(kwargs) - {"nofound_string", "multimatch_string"})
+        if semplice and self.ndb.allucinazione and isinstance(searchdata, str):
+            from world.allucinazioni import toccata
+
+            if not super().search(searchdata, quiet=True) and toccata(self, searchdata):
+                return None
+        return super().search(searchdata, *args, **kwargs)
+
     def ferma_combattimento(self):
         """Audit del 15 dicembre 2026 (CMB-9): finito lo scontro, chi e' in
         tempo di grazia esce subito dal mondo (world/grazia.py)."""
@@ -528,6 +541,8 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         if not prima_volta:
             from world.giornale import avvisa_all_ingresso
             avvisa_all_ingresso(self)
+            from world.invasione import avviso_al_rientro
+            avviso_al_rientro(self)
 
     def costo_train_attributo(self, attr):
         """Il costo sale di 1 train ogni volta che alleni lo STESSO

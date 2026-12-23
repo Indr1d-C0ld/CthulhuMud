@@ -35,7 +35,7 @@ Il comando `@channel` (alias `@chan`, `@channels`) resta disponibile per la gest
 
 ### AVVISI (NOTIFY)
 
-`AVVISI` sceglie quali avvisi ricevere, come il `NOTIFY` della fonte (*helps/notify.txt*). Da solo elenca gli avvisi e dice quali sono accesi; `AVVISI <nome>` ne spegne o riaccende uno, `AVVISI TUTTI` e `AVVISI NESSUNO` li cambiano insieme. In questo porting sono due: **meteo**, il tempo che cambia quando si è all'aperto, e **giornale**, il numero nuovo dell'Osservatore.
+`AVVISI` sceglie quali avvisi ricevere, come il `NOTIFY` della fonte (*helps/notify.txt*). Da solo elenca gli avvisi e dice quali sono accesi; `AVVISI <nome>` ne spegne o riaccende uno, `AVVISI TUTTI` e `AVVISI NESSUNO` li cambiano insieme. In questo porting sono tre: **meteo**, il tempo che cambia quando si è all'aperto; **giornale**, il numero nuovo dell'Osservatore; **invasioni**, quelle del sabato sera.
 
 ## L'Osservatore di Arkham
 
@@ -44,6 +44,7 @@ Nella fonte il giornale cittadino è solo un indirizzo, 209 Via College Est. Qui
 - `NOTIZIE` (`NEWS`, `OSSERVATORE`) mostra il numero di oggi, `NOTIZIE ELENCO` gli ultimi trenta, `NOTIZIE <numero>` uno di quelli.
 - **La cronaca cittadina è vera**: morti, creature abbattute, indagini chiuse, chi è salito di livello e chi è appena arrivato, nelle ventiquattr'ore precedenti. Di un'uccisione fra giocatori non dice mai chi è stato, e delle indagini non racconta mai il finale.
 - **Il cielo** riporta il tempo delle tre aree e gli orari della luna piena.
+- **L'invasione del sabato** è annunciata il venerdì e il sabato, e la domenica si legge com'è finita (vedi *Il Mondo e i Suoi Luoghi*).
 - Il resto (le strade di Arkham, le lettere, gli annunci) è inventato, e ogni giorno diverso. Un riquadro dà un consiglio a chi è appena arrivato.
 
 Lo stesso giornale si legge sul sito, alla voce *Giornale*. Il sito è pubblico, e perciò lì **i nomi dei personaggi non compaiono**.
