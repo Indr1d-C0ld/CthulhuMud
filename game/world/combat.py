@@ -284,9 +284,9 @@ def tenta_fuga(personaggio, direzione=None):
     # typeclasses/rooms.py:at_object_leave (scatta per QUALUNQUE uscita
     # dalla stanza, non solo per una FLEE esplicita come qui), quindi
     # questo stesso move_to la innesca automaticamente senza bisogno di
-    # duplicarla in questa funzione.
+    # duplicarla in questa funzione. La stanza d'arrivo la mostra gia'
+    # move_to (at_post_move): qui un LOOK la faceva comparire due volte.
     personaggio.move_to(uscita.destination, quiet=True)
-    personaggio.execute_cmd("look")
     return True
 
 
@@ -481,10 +481,11 @@ def _morte_personaggio(vittima, uccisore=None):
         if vittima.location is not None:
             vittima.location = None
         return
-    if destinazione:
-        vittima.move_to(destinazione, quiet=True)
     vittima.msg(T("Ti risvegli, vivo ma scosso.", "You wake up, alive but shaken."))
-    vittima.execute_cmd("look")
+    if destinazione:
+        vittima.move_to(destinazione, quiet=True)   # mostra gia' la stanza d'arrivo
+    else:
+        vittima.execute_cmd("look")
 
 
 def _fuori_dal_gioco(personaggio):

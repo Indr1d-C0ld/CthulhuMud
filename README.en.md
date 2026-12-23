@@ -488,12 +488,13 @@ Before putting an update live (of Evennia, Django, Twisted or any library) and a
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-The tests ([`game/tests/`](game/tests/), 338) use a test database that they create and delete on their own: the real database is not touched. They cover:
+The tests ([`game/tests/`](game/tests/), 352) use a test database that they create and delete on their own: the real database is not touched. They cover:
 
 - the game's hooks into Evennia: two languages, saving, input functions, internal names;
 - the permission matrix of 434 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
 - the defences of the public edge: players' text, bans, chat, names, channels, `pose`;
 - the magic catalogue and one cast of every spell;
+- moves that are not a step (fleeing, dying, teleports, dreams): the room you arrive in is shown only once, after the text that tells of the move;
 - combat, subraces, sleep, hunger and thirst, doors, missions, clans, forging, bank and gold;
 - the PK rules, currency exchange, the control room's filters and settings;
 - the world's consistency and the translation checker;
@@ -753,6 +754,8 @@ Only telnet over IPv6 from outside remains to be tested.
 | 15 December 2026 | The audit's unfair advantages fixed: theft, money, mana and XP from nothing, unbounded boosts, PK rules in a single place, vanishing NPCs |
 | 16 December 2026 | The staff hierarchy fixed: no more escalation from Builder or Admin to Developer powers |
 | 16 December 2026 | Control room and app fixed: passwords out of the logs, attempt limit under parallel requests, finite settings, waits and watchdog; Android app 1.0.1 |
+| 23 December 2026 | Fleeing, dying, Teleport, Gate, Word of Recall, `goto` and `yithabduct` show the room you arrive in only once (live the same evening) |
+| 23 December 2026 | Five dream spells (True Dreaming, Recurring Dream, Rude Awakening, Enchanted Sleep, Accursed Sleep) show the room you arrive in only once (live the same evening) |
 | 23 December 2026 | [Logbook note 160](https://timrouter.dns.army/?post=160&lang=en): *The Sleeper* |
 | 23 December 2026 | The Arkham investigations: the third case, *The Sleeper*, to be solved partly awake and partly in a dream; `dream` and `wake` no longer show the room you arrive in twice (live the same day) |
 | 23 December 2026 | [Logbook note 157](https://timrouter.dns.army/?post=157&lang=en): *The Dead Frequency* |

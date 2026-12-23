@@ -15,6 +15,7 @@ from evennia.utils import create
 from evennia.utils.test_resources import EvenniaTest
 
 from world import magic
+from world.dreamlands import CROCEVIA_CATEGORY, CROCEVIA_TAG
 from world.lingua import Testo
 from world.spells import SPELLS, trova_incantesimo
 
@@ -500,3 +501,54 @@ class TestIncantesimiCheOraFannoQualcosa(_BaseMagia):
         self.assertTrue(magic._ha_simbolo_clericale(self.char1))
         magic._effetto_clerical_symbol(self.char1, self.char2, None)
         self.assertFalse(self.char2.db.simbolo_clericale)
+
+
+class TestIncantesimiDelSogno(_BaseMagia):
+    """Chi viene portato in un sogno, o ne viene strappato, legge prima che
+    cosa succede e poi vede la stanza d'arrivo una volta sola: la mostra gia'
+    lo spostamento (at_post_move). Difetto trovato il 23 dicembre 2026,
+    corretto in DREAM e WAKE lo stesso giorno."""
+
+    def setUp(self):
+        super().setUp()
+        self.crocevia = self._stanza("Crocevia di prova", "Nebbia del crocevia.")
+        self.crocevia.tags.add(CROCEVIA_TAG, category=CROCEVIA_CATEGORY)
+
+    def _stanza(self, chiave, descrizione):
+        stanza = create.create_object("typeclasses.rooms.Room", key=chiave)
+        stanza.db.desc = descrizione
+        return stanza
+
+    def _lancia(self, effetto, arrivo, frase):
+        ricevuti = []
+
+        def raccogli(text=None, **kwargs):
+            ricevuti.append(str(text[0] if isinstance(text, (tuple, list)) else text))
+
+        with mock.patch.object(self.char1, "msg", raccogli):
+            effetto(self.char2, self.char1, None)
+        self.assertEqual(self.char1.location, arrivo)
+        tutto = "\n".join(ricevuti)
+        self.assertEqual(tutto.count(arrivo.db.desc), 1, tutto)
+        self.assertEqual(tutto.count(frase), 1, tutto)
+        self.assertLess(tutto.index(frase), tutto.index(arrivo.db.desc), tutto)
+
+    def test_true_dreaming(self):
+        self._lancia(magic._effetto_true_dreaming, self.crocevia, "sei altrove")
+
+    def test_rude_awakening(self):
+        casa = self._stanza("Casa di prova", "Un letto di casa.")
+        self.char1.db.recall_room = casa
+        self.char1.move_to(self.crocevia, quiet=True, move_type="teleport")
+        self._lancia(magic._effetto_rude_awakening, casa, "strappato/a bruscamente")
+
+    def test_recurring_dream(self):
+        prima = self._stanza("Sogno di ieri", "Le scale di ieri.")
+        self.char1.db.ultimo_sogno = prima
+        self._lancia(magic._effetto_recurring_dream, prima, "da dove l'avevi lasciato")
+
+    def test_enchanted_sleep(self):
+        self._lancia(magic._effetto_enchanted_sleep, self.crocevia, "sogno sicuro e tranquillo")
+
+    def test_accursed_sleep(self):
+        self._lancia(magic._effetto_accursed_sleep, self.crocevia, "incubo terribile")

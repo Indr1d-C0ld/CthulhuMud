@@ -681,13 +681,12 @@ class CmdGoto(MuxCommand):
             stanza.msg_contents("{testo}", exclude=[caller] + ciechi, mapping={"testo": testo})  # non tradurre
 
         origine = caller.location
-        caller.move_to(posizione, quiet=True)
+        caller.msg(T("Ti teletrasporti a {luogo}.", "You teleport to {luogo}.").format(
+            luogo=N(posizione) if posizione else T("nessun luogo", "nowhere")))
+        caller.move_to(posizione, quiet=True)   # mostra gia' la stanza d'arrivo
         if origine:
             avvisa(origine, messaggio_uscita)
         avvisa(posizione, messaggio_arrivo)
-        caller.msg(T("Ti teletrasporti a {luogo}.", "You teleport to {luogo}.").format(
-            luogo=N(posizione) if posizione else T("nessun luogo", "nowhere")))
-        caller.execute_cmd("look")
 
 
 class CmdBamfin(MuxCommand):

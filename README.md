@@ -477,12 +477,13 @@ Prima di mettere in esercizio un aggiornamento (di Evennia, Django, Twisted o di
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-I test ([`game/tests/`](game/tests/), 338) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
+I test ([`game/tests/`](game/tests/), 352) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
 
 - gli agganci del gioco dentro Evennia: due lingue, salvataggi, funzioni d'ingresso, nomi interni;
 - la matrice dei permessi di 434 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
 - le difese del bordo pubblico: testo dei giocatori, ban, chat, nomi, canali, `pose`;
 - il catalogo della magia e un lancio di ogni incantesimo;
+- gli spostamenti che non sono un passo (fuga, morte, teletrasporti, sogno): la stanza d'arrivo si vede una volta sola, dopo il testo che li racconta;
 - combattimento, sottorazze, sonno, fame e sete, porte, missioni, clan, forgiatura, banca e oro;
 - le regole PK, il cambio di valuta, i filtri e le regolazioni della regia;
 - l'ingresso nel gioco e il caso Harlow, con i due finali e la difficoltà dello scontro;
@@ -742,6 +743,8 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 15 dicembre 2026 | Corretti i vantaggi indebiti dell'audit: furti, denaro, mana ed XP dal nulla, potenziamenti senza tetto, regole PK in un punto solo, PNG che sparivano |
 | 16 dicembre 2026 | Corretta la gerarchia dello staff: niente più scalate da Builder o da Admin ai poteri del Developer |
 | 16 dicembre 2026 | Corrette regia e app: password fuori dai registri, limite ai tentativi in parallelo, regolazioni finite, attese e watchdog; app Android 1.0.1 |
+| 23 dicembre 2026 | Fuga, morte, Teletrasporto, Varco Dimensionale, Parola di Richiamo, `goto` e `yithabduct` mostrano la stanza d'arrivo una volta sola (in esercizio la sera stessa) |
+| 23 dicembre 2026 | Cinque incantesimi del sogno (Vera Dormienza, Sogno Ricorrente, Risveglio Brusco, Sonno Incantato, Sonno Maledetto) mostrano la stanza d'arrivo una volta sola (in esercizio la sera stessa) |
 | 23 dicembre 2026 | [Nota 160 del diario](https://timrouter.dns.army/?post=160): *Il dormiente* |
 | 23 dicembre 2026 | Le indagini di Arkham: il terzo caso, *Il dormiente*, da risolvere un po' da svegli e un po' in sogno; `sogna` e `svegliati` non mostrano più due volte la stanza d'arrivo (in esercizio il giorno stesso) |
 | 23 dicembre 2026 | [Nota 157 del diario](https://timrouter.dns.army/?post=157): *La frequenza morta* |

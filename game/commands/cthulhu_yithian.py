@@ -330,6 +330,5 @@ class CmdYithAbduct(MuxCommand):
             return
         caller.location.msg_contents(T("{attore} svanisce in un lampo di luce.", "{attore} vanishes in a flash of light."),
                                      mapping={"attore": caller}, exclude=caller)
-        caller.move_to(destinazione, quiet=True)
         caller.msg(T("Vieni trasportato/a nella Biblioteca Yithiana.", "You are carried off to the Yithian Library."))
-        caller.execute_cmd("look")
+        caller.move_to(destinazione, quiet=True)   # mostra gia' la stanza d'arrivo

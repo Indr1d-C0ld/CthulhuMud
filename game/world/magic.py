@@ -1629,10 +1629,11 @@ def _effetto_teleport(caster, bersaglio, testo):
     if origine:
         origine.msg_contents(T("{bersaglio} svanisce in un lampo di luce!",
                                "{bersaglio} vanishes in a flash of light!").format(bersaglio=N(bersaglio)), exclude=[bersaglio])
-    bersaglio.move_to(destinazione, quiet=True)
+    # Il testo prima di move_to, che mostra gia' la stanza d'arrivo (come nel
+    # Varco, nella Parola di Richiamo e nella Magia Onirica): con LOOK si vedeva due volte.
     bersaglio.msg(magia(T("Il mondo si contorce attorno a te... e poi sei altrove.",
                           "The world twists around you... and then you are elsewhere.")))
-    bersaglio.execute_cmd("look")
+    bersaglio.move_to(destinazione, quiet=True)
 
 
 def _effetto_gate(caster, bersaglio, testo):
@@ -1650,10 +1651,9 @@ def _effetto_gate(caster, bersaglio, testo):
     if origine:
         origine.msg_contents(T("{attore} svanisce in un varco dimensionale!",
                                "{attore} vanishes through a dimensional gate!").format(attore=N(caster)), exclude=[caster])
-    caster.move_to(destinazione, quiet=True)
     caster.msg(magia(T("Ti materializzi accanto a {bersaglio}.",
                        "You materialize next to {bersaglio}.").format(bersaglio=N(bersaglio))))
-    caster.execute_cmd("look")
+    caster.move_to(destinazione, quiet=True)
 
 
 def _effetto_psychic_anchor(caster, bersaglio, testo):
@@ -1688,11 +1688,10 @@ def _effetto_word_of_recall(caster, bersaglio, testo):
     if origine:
         origine.msg_contents(T("{attore} svanisce, richiamato/a verso la propria ancora!",
                                "{attore} vanishes, recalled to their anchor!").format(attore=N(caster)), exclude=[caster])
-    caster.move_to(ancora, quiet=True)
     caster.msg(magia(T("Vieni trasportato/a verso il luogo che avevi ancorato.",
                        "You are carried to the place you anchored.")))
     caster.db.ancora_psichica = None
-    caster.execute_cmd("look")
+    caster.move_to(ancora, quiet=True)
 
 
 def _effetto_portal(caster, bersaglio, testo):
@@ -2403,6 +2402,8 @@ def _effetto_soul_guard(caster, bersaglio, testo):
 
 
 # --- Magia Onirica (si aggancia a world/dreamlands.py) ---------------------
+# Il testo viene prima di move_to, che mostra gia' la stanza d'arrivo: rifare
+# at_look qui la faceva comparire due volte (corretto il 23 dicembre 2026).
 
 def _effetto_trance(caster, bersaglio, testo):
     # world/dreamlands.py:CmdDream legge questo stato per un bonus reale
@@ -2425,12 +2426,11 @@ def _effetto_true_dreaming(caster, bersaglio, testo):
     caster.location.msg_contents(onirico(T("{bersaglio} si dissolve in vortici di colore, trascinato/a nel proprio "
                                            "sogno!",
                                            "{bersaglio} dissolves into swirls of color, drawn into their own dream!").format(bersaglio=N(bersaglio))), exclude=[bersaglio])
-    bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
     bersaglio.msg(onirico(T("Il mondo si dissolve: sei altrove, in un luogo che esiste solo perche' "
                             "lo sogni.",
                             "The world dissolves: you are elsewhere, in a place that exists only "
                             "because you dream it.")))
-    bersaglio.msg(bersaglio.at_look(bersaglio.location))
+    bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
 
 
 def _effetto_rude_awakening(caster, bersaglio, testo):
@@ -2447,7 +2447,6 @@ def _effetto_rude_awakening(caster, bersaglio, testo):
     bersaglio.msg(onirico(T("Vieni strappato/a bruscamente dal sogno, il cuore che batte forte.",
                             "You are torn abruptly from the dream, your heart pounding.")))
     bersaglio.move_to(destinazione, quiet=True, move_type="teleport")
-    bersaglio.msg(bersaglio.at_look(bersaglio.location))
     caster.location.msg_contents(magia(T("{attore} pronuncia Risveglio Brusco: {bersaglio} scompare di colpo.",
                                          "{attore} pronounces Rude Awakening: {bersaglio} suddenly disappears.").format(attore=N(caster), bersaglio=N(bersaglio))))
 
@@ -2466,10 +2465,9 @@ def _effetto_recurring_dream(caster, bersaglio, testo):
         return
     caster.location.msg_contents(onirico(T("{bersaglio} scivola via, riportato/a nel proprio sogno di prima!",
                                            "{bersaglio} slips away, carried back into their previous dream!").format(bersaglio=N(bersaglio))), exclude=[bersaglio])
-    bersaglio.move_to(destinazione, quiet=True, move_type="teleport")
     bersaglio.msg(onirico(T("Il sogno ricomincia esattamente da dove l'avevi lasciato.",
                             "The dream begins again exactly where you left it.")))
-    bersaglio.msg(bersaglio.at_look(bersaglio.location))
+    bersaglio.move_to(destinazione, quiet=True, move_type="teleport")
 
 
 def _effetto_enchanted_sleep(caster, bersaglio, testo):
@@ -2478,12 +2476,11 @@ def _effetto_enchanted_sleep(caster, bersaglio, testo):
     applica_stato(bersaglio, "addormentato", 60, T("{bersaglio} si risveglia.",
                                                    "{bersaglio} wakes up.").format(bersaglio=N(bersaglio)))
     if crocevia:
-        bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
         bersaglio.msg(onirico(T("Sprofondi in un sonno profondissimo e ti ritrovi subito immerso/a in un "
                                 "sogno sicuro e tranquillo.",
                                 "You sink into the deepest sleep and at once find yourself immersed in a "
                                 "safe, peaceful dream.")))
-        bersaglio.msg(bersaglio.at_look(bersaglio.location))
+        bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
     else:
         bersaglio.msg(onirico(T("Sprofondi in un sonno profondissimo e senza sogni.",
                                 "You sink into the deepest, dreamless sleep.")))
@@ -2498,12 +2495,11 @@ def _effetto_accursed_sleep(caster, bersaglio, testo):
                                                    "{bersaglio} wakes with a start.").format(bersaglio=N(bersaglio)))
     applica_stato(bersaglio, "impaurito", 90, None)
     if crocevia:
-        bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
         bersaglio.msg(orrore(T("Sprofondi in un sonno immediato e ti ritrovi intrappolato/a in un "
                                "incubo terribile!",
                                "You sink instantly into sleep and find yourself trapped in a terrible "
                                "nightmare!")))
-        bersaglio.msg(bersaglio.at_look(bersaglio.location))
+        bersaglio.move_to(crocevia, quiet=True, move_type="teleport")
     else:
         bersaglio.msg(orrore(T("Sprofondi in un sonno immediato, tormentato/a da un incubo terribile.",
                                "You sink instantly into sleep, tormented by a terrible nightmare.")))
