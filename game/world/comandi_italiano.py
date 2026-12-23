@@ -159,6 +159,11 @@ ALIAS_ITALIANI = {
     "split": ("dividi",),
     "tame": ("addomestica",),
     "time": ("ora",),
+    "weather": ("meteo",),
+    # "giornale", "newspaper" e "observer" sono l'uscita di Via College Est
+    # verso la redazione dell'Osservatore: li avrebbe oscurati.
+    "news": ("notizie", "osservatore"),
+    "notify": ("avvisi",),
     "train": ("allena",),
     "unlock": ("apriserratura",),
     "use": ("usa",),

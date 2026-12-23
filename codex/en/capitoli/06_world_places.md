@@ -365,6 +365,17 @@ The hours of the individual Arkham shops (strings like "9am-9pm", "8pm-4am", "Al
 
 **Important note on missing data**: the shops of Cairo and Zoog Village **have never had hours in the source material gathered so far** (the Cairo guide is purely descriptive, without the address/hours table that the Arkham guide has) — so they remain always open. This is honesty about missing data, declared in the code, not a silent invention: no shop outside Arkham has "made-up" hours.
 
+### The weather
+
+Since 23 December 2026 the sky changes. The source confirms that every area has its own climate (*helps/aedit.txt*: *"CLIMATE <type> - sets the area's weather climate"*) and that weather does not come indoors (*immhelp_flags.txt*, INSIDE: *"No weather effect"*). It does not say which climates, or how long they last: what follows is a design choice.
+
+- **Three climates**: Arkham (snow in winter, thunderstorms in summer, fog in autumn), Cairo (clear skies, haze, sandstorms, very rare rain) and the Dreamlands, which have no seasons. The seasons are those of the real calendar: at Christmas it snows in Arkham.
+- **Outdoors** the room description has one more line, different by day and by night, and a message arrives when the weather changes. It changes every 12-35 real minutes. `WEATHER` (`METEO`) reports it on demand, and at night adds the moon.
+- **Where there is no sky** there is no weather: the sea floor, the wreck of the U-29, the Mi-Go Mothership, Yuggoth and the Great Library.
+- **What it is for**: three spells depend on the sky, and Werewolves recharge only under the moon. Bad weather does not hurt, slow or blind anyone.
+
+Those who do not want the messages can turn them off with `NOTIFY WEATHER` (see *Communication*).
+
 ### Darkness and light
 
 Confirmed by the source as a real mechanic: the **Darkness** spell (*helps/darkness.txt*) *"fills an entire room with a magical wave of darkness"*; the `LIGHT`/`EXTINGUISH` commands (*helps/light.txt*) control a light object (*"holding a light object automatically ignites it, and removing it automatically extinguishes it"*); the **Infravision** spell (*helps/infravision.txt*) *"enables a character to see in the dark [...] provides the infrared affect, which allows you to see in pitch-black conditions"*; and the official FAQ confirms the link: *"The room is dark and there's all these glowing red eyes!? [...] The room is affected by magical darkness. Get the spell infravision."*

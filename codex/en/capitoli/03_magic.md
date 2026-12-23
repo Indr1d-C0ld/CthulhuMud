@@ -62,6 +62,16 @@ No hostile spell reaches a character who is **not connected**: out of the game, 
 
 **Silence** and the corrosion of **Acid Rain**, like area damage, spare whoever cannot be attacked (newbies, merchants and the other service NPCs).
 
+### Spells that depend on the sky
+
+Three spells have to do with the [weather](#the-weather), which since 23 December 2026 is the real weather of the area:
+
+- **Control Weather** changes it over the whole area, and everyone outdoors sees it. `BETTER` brings clear skies, `WORSE` brings bad weather (in Cairo, sand). It holds for twenty real minutes, then the sky goes its own way again. It can be cast indoors too, as long as there is a sky above.
+- **Call Lightning** asks for what the source says: being outdoors (*"must also be outside to cast this spell"*) and bad weather (*"there must be bad weather in the area"*). Declared simplification: it strikes the room, not the whole area.
+- **Acid Rain** has the same two conditions.
+
+If a condition is missing, the game says which one.
+
 ### Private and out-of-reach places
 
 Some rooms are **private** (tag `privata`, category `restrizioni_stanza`): you cannot create a **Psychic Anchor** or a **Material Anchor** there, **Gate** does not take you there, and **Teleport** and **Vision** never choose them. An anchor left in a room that later became private dissolves at the moment of the recall. COSTRUISCIMONDO marks **Limbo** private, the technical room where Evennia parks whoever is left without a room; staff can mark others with `tag <room> = privata:restrizioni_stanza`.
@@ -173,7 +183,7 @@ The complete registry (`world/spells.py`) counts **235 spells**, each with a ded
 | ⚔ Chain Lightning | Chain Lightning | 25 | no | Creates a bolt of lightning that bounces around the room, striking everyone present (caster included) over and over until its charge is spent. |
 | ⚔ Chill Touch | Chill Touch | 14 | yes | Damages the victim and at the same time lowers their Strength with an icy touch. |
 | ⚔ Colour Spray | Colour Spray | 18 | yes | Shoots vivid flashes of color from the caster's fingers, dazzling the enemy and dealing the type of elemental damage it is most vulnerable to. |
-| Control Weather | Control Weather | 15 | no | Alters the current weather, making it BETTER (clear and sunny) or WORSE (cloudy and stormy) depending on the choice given. |
+| Control Weather | Control Weather | 15 | no | Alters the weather of the whole area, making it BETTER (clear and sunny) or WORSE (cloudy and stormy) depending on the choice given. |
 | Create Buffet | Create Buffet | 18 | no | A boosted version of Create Food: forms numerous bundles of edible fruit and vegetables, more of them the higher the caster's skill. |
 | Create Water | Create Water | 8 | yes | Fills an empty container with pure water. |
 | Cure Blindness | Cure Blindness | 14 | yes | Removes blindness from a character, letting them see again. |

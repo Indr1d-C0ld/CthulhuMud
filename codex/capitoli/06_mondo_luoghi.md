@@ -365,6 +365,17 @@ Gli orari dei singoli negozi di Arkham (le stringhe tipo "9am-9pm", "8pm-4am", "
 
 **Nota importante sui dati mancanti**: i negozi di Cairo e Zoog Village **non hanno mai avuto orari nella fonte raccolta finora** (la guida del Cairo è solo descrittiva, senza la tabella indirizzi/orari che ha invece quella di Arkham) — restano quindi sempre aperti. Questa è onestà sui dati mancanti dichiarata nel codice, non un'invenzione silenziosa: nessun negozio fuori da Arkham ha un orario "inventato".
 
+### Il tempo atmosferico
+
+Dal 23 dicembre 2026 il cielo cambia. La fonte conferma che ogni area ha il suo clima (*helps/aedit.txt*: *"CLIMATE <type> - sets the area's weather climate"*) e che al chiuso il tempo non entra (*immhelp_flags.txt*, INSIDE: *"No weather effect"*). Non dice quali climi, né quanto durano: quello che segue è una scelta di design.
+
+- **Tre climi**: Arkham (neve d'inverno, temporali d'estate, nebbia d'autunno), Il Cairo (sereno, foschia, tempeste di sabbia, pioggia rarissima) e le Dreamlands, che non hanno stagioni. Le stagioni sono quelle del calendario vero: a Natale ad Arkham nevica.
+- **All'aperto** la descrizione della stanza ha una riga in più, diversa di giorno e di notte, e quando il tempo cambia arriva un avviso. Cambia ogni 12-35 minuti reali. `METEO` (`WEATHER`) lo dice quando serve, e di notte aggiunge la luna.
+- **Dove non c'è cielo** non c'è tempo: fondali marini, il relitto dello U-29, la Nave Madre dei Mi-Go, Yuggoth e la Grande Biblioteca.
+- **A che cosa serve**: tre incantesimi dipendono dal cielo, e i Licantropi si ricaricano solo sotto la luna. Il maltempo non ferisce, non rallenta e non acceca.
+
+Chi non vuole gli avvisi li spegne con `AVVISI METEO` (vedi *Comunicazione*).
+
 ### Buio e luce
 
 Confermato dalla fonte come meccanica reale: l'incantesimo **Oscurità** (*helps/darkness.txt*) *"fills an entire room with a magical wave of darkness"*; i comandi `LIGHT`/`EXTINGUISH` (*helps/light.txt*) controllano un oggetto-luce (*"holding a light object automatically ignites it, and removing it automatically extinguishes it"*); l'incantesimo **Infravisione** (*helps/infravision.txt*) *"enables a character to see in the dark [...] provides the infrared affect, which allows you to see in pitch-black conditions"*; e la FAQ ufficiale conferma il collegamento: *"The room is dark and there's all these glowing red eyes!? [...] The room is affected by magical darkness. Get the spell infravision."*

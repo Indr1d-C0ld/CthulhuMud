@@ -62,6 +62,16 @@ Nessun incantesimo ostile raggiunge un personaggio **non collegato**: fuori dal 
 
 **Silenzio** e la corrosione di **Pioggia Acida** risparmiano, come i danni ad area, chi non si può aggredire (newbie, mercanti e gli altri PNG di servizio).
 
+### Gli incantesimi che dipendono dal cielo
+
+Tre incantesimi hanno a che fare con il [tempo atmosferico](#il-tempo-atmosferico), dal 23 dicembre 2026 quello vero dell'area:
+
+- **Controllo del Tempo** lo cambia nell'area intera, e lo vede chiunque sia all'aperto. `MIGLIORE` porta il sereno, `PEGGIORE` il maltempo (al Cairo, la sabbia). Regge venti minuti reali, poi il cielo riprende per conto suo. Si può lanciare anche al chiuso, purché sopra ci sia un cielo.
+- **Richiamo del Fulmine** chiede quello che dice la fonte: essere all'aperto (*"must also be outside to cast this spell"*) e col maltempo (*"there must be bad weather in the area"*). Semplificazione dichiarata: colpisce la stanza, non l'intera area.
+- **Pioggia Acida** ha le stesse due condizioni.
+
+Se manca una condizione, il gioco dice quale.
+
 ### Luoghi privati e fuori portata
 
 Alcune stanze sono **private** (tag `privata`, categoria `restrizioni_stanza`): non vi si crea un'**Ancora Psichica** né un'**Ancora Materiale**, il **Varco Dimensionale** non vi porta, e **Teletrasporto** e **Visione** non le scelgono mai. Un'ancora lasciata in una stanza diventata privata in seguito si dissolve al momento del richiamo. COSTRUISCIMONDO marca privato il **Limbo**, la stanza tecnica dove Evennia parcheggia chi resta senza stanza; lo staff può marcarne altre con `tag <stanza> = privata:restrizioni_stanza`.
@@ -173,7 +183,7 @@ Il registro completo (`world/spells.py`) conta **235 incantesimi**, ciascuno con
 | ⚔ Fulmine a Catena | Fulmine a Catena | 25 | no | Crea un fulmine che rimbalza per la stanza, colpendo ripetutamente ogni presente (lanciatore incluso) finche' non esaurisce la carica. |
 | ⚔ Tocco Gelido | Tocco Gelido | 14 | si | Infligge danno alla vittima e ne riduce contemporaneamente la Forza con un tocco gelido. |
 | ⚔ Spruzzo Cromatico | Spruzzo Cromatico | 18 | si | Spara vividi lampi di colore dalle dita del lanciatore, abbagliando il nemico e infliggendo il tipo di danno elementale a cui e' piu' vulnerabile. |
-| Controllo del Tempo | Controllo del Tempo | 15 | no | Altera le condizioni meteo attuali, rendendole MIGLIORI (sereno e soleggiato) o PEGGIORI (nuvoloso e tempestoso) a seconda dell'indicazione fornita. |
+| Controllo del Tempo | Controllo del Tempo | 15 | no | Altera il tempo dell'intera area, rendendolo MIGLIORE (sereno e soleggiato) o PEGGIORE (nuvoloso e tempestoso) a seconda dell'indicazione fornita. |
 | Crea Banchetto | Crea Banchetto | 18 | no | Versione potenziata di Creare Cibo: forma numerosi fagotti di frutta e verdura commestibile, tanti quanto piu' alta e' la skill del lanciatore. |
 | Crea Acqua | Crea Acqua | 8 | si | Riempie un contenitore vuoto con acqua pura. |
 | Cura Cecita' | Cura Cecita' | 14 | si | Rimuove la cecita' da un personaggio, permettendogli di vedere di nuovo. |

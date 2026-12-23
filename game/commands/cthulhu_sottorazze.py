@@ -722,6 +722,10 @@ class CmdWere(MuxCommand):
     accetta con WERE ACCEPT (entro due minuti). GROWL costa lumen e fa
     fuggire solo le creature ostili piu' deboli, dentro la loro zona.
 
+    I lumen si ricaricano da soli alla luce della luna: in forma animale,
+    di notte, all'aperto, senza maltempo e con una luna che non sia nuova
+    (METEO dice com'e' il cielo).
+
     WERE ACCEPT vale anche per chi non e' ancora Licantropo: accetta il
     morso offerto con l'incantesimo Morso di Lupo (entro due minuti), e
     da quel momento lo si e' per sempre.
@@ -747,6 +751,10 @@ class CmdWere(MuxCommand):
     brings them closer to the 1st generation: it takes effect when they
     accept it with WERE ACCEPT (within two minutes). GROWL costs lumen
     and only scares away weaker hostile creatures, within their own zone.
+
+    Lumens come back on their own in moonlight: in animal form, at night,
+    outdoors, without bad weather and when the moon is not new (WEATHER
+    tells you what the sky is like).
 
     WERE ACCEPT also works for someone who is not a Werewolf yet: it
     accepts the bite offered with the Wolfbite spell (within two

@@ -296,6 +296,15 @@ def tag_T(italiano, inglese):
     return mark_safe(inglese if lingua_attuale() == "en" else italiano)
 
 
+@register.simple_tag(name="ultima_ora")
+def tag_ultima_ora():
+    """{% ultima_ora as apertura %}: il titolo d'apertura del giornale di
+    oggi, per la home (web/website/views/osservatore.py)."""
+    from web.website.views.osservatore import ultima_ora
+
+    return ultima_ora()
+
+
 # I testi che Evennia scrive in inglese, senza passarli da gettext, e che
 # il sito mostra: titoli delle pagine, messaggi dopo un'azione,
 # etichette dei form. Per chi legge in inglese restano come sono; per chi

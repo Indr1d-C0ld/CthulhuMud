@@ -1761,6 +1761,13 @@
   "Admin",
   "Developer"
  ],
+ "personaggio:news": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
  "personaggio:nibble": [
   "Player",
   "Helper",
@@ -1804,6 +1811,13 @@
   "Developer"
  ],
  "personaggio:notebook": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:notify": [
   "Player",
   "Helper",
   "Builder",
@@ -2692,6 +2706,13 @@
   "Developer"
  ],
  "personaggio:wear": [
+  "Player",
+  "Helper",
+  "Builder",
+  "Admin",
+  "Developer"
+ ],
+ "personaggio:weather": [
   "Player",
   "Helper",
   "Builder",

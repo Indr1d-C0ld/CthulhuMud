@@ -14,7 +14,7 @@ from django.test import SimpleTestCase
 from evennia.utils import create
 from evennia.utils.test_resources import EvenniaTest
 
-from world import magic
+from world import magic, meteo
 from world.dreamlands import CROCEVIA_CATEGORY, CROCEVIA_TAG
 from world.lingua import Testo
 from world.spells import SPELLS, trova_incantesimo
@@ -395,7 +395,8 @@ class TestAreaRispettaIProtetti(_BaseMagia):
         elmo = create.create_object("typeclasses.objects.Object", key="elmo", location=mercante)
         elmo.db.condizione = 100
         mercante.db.equip = {"testa": elmo}
-        self.room1.db.meteo = "tempestoso"
+        self.room1.tags.add("arkham_via_prova", category="arkham_street")
+        meteo.imposta("arkham", "temporale")
         magic._effetto_acid_rain(self.char1, None, None)
         self.assertEqual(elmo.db.condizione, 100)
 

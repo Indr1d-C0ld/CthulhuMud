@@ -398,6 +398,13 @@ class TestGioco(Base):
             f.write("import time\ntime.sleep(60)\n")
         self.finto = subprocess.Popen([sys.executable, script])
         self.addCleanup(self.finto.kill)
+        # Popen torna un istante prima che /proc mostri la riga di comando del
+        # nuovo programma (misurato il 23 dicembre 2026: 42 volte su 400).
+        for _ in range(200):
+            with open(f"/proc/{self.finto.pid}/cmdline") as f:
+                if "server.py" in f.read():
+                    break
+            time.sleep(0.01)
         with open(os.path.join(self.gioco, "server", "server.pid"), "w") as f:
             f.write(str(self.finto.pid))
 

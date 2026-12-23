@@ -53,6 +53,11 @@ _connessione = [None]
 
 
 def percorso_db():
+    # Durante i test un registro in memoria: fino al 23 dicembre 2026 morti e
+    # indagini delle prove finivano in quello vero, e dal registro ora li
+    # leggerebbe il giornale (world/giornale.py).
+    if getattr(settings, "TEST_ENVIRONMENT", False):
+        return ":memory:"
     return os.path.join(settings.GAME_DIR, "server", "regia_eventi.sqlite")
 
 

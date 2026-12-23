@@ -1,0 +1,13 @@
+{% comment %}
+Il titolo d'apertura dell'Osservatore di oggi, in home (mondo vivo, 23
+dicembre 2026). Senza numeri usciti non mostra niente.
+{% endcomment %}
+{% ultima_ora as apertura %}
+{% if apertura %}
+<section class="text-left mx-auto my-4 p-3" style="max-width:44rem;background:#ece3cc;border:1px solid #8a7a5c;color:#241d14;font-family:Georgia,'Times New Roman',serif">
+    <p class="mb-1" style="color:#6b2a16;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem">{% T "L'Osservatore di Arkham" "The Arkham Observer" %} &middot; {{ apertura.data }}</p>
+    <h2 class="h4" style="color:#1b150d">{{ apertura.titolo }}</h2>
+    <p class="mb-2">{{ apertura.testo }}</p>
+    <p class="mb-0"><a style="color:#6b2a16;text-decoration:underline" href="{% url 'osservatore' %}">{% T "Leggi il giornale di oggi" "Read today's paper" %}</a></p>
+</section>
+{% endif %}

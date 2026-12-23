@@ -41,6 +41,8 @@
 - [What it is](#what-it-is)
 - [Two languages](#two-languages)
 - [Start in a minute](#start-in-a-minute)
+- [The Arkham investigations](#the-arkham-investigations)
+- [The living world](#the-living-world)
 - [The game in numbers](#the-game-in-numbers)
 - [What it looks like](#what-it-looks-like)
 - [The world](#the-world)
@@ -85,7 +87,7 @@ Italian remains the source language of the port: every text is born in Italian a
 
 <sub>The same scene in the Miskatonic Common Room, seen at the same moment by Ellery, who plays in English, and by Bruno, who plays in Italian: even Dr. Armitage answers each of them in their own language.</sub>
 
-The code holds **7,774 bilingual texts** (`T(italian, english)`), none left in Italian only according to the checker [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); rooms, exits, objects and NPCs carry their English name and description in the `nome_en` and `desc_en` attributes.
+The code holds **8,351 bilingual texts** (`T(italian, english)`), none left in Italian only according to the checker [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); rooms, exits, objects and NPCs carry their English name and description in the `nome_en` and `desc_en` attributes.
 
 ## Start in a minute
 
@@ -112,6 +114,20 @@ The third is **The Sleeper**: in room nine of the Home for the Elderly a man has
 
 The 33 residents of Arkham's buildings also answer `ask`, from the archivist to the cemetery caretaker: each has a trade, some rumors and a piece of advice or two.
 
+## The living world
+
+Since 23 December 2026 things happen in Arkham even when nobody is playing. This is a first round: more will follow.
+
+- **The sky changes** ([`game/world/meteo.py`](game/world/meteo.py)). Arkham, Cairo and the Dreamlands each have their own climate, only outdoors and with the seasons of the real calendar: at Christmas it snows in Arkham. The room description has one more line, different by day and by night, and a message arrives when the weather changes. `weather` reports it on demand.
+- **It matters.** Control Weather acts on the whole area; Call Lightning and Acid Rain ask for open air and bad weather, as in the source; Werewolves recharge only under the moon.
+- **A newspaper comes out**, *The Arkham Observer* ([`game/world/giornale.py`](game/world/giornale.py)): one issue a day, at six in the morning (Italian time). The town news is real (deaths, hunts, closed investigations and new arrivals of the previous twenty-four hours), with the weather and the times of the full moon; the rest is made up and changes every day. Read it in the game with `news`, or on the website under *Newspaper*, in both languages. On the website, which is public, **the names of the characters do not appear**; whoever kills another player is never named, and the endings of the investigations are never told.
+- **`notify`** turns the weather and newspaper messages off and on.
+
+<p align="center">
+  <img src="docs/immagini/giornale_en.png" alt="An issue of the Arkham Observer on the website: news, sky, letters and classified ads" width="80%">
+  <br><sub>The Arkham Observer on the website, from the test server.</sub>
+</p>
+
 ## The game in numbers
 
 | | | | |
@@ -121,10 +137,10 @@ The 33 residents of Arkham's buildings also answer `ask`, from the archivist to 
 | **6** | playable races | **3** | permanent subraces (Lich, Vampire, Werewolf) |
 | **16** | starting professions | **39** | advanced professions |
 | **289** | skills | **235** | spells |
-| **204** | socials | **405** | commands (socials included) |
+| **204** | socials | **408** | commands (socials included) |
 | **6** | secret societies | **20** | quests, plus 20 deeds |
-| **≈ 67,000** | lines of Python (71,000 with the control room) | **159 + 155** | pages of Codex, in Italian and in English |
-| **7,774** | bilingual texts | **49** | game settings from the control room |
+| **≈ 75,000** | lines of Python, tests excluded (79,000 with the control room) | **162 + 158** | pages of Codex, in Italian and in English |
+| **8,351** | bilingual texts | **49** | game settings from the control room |
 
 The races are Humans, Deep Ones, Mi-Go, Shoggoths, Yithians and Zoogs. The societies include the Masonic Lodge of Arkham, the Esoteric Order of Dagon and the Warriors of Light.
 
@@ -132,7 +148,7 @@ The races are Humans, Deep Ones, Mi-Go, Shoggoths, Yithians and Zoogs. The socie
 
 <p align="center">
   <img src="docs/immagini/sito.png" alt="The home page of the game website" width="88%">
-  <br><sub>The game website: registration, character list, channels, guide and web client. A selector at the top right switches it between Italian and English.</sub>
+  <br><sub>The game website: registration, character list, channels, guide, newspaper and web client. A selector at the top right switches it between Italian and English.</sub>
 </p>
 
 <table>
@@ -148,7 +164,7 @@ The races are Humans, Deep Ones, Mi-Go, Shoggoths, Yithians and Zoogs. The socie
   </tr>
 </table>
 
-The images come from real games on a test server, in Italian: telnet is from 13 December 2026, website and web client from the 22nd.
+The images come from real games on a test server, in Italian except the newspaper: telnet is from 13 December 2026, website and web client from the 22nd, the newspaper from the 23rd.
 
 ## The world
 
@@ -187,6 +203,7 @@ What follows is the list of implemented systems. Each one is described in full i
 - 235 spells, from healing to necromancy, from portals to chaos magic.
 - `CAST` and `RITUAL`, mana cost, non-instant casting with channeling and interruption.
 - Portals, summonings, curses, wards, shapechanging, focus crystals, voodoo dolls.
+- Spells that depend on the sky: Control Weather, Call Lightning, Acid Rain.
 
 </details>
 
@@ -217,7 +234,8 @@ What follows is the list of implemented systems. Each one is described in full i
 - Game channels, `TELL`, socials (204), ignore, chat before login.
 - The whole interface in Italian or in English, the player's choice, including Evennia's Italian translation, completed by hand (it was originally at 24%).
 - Command reference, in-game help, GMCP (`Room.Info`, `Char.Vitals`) for MUD clients.
-- Game clock with Merc's pace: one game day every 30 real minutes.
+- Game clock with Merc's pace: one game day every 30 real minutes. A moon with a cycle of 28 game days, about five and a half real hours.
+- `WEATHER`, `NEWS` and `NOTIFY`: the weather, the daily newspaper and which notices to receive.
 
 </details>
 
@@ -312,12 +330,12 @@ The server sends exits in two groups: compass exits go on the grid, named exits 
 
 ```
 game/                         the game (Evennia game folder)
-├── commands/                 47 command modules: game, staff, building, socials
+├── commands/                 48 command modules: game, staff, building, socials
 ├── typeclasses/              characters, NPCs, rooms, objects, scripts
 ├── tests/                    automated tests (evennia test) and the permission table
 ├── requirements.in           direct dependencies; requirements.txt is the lock with hashes
 ├── requirements-override.txt Twisted 26.10 over Evennia 6.1.0's twisted<25 constraint
-├── world/                    104 modules: rules, registries, world building
+├── world/                    110 modules: rules, registries, world building
 │   ├── lingua.py             the two languages: T(italian, english), account language
 │   ├── ban.py                bans: one rule for BAN, the control room and every way in
 │   ├── regia/                the control room's internal API, events, settings
@@ -326,6 +344,9 @@ game/                         the game (Evennia game folder)
 │   ├── gioca_subito.py       a ready-made character with a single command
 │   ├── caso_harlow.py        the guided investigation for beginners
 │   ├── indagini/             the investigation engine, the cases and the voices of Arkham's people
+│   ├── meteo.py              the weather, the climates and the moonlight
+│   ├── giornale*.py          The Arkham Observer: composition and texts
+│   ├── avvisi.py             the notices each player chooses to receive
 │   ├── grazia.py             the grace period when the connection drops in combat
 │   ├── insegnanti.py         who teaches what, and up to which level
 │   ├── rooms_*.py            area topology
@@ -488,15 +509,16 @@ Before putting an update live (of Evennia, Django, Twisted or any library) and a
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-The tests ([`game/tests/`](game/tests/), 352) use a test database that they create and delete on their own: the real database is not touched. They cover:
+The tests ([`game/tests/`](game/tests/), 389) use a test database that they create and delete on their own: the real database is not touched. They cover:
 
 - the game's hooks into Evennia: two languages, saving, input functions, internal names;
-- the permission matrix of 434 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
+- the permission matrix of 437 commands for five roles, compared with [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), and the staff hierarchy;
 - the defences of the public edge: players' text, bans, chat, names, channels, `pose`;
 - the magic catalogue and one cast of every spell;
 - moves that are not a step (fleeing, dying, teleports, dreams): the room you arrive in is shown only once, after the text that tells of the move;
 - combat, subraces, sleep, hunger and thirst, doors, missions, clans, forging, bank and gold;
 - the PK rules, currency exchange, the control room's filters and settings;
+- the living world: climates, outdoor rooms, spells of the sky, moonlight, and the newspaper, which on the website must never contain a character's name;
 - the world's consistency and the translation checker;
 - the web client's map and bars, and the links to Arkham on the home page;
 - the way into the game and the Harlow Case, with both endings and the difficulty of the fight;
@@ -535,7 +557,7 @@ Since 14 December 2026 CthulhuMUD has an administration panel, like Balthasar's 
 
 | Section | What it does |
 |---|---|
-| Overview | game status; start, reload, restart and shutdown with a warning to players in both languages; online players; resources; heartbeat of the global scripts |
+| Overview | game status, with the weather in the three areas; start, reload, restart and shutdown with a warning to players in both languages; online players; resources; heartbeat of the global scripts |
 | Players | sessions, accounts and characters with the full sheet; messages, teleport, restore, freeze, kick, ban, permissions, password, language |
 | Map | the 253 rooms area by area, like an archive chart, with players live, monsters and NPCs; click a room for details and teleport |
 | Statistics | accounts, characters by race, profession, level and language, economy, leaderboards, events of the week, monsters by species |
@@ -754,6 +776,8 @@ Only telnet over IPv6 from outside remains to be tested.
 | 15 December 2026 | The audit's unfair advantages fixed: theft, money, mana and XP from nothing, unbounded boosts, PK rules in a single place, vanishing NPCs |
 | 16 December 2026 | The staff hierarchy fixed: no more escalation from Builder or Admin to Developer powers |
 | 16 December 2026 | Control room and app fixed: passwords out of the logs, attempt limit under parallel requests, finite settings, waits and watchdog; Android app 1.0.1 |
+| 23 December 2026 | [Logbook note 169](https://timrouter.dns.army/?post=169&lang=en): *The Arkham Observer* and the changing weather |
+| 23 December 2026 | The living world, first round: weather, moonlight and *The Arkham Observer*, in the game and on the website (live the same evening) |
 | 23 December 2026 | Fleeing, dying, Teleport, Gate, Word of Recall, `goto` and `yithabduct` show the room you arrive in only once (live the same evening) |
 | 23 December 2026 | Five dream spells (True Dreaming, Recurring Dream, Rude Awakening, Enchanted Sleep, Accursed Sleep) show the room you arrive in only once (live the same evening) |
 | 23 December 2026 | [Logbook note 160](https://timrouter.dns.army/?post=160&lang=en): *The Sleeper* |

@@ -822,6 +822,12 @@ def _effetto_dispel_good(caster, bersaglio, testo):
 # --- incantesimi d'attacco ad area -----------------------------------
 
 def _effetto_call_lightning(caster, bersaglio, testo):
+    # Dal 23 dicembre 2026 vale la condizione della fonte, che la
+    # descrizione dell'incantesimo riportava gia' senza che nessuno la
+    # controllasse. Semplificazione dichiarata: il fulmine colpisce la
+    # stanza, non l'intera area.
+    if _manca_il_maltempo(caster):
+        return
     caster.location.msg_contents(magia(T("{attore} richiama un fulmine dal cielo!",
                                          "{attore} calls a bolt of lightning down from the sky!").format(attore=N(caster))))
     _danno_area(caster, 15, 25, T("viene colpito/a dal fulmine", "is struck by the lightning"))
@@ -2160,17 +2166,46 @@ def _effetto_relax(caster, bersaglio, testo):
 # --- meteo -------------------------------------------------------------
 
 def _effetto_control_weather(caster, bersaglio, testo):
-    # Semplificazione dichiarata: puramente di scena, nessuna meccanica
-    # di gioco legge ancora il meteo di una stanza (nessun malus da
-    # pioggia/tempesta, nessuna area "al chiuso" che lo impedisca).
-    if testo and testo.strip().lower() in ("peggiore", "peggio", "worse"):
-        caster.location.db.meteo = "tempestoso"
-        caster.location.msg_contents(magia(T("Il cielo si oscura: nubi nere si addensano e inizia a tuonare.",
-                                             "The sky darkens: black clouds gather and thunder begins to rumble.")))
-    else:
-        caster.location.db.meteo = "sereno"
-        caster.location.msg_contents(magia(T("Le nubi si diradano: il cielo torna sereno e luminoso.",
-                                             "The clouds part: the sky turns clear and bright again.")))
+    # Dal 23 dicembre 2026 cambia il tempo dell'intera area, come nella
+    # fonte ("the current weather conditions"), e lo vede chiunque sia
+    # all'aperto: vedi world/meteo.py. Prima segnava solo la stanza.
+    from world import meteo
+
+    area = meteo.area_di(caster.location)
+    if area is None:
+        caster.msg(magia(T("Tendi le mani verso l'alto, ma qui non c'e' un cielo che possa obbedirti.",
+                           "You raise your hands, but there is no sky here to obey you.")))
+        return
+    peggio = (testo or "").strip().lower() in ("peggiore", "peggio", "worse")
+    caster.location.msg_contents(
+        magia(T("{attore} alza le mani e parla al cielo, che ascolta.",
+                "{attore} raises their hands and speaks to the sky, and it listens.")),
+        mapping={"attore": caster})
+    cambiato = meteo.peggiora(area) if peggio else meteo.migliora(area)
+    if not cambiato:
+        caster.msg(magia(T("Il tempo e' gia' come lo volevi: restera' cosi' ancora per un po'.",
+                           "The weather is already as you wanted it: it will stay that way a little longer.")))
+    elif meteo.area_aperta(caster.location) is None:
+        caster.msg(magia(T("Da qui non lo vedi, ma la' fuori il tempo e' cambiato.",
+                           "You cannot see it from here, but outside the weather has changed.")))
+
+
+def _manca_il_maltempo(caster):
+    """Per gli incantesimi che scendono dal cielo (helps/call_lightning.txt
+    e helps/acid_rain.txt): serve essere all'aperto, e col maltempo. Se
+    manca qualcosa lo dice a chi lancia e ritorna vero."""
+    from world import meteo
+
+    area = meteo.area_aperta(caster.location)
+    if area is None:
+        caster.msg(T("Devi essere all'aperto perche' questo incantesimo funzioni.",
+                     "You must be outdoors for this spell to work."))
+        return True
+    if not meteo.maltempo(area):
+        caster.msg(T("Il cielo e' troppo tranquillo: serve il maltempo perche' questo incantesimo funzioni.",
+                     "The sky is too calm: this spell needs bad weather to work."))
+        return True
+    return False
 
 
 # ==========================================================================
@@ -3519,10 +3554,7 @@ def _effetto_entropy(caster, bersaglio, testo):
 # -- singoli --
 
 def _effetto_acid_rain(caster, bersaglio, testo):
-    if caster.location.db.meteo != "tempestoso":
-        caster.msg(T("L'area deve gia' soffrire di maltempo perche' questo incantesimo "
-                     "funzioni.",
-                     "The area must already be suffering bad weather for this spell to work."))
+    if _manca_il_maltempo(caster):
         return
     caster.location.msg_contents(magia(T("{attore} scatena una pioggia acida sull'intera area!",
                                          "{attore} unleashes an acid rain over the whole area!").format(attore=N(caster))))

@@ -427,6 +427,43 @@ class MostriMovimentoScript(Script):
         tick_movimento_mostri()
 
 
+class MeteoScript(Script):
+    """
+    Il tempo che cambia (mondo vivo, 23 dicembre 2026): vedi
+    world/meteo.py. Ogni due minuti e mezzo (due ore di gioco) guarda se
+    in un'area e' ora di cambiare.
+    """
+
+    def at_script_creation(self):
+        self.key = "meteo"
+        self.interval = 150
+        self.persistent = True
+        self.start_delay = True
+
+    def at_repeat(self):
+        from world.meteo import tick_meteo
+        tick_meteo()
+
+
+class GiornaleScript(Script):
+    """
+    L'Osservatore di Arkham (mondo vivo, 23 dicembre 2026): vedi
+    world/giornale.py. Ogni dieci minuti guarda se il numero di oggi e'
+    da mandare in stampa; i numeri usciti stanno in db.numeri.
+    """
+
+    def at_script_creation(self):
+        self.key = "giornale"
+        self.interval = 600
+        self.persistent = True
+        self.start_delay = True
+        self.db.numeri = {}
+
+    def at_repeat(self):
+        from world.giornale import stampa_se_serve
+        stampa_se_serve()
+
+
 class StatoScadenzaScript(Script):
     """
     Fase K, sesta tornata: fa scadere uno stato temporaneo (booleano) in

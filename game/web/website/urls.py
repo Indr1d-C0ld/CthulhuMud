@@ -17,6 +17,7 @@ from web.website.views.bilingue import (
     CanaleDettaglioView,
     RegistrazioneView,
 )
+from web.website.views.osservatore import OsservatoreView
 
 # add patterns here
 #
@@ -36,6 +37,9 @@ urlpatterns = [
     ),
     # Audit del 15 dicembre 2026 (DOC-21): un canale non accessibile dava 500
     path("channels/<str:slug>/", CanaleDettaglioView.as_view(), name="channel-detail"),
+    # Il giornale del gioco, pubblico (23 dicembre 2026)
+    path("osservatore/", OsservatoreView.as_view(), name="osservatore"),
+    path("osservatore/<slug:data>/", OsservatoreView.as_view(), name="osservatore-numero"),
 ]
 
 # read by Django

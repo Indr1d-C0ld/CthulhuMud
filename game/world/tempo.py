@@ -25,10 +25,22 @@ mancanti, non un'invenzione.
 """
 
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from evennia.utils import gametime
 
 from world.lingua import T
+
+# L'ora vera che si mostra ai giocatori: quella della macchina che ospita il
+# gioco. Il processo di Evennia gira in UTC (TIME_ZONE), e fino al 23
+# dicembre 2026 TIME e il giornale mostravano quella, un'ora indietro
+# d'inverno e due d'estate.
+FUSO = ZoneInfo("Europe/Rome")
+
+
+def adesso_locale():
+    """Adesso, nell'ora locale di chi ospita il gioco."""
+    return datetime.now(FUSO)
 
 
 def ora_di_gioco():

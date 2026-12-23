@@ -41,6 +41,8 @@
 - [Che cos'è](#che-cosè)
 - [Due lingue](#due-lingue)
 - [Cominciare in un minuto](#cominciare-in-un-minuto)
+- [Le indagini di Arkham](#le-indagini-di-arkham)
+- [Il mondo vivo](#il-mondo-vivo)
 - [Il gioco in cifre](#il-gioco-in-cifre)
 - [Come si presenta](#come-si-presenta)
 - [Il mondo](#il-mondo)
@@ -77,7 +79,7 @@ L'italiano resta la lingua di partenza: ogni testo ha l'inglese accanto, nello s
 
 <sub>La stessa scena nella Sala Comune della Miskatonic, vista nello stesso momento da Ellery, che gioca in inglese, e da Bruno, che gioca in italiano: anche il Dr. Armitage risponde a ciascuno nella sua lingua.</sub>
 
-Nel codice ci sono **7.774 testi bilingui** (`T(italiano, inglese)`), nessuno rimasto solo in italiano secondo lo strumento di controllo [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); stanze, uscite, oggetti e PNG hanno nome e descrizione inglesi negli attributi `nome_en` e `desc_en`.
+Nel codice ci sono **8.351 testi bilingui** (`T(italiano, inglese)`), nessuno rimasto solo in italiano secondo lo strumento di controllo [`strumenti/controlla_traduzioni.py`](strumenti/controlla_traduzioni.py); stanze, uscite, oggetti e PNG hanno nome e descrizione inglesi negli attributi `nome_en` e `desc_en`.
 
 ## Cominciare in un minuto
 
@@ -104,6 +106,20 @@ Il terzo è **Il dormiente**: nella stanza nove della Casa di Riposo un uomo dor
 
 Rispondono a `chiedi` anche i 33 abitanti fissi degli edifici di Arkham, dall'archivista al custode del cimitero: ognuno ha il suo mestiere, le sue voci e qualche consiglio.
 
+## Il mondo vivo
+
+Dal 23 dicembre 2026 ad Arkham succede qualcosa anche quando non si gioca. È una prima tornata: altre seguiranno.
+
+- **Il cielo cambia** ([`game/world/meteo.py`](game/world/meteo.py)). Arkham, Il Cairo e le Dreamlands hanno ognuno il suo clima, solo all'aperto e con le stagioni del calendario vero: a Natale ad Arkham nevica. La descrizione della stanza ha una riga in più, diversa di giorno e di notte, e un avviso arriva quando il tempo cambia. `meteo` lo dice quando serve.
+- **Serve a qualcosa.** Controllo del Tempo agisce sull'area intera; Richiamo del Fulmine e Pioggia Acida chiedono l'aperto e il maltempo, come nella fonte; i Licantropi si ricaricano solo sotto la luna.
+- **Esce un giornale**, *L'Osservatore di Arkham* ([`game/world/giornale.py`](game/world/giornale.py)): un numero al giorno, alle sei del mattino (ora italiana). La cronaca è vera (morti, cacce, indagini chiuse, nuovi arrivi delle ventiquattr'ore prima), con il tempo e gli orari della luna piena; il resto è inventato e cambia ogni giorno. In gioco si legge con `notizie`, sul sito alla voce *Giornale*, nelle due lingue. Sul sito, che è pubblico, **i nomi dei personaggi non compaiono**; chi uccide un altro giocatore non è mai nominato, e i finali delle indagini non si raccontano.
+- **`avvisi`** (`notify`) spegne o riaccende gli avvisi del tempo e del giornale.
+
+<p align="center">
+  <img src="docs/immagini/giornale.png" alt="Un numero dell'Osservatore di Arkham sul sito: cronaca, cielo, lettere e annunci" width="80%">
+  <br><sub>L'Osservatore di Arkham sul sito, dal server di prova.</sub>
+</p>
+
 ## Il gioco in cifre
 
 | | | | |
@@ -113,10 +129,10 @@ Rispondono a `chiedi` anche i 33 abitanti fissi degli edifici di Arkham, dall'ar
 | **6** | razze giocabili | **3** | sottorazze permanenti (Lich, Vampiro, Licantropo) |
 | **16** | professioni di partenza | **39** | professioni avanzate |
 | **289** | skill | **235** | incantesimi |
-| **204** | social | **405** | comandi (social compresi) |
+| **204** | social | **408** | comandi (social compresi) |
 | **6** | società segrete | **20** | missioni, più 20 imprese |
-| **≈ 67.000** | righe di Python (71.000 con la regia) | **159 + 155** | pagine di Codex, in italiano e in inglese |
-| **7.774** | testi bilingui | **49** | regolazioni del gioco dal pannello di regia |
+| **≈ 75.000** | righe di Python, test esclusi (79.000 con la regia) | **162 + 158** | pagine di Codex, in italiano e in inglese |
+| **8.351** | testi bilingui | **49** | regolazioni del gioco dal pannello di regia |
 
 Le razze sono Umani, Profondi, Mi-Go, Shoggoth, Yithiani e Zoog. Fra le società ci sono la Loggia Massonica di Arkham, l'Ordine Esoterico di Dagon e i Guerrieri della Luce.
 
@@ -124,7 +140,7 @@ Le razze sono Umani, Profondi, Mi-Go, Shoggoth, Yithiani e Zoog. Fra le società
 
 <p align="center">
   <img src="docs/immagini/sito.png" alt="La homepage del sito di gioco" width="88%">
-  <br><sub>Il sito di gioco: registrazione, elenco dei personaggi, canali, guida e client web.</sub>
+  <br><sub>Il sito di gioco: registrazione, elenco dei personaggi, canali, guida, giornale e client web.</sub>
 </p>
 
 <table>
@@ -140,7 +156,7 @@ Le razze sono Umani, Profondi, Mi-Go, Shoggoth, Yithiani e Zoog. Fra le società
   </tr>
 </table>
 
-Le immagini vengono da partite vere su un server di prova: il telnet è del 13 dicembre 2026, sito e client web del 22.
+Le immagini vengono da partite vere su un server di prova: il telnet è del 13 dicembre 2026, sito e client web del 22, il giornale del 23.
 
 ## Il mondo
 
@@ -179,6 +195,7 @@ Quello che segue è l'elenco dei sistemi implementati. Ognuno è descritto per e
 - 235 incantesimi, dalle cure alla negromanzia, dai portali alla magia del caos.
 - `CAST` e `RITUAL`, costo in mana, lancio non istantaneo con canalizzazione e interruzione.
 - Portali, evocazioni, maledizioni, protezioni, metamorfosi, cristalli focus, bambole voodoo.
+- Incantesimi che dipendono dal cielo: Controllo del Tempo, Richiamo del Fulmine, Pioggia Acida.
 
 </details>
 
@@ -209,7 +226,8 @@ Quello che segue è l'elenco dei sistemi implementati. Ognuno è descritto per e
 - Canali di gioco, `TELL`, social (204), ignore, chat prima del login.
 - Interfaccia interamente in italiano o in inglese, a scelta del giocatore, compresa la traduzione italiana di Evennia completata a mano (in origine era al 24%).
 - Prontuario dei comandi, help in gioco, GMCP (`Room.Info`, `Char.Vitals`) per i client MUD.
-- Orologio di gioco con il ritmo di Merc: un giorno di gioco ogni 30 minuti reali.
+- Orologio di gioco con il ritmo di Merc: un giorno di gioco ogni 30 minuti reali. Luna con un ciclo di 28 giorni di gioco, circa cinque ore e mezza reali.
+- `METEO`, `NOTIZIE` e `AVVISI`: il tempo, il giornale quotidiano e quali avvisi ricevere.
 
 </details>
 
@@ -301,12 +319,12 @@ Il server manda le uscite in due gruppi: le cardinali finiscono sulla griglia, q
 
 ```
 game/                         il gioco (cartella di gioco di Evennia)
-├── commands/                 47 moduli di comandi: gioco, staff, building, social
+├── commands/                 48 moduli di comandi: gioco, staff, building, social
 ├── typeclasses/              personaggi, PNG, stanze, oggetti, script
 ├── tests/                    test automatici (evennia test) e tabella dei permessi
 ├── requirements.in           dipendenze dirette; requirements.txt e' il lock con gli hash
 ├── requirements-override.txt Twisted 26.10 sopra il vincolo twisted<25 di Evennia 6.1.0
-├── world/                    104 moduli: regole, registri, costruzione del mondo
+├── world/                    110 moduli: regole, registri, costruzione del mondo
 │   ├── lingua.py             le due lingue: T(italiano, inglese), lingua dell'account
 │   ├── ban.py                i ban: una regola sola per BAN, regia e ogni via d'accesso
 │   ├── regia/                API interna del pannello di regia, eventi, regolazioni
@@ -315,6 +333,9 @@ game/                         il gioco (cartella di gioco di Evennia)
 │   ├── gioca_subito.py       un personaggio pronto con un comando solo
 │   ├── caso_harlow.py        l'indagine guidata di chi comincia
 │   ├── indagini/             il motore delle indagini, i casi e le voci della gente di Arkham
+│   ├── meteo.py              il tempo atmosferico, i climi e la luce della luna
+│   ├── giornale*.py          L'Osservatore di Arkham: composizione e testi
+│   ├── avvisi.py             gli avvisi che ognuno sceglie di ricevere
 │   ├── grazia.py             il tempo di grazia quando cade la linea in combattimento
 │   ├── insegnanti.py         chi insegna che cosa, e fino a quale livello
 │   ├── rooms_*.py            topologia delle aree
@@ -477,10 +498,10 @@ Prima di mettere in esercizio un aggiornamento (di Evennia, Django, Twisted o di
 ../venv/bin/evennia test --settings settings.py tests
 ```
 
-I test ([`game/tests/`](game/tests/), 352) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
+I test ([`game/tests/`](game/tests/), 389) usano un database di prova che creano e cancellano da soli: il database vero non viene toccato. Coprono:
 
 - gli agganci del gioco dentro Evennia: due lingue, salvataggi, funzioni d'ingresso, nomi interni;
-- la matrice dei permessi di 434 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
+- la matrice dei permessi di 437 comandi per cinque ruoli, confrontata con [`game/tests/permessi_attesi.json`](game/tests/permessi_attesi.json), e la gerarchia dello staff;
 - le difese del bordo pubblico: testo dei giocatori, ban, chat, nomi, canali, `pose`;
 - il catalogo della magia e un lancio di ogni incantesimo;
 - gli spostamenti che non sono un passo (fuga, morte, teletrasporti, sogno): la stanza d'arrivo si vede una volta sola, dopo il testo che li racconta;
@@ -488,6 +509,7 @@ I test ([`game/tests/`](game/tests/), 352) usano un database di prova che creano
 - le regole PK, il cambio di valuta, i filtri e le regolazioni della regia;
 - l'ingresso nel gioco e il caso Harlow, con i due finali e la difficoltà dello scontro;
 - le indagini: i casi giocati per intero nelle due lingue, tutti i finali, gli aiuti, le porte, le parole in evidenza che devono sempre rispondere; per *La frequenza morta*, tutti e quattro i colpevoli, trovati leggendo soltanto il taccuino; per *Il dormiente*, la discesa nel sogno, il risveglio e quello che ognuno vede a storia finita;
+- il mondo vivo: climi, stanze all'aperto, incantesimi del cielo, luce della luna, e il giornale, che sul sito non deve mai contenere il nome di un personaggio;
 - la coerenza del mondo e il controllo delle traduzioni;
 - mappa e barre del client web, e i collegamenti ad Arkham nella home;
 - le dipendenze: la Twisted del lock, la difesa telnet con Twisted 24.11 e 26.10, i lock del pannello e del Codex, le librerie del sito con il loro hash, nessuna chiamata deprecata di Python.
@@ -524,7 +546,7 @@ Dal 14 dicembre 2026 CthulhuMUD ha un pannello di amministrazione, come gli altr
 
 | Sezione | Cosa fa |
 |---|---|
-| Panoramica | stato del gioco; avvio, reload, riavvio e spegnimento con avviso ai giocatori nelle due lingue; connessi; risorse; battito degli script globali |
+| Panoramica | stato del gioco, con il tempo nelle tre aree; avvio, reload, riavvio e spegnimento con avviso ai giocatori nelle due lingue; connessi; risorse; battito degli script globali |
 | Giocatori | sessioni, account e personaggi con scheda completa; messaggi, teletrasporto, ristoro, congelamento, espulsione, ban, permessi, password, lingua |
 | Mappa | le 253 stanze area per area, come una carta d'archivio, con i giocatori dal vivo, mostri e PNG; clic su una stanza per dettagli e teletrasporto |
 | Statistiche | account, personaggi per razza, professione, livello e lingua, economia, classifiche, eventi della settimana, mostri per specie |
@@ -743,6 +765,8 @@ Resta da provare solo il telnet via IPv6 dall'esterno.
 | 15 dicembre 2026 | Corretti i vantaggi indebiti dell'audit: furti, denaro, mana ed XP dal nulla, potenziamenti senza tetto, regole PK in un punto solo, PNG che sparivano |
 | 16 dicembre 2026 | Corretta la gerarchia dello staff: niente più scalate da Builder o da Admin ai poteri del Developer |
 | 16 dicembre 2026 | Corrette regia e app: password fuori dai registri, limite ai tentativi in parallelo, regolazioni finite, attese e watchdog; app Android 1.0.1 |
+| 23 dicembre 2026 | [Nota 169 del diario](https://timrouter.dns.army/?post=169): *L'Osservatore di Arkham* e il tempo che cambia |
+| 23 dicembre 2026 | Il mondo vivo, prima tornata: tempo atmosferico, luce della luna e *L'Osservatore di Arkham*, in gioco e sul sito (in esercizio la sera stessa) |
 | 23 dicembre 2026 | Fuga, morte, Teletrasporto, Varco Dimensionale, Parola di Richiamo, `goto` e `yithabduct` mostrano la stanza d'arrivo una volta sola (in esercizio la sera stessa) |
 | 23 dicembre 2026 | Cinque incantesimi del sogno (Vera Dormienza, Sogno Ricorrente, Risveglio Brusco, Sonno Incantato, Sonno Maledetto) mostrano la stanza d'arrivo una volta sola (in esercizio la sera stessa) |
 | 23 dicembre 2026 | [Nota 160 del diario](https://timrouter.dns.army/?post=160): *Il dormiente* |

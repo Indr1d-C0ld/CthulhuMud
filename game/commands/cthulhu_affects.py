@@ -194,10 +194,16 @@ _STATI_STANZA = {
     "luce_magica": T("Luce magica", "Magical light"),
 }
 
-_METEO = {
-    "tempestoso": T("Meteo: tempestoso (evocato)", "Weather: stormy (summoned)"),
-    "sereno": T("Meteo: sereno (evocato)", "Weather: clear (summoned)"),
-}
+
+def _meteo_evocato(stanza):
+    """Il tempo voluto da un incantesimo (Controllo del Tempo), all'aperto:
+    e' dell'area, non della stanza (world/meteo.py)."""
+    from world import meteo
+
+    area = meteo.area_aperta(stanza)
+    if area is None or not meteo.evocato(area):
+        return None
+    return T("Meteo: {tempo} (evocato)", "Weather: {tempo} (summoned)").format(tempo=meteo.NOMI[meteo.tempo(area)])
 
 
 class CmdRaffects(Command):
@@ -238,8 +244,9 @@ class CmdRaffects(Command):
         ]
         stati = stanza.db.stati or {}
         righe += [descrizione for stato, descrizione in _STATI_STANZA.items() if stati.get(stato)]
-        if stanza.db.meteo in _METEO:
-            righe.append(_METEO[stanza.db.meteo])
+        tempo_evocato = _meteo_evocato(stanza)
+        if tempo_evocato:
+            righe.append(tempo_evocato)
         if not righe:
             caller.msg(T("Questa stanza non ha effetti speciali attivi.", "This room has no special effects active."))
             return

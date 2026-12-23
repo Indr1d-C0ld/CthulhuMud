@@ -243,6 +243,8 @@ SCRIPT_GLOBALI = [
     ("world.mostri_movimento", "avvia_movimento_mostri", T("mostri erranti", "wandering monsters")),
     ("world.focus_crystal", "avvia_cristalli_focus", T("cristalli focus", "focus crystals")),
     ("world.banca", "avvia_interesse_bancario", T("interessi bancari", "bank interest")),
+    ("world.meteo", "avvia_meteo", T("meteo", "weather")),
+    ("world.giornale", "avvia_giornale", T("L'Osservatore di Arkham", "the Arkham Observer")),
 ]
 
 

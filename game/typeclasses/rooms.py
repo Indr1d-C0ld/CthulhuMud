@@ -40,6 +40,19 @@ class Room(ObjectParent, DefaultRoom):
             return T("E' troppo buio per vedere qualcosa.", "It is too dark to see anything.")
         return super().return_appearance(looker, **kwargs)
 
+    def get_display_desc(self, looker, **kwargs):
+        """La descrizione, e all'aperto una riga sul tempo che fa e sulla
+        luna (mondo vivo, 23 dicembre 2026: vedi world/meteo.py)."""
+        from world.colori import AMBIENTE, RESET
+        from world.lingua import lingua_di, rendi
+        from world.meteo import scena
+
+        desc = super().get_display_desc(looker, **kwargs)
+        riga = scena(self)
+        if riga is None:
+            return desc
+        return f"{desc}\n{AMBIENTE}{rendi(riga, lingua_di(looker))}{RESET}"
+
     def get_display_exits(self, looker, **kwargs):
         """L'elenco delle uscite segna le porte chiuse (decisione
         dell'utente del 22 dicembre 2026, CMB-31): vedi

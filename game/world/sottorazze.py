@@ -64,8 +64,8 @@ commands/cthulhu_sottorazze.py per i comandi):
 - Il pool lumen dei Were ora si ricarica per davvero (helps/weres.txt:
   "in your were form and in moonlight... every 10 seconds... ~3
   lumens") - agganciato al tick di rigenerazione gia' esistente
-  (world/posizione.py), approssimato a "di notte" per mancanza di un
-  concetto di "outdoor" in questo porting (nessuna pagina lo descrive).
+  (world/posizione.py): di notte, all'aperto e senza maltempo, con una
+  luna che non sia nuova (world/meteo.py:sotto_la_luna).
 - WERE CHANGE: solo i Were piu' "esperti" (qui: generazione bassa, la
   stessa metrica di "purezza" gia' usata per moltiplicatore_generazione)
   possono trasformarsi A VOLONTA' (helps/weres.txt: "more experienced
@@ -348,16 +348,14 @@ def tenta_ricarica_lumen(personaggio):
     di 10 secondi dedicato: l'intervallo reale del tick varia (15-45s,
     vedi typeclasses.scripts.RigenerazioneScript), quindi qui si
     approssima con un guadagno per tick invece che per 10 secondi
-    esatti. "In moonlight" e' approssimato a "di notte" (world/tempo.py:
-    ora_di_gioco) perche' questo porting non ha un concetto di stanza
-    "outdoor" da incrociare con la fase lunare - nessuna pagina della
-    fonte lo specifica comunque in dettaglio."""
+    esatti. "In moonlight" vuol dire, dal 23 dicembre 2026, all'aperto,
+    di notte, con la luna in cielo e senza maltempo (world/meteo.py:
+    sotto_la_luna); prima bastava che fosse notte, anche al chiuso,
+    perche' il gioco non sapeva quali stanze fossero all'aperto."""
     if personaggio.db.sottorazza != "were" or not personaggio.db.in_forma_animale:
         return
-    from world.tempo import ora_di_gioco
-    ora = ora_di_gioco()
-    e_notte = ora >= 20 or ora < 6
-    if not e_notte:
+    from world.meteo import sotto_la_luna
+    if not sotto_la_luna(personaggio.location):
         return
     guadagna_pool(personaggio, random.randint(LUMEN_PER_TICK_MIN, LUMEN_PER_TICK_MAX))
 

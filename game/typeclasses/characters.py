@@ -522,7 +522,12 @@ class Character(LivingMixin, ObjectParent, DefaultCharacter):
         invia_tutto(self)
         # Primo ingresso: da dove cominciare (world/caso_harlow.py)
         from world.caso_harlow import accogli
+        prima_volta = not self.db.accolto
         accogli(self)
+        # Il giornale del giorno, a chi non l'ha ancora letto (world/giornale.py)
+        if not prima_volta:
+            from world.giornale import avvisa_all_ingresso
+            avvisa_all_ingresso(self)
 
     def costo_train_attributo(self, attr):
         """Il costo sale di 1 train ogni volta che alleni lo STESSO

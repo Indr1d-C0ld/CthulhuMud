@@ -319,6 +319,13 @@ def stato():
         luna = _it(fase_lunare())
     except Exception:
         pass
+    tempo = None
+    try:
+        from world import meteo
+
+        tempo = ", ".join(f"{_it(nome)} {_it(meteo.NOMI[meteo.tempo(area)])}" for area, nome in meteo.NOMI_AREE.items())
+    except Exception:
+        pass
 
     return {
         "avviato": int(AVVIATO[0]),
@@ -340,6 +347,7 @@ def stato():
         "script": _script_globali(),
         "ora_di_gioco": ora_di_gioco,
         "luna": luna,
+        "meteo": tempo,
     }
 
 
