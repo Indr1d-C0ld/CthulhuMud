@@ -60,7 +60,7 @@
 
 ## Che cos'è
 
-*CthulhuMud ITA Redux* è un MUD: un gioco di ruolo testuale e multigiocatore, ambientato negli anni '20 dei Miti di H. P. Lovecraft. È il porting integrale, in italiano, dello storico [CthulhuMUD](https://www.cthulhumud.com/) in lingua inglese, un MUD derivato da Merc 2.2.
+*CthulhuMud ITA Redux* è un MUD: un gioco di ruolo testuale e multigiocatore, ambientato negli anni '20 dei Miti di H. P. Lovecraft. È il porting integrale, in italiano, dello storico [CthulhuMUD](https://www.cthulhumud.com/) in lingua inglese, un MUD derivato da Merc 2.1 attraverso ROM 2.3 e SunderMud 1.0.
 
 Non contiene una sola riga del codice originale. È stato scritto da zero in Python sul motore [Evennia](https://www.evennia.com/), studiando in modo esaustivo la documentazione pubblica del sito originale: 1040 pagine fra help file, guide e manuali per gli Immortali. Ogni regola nel codice e nel manuale è etichettata in uno di due modi:
 

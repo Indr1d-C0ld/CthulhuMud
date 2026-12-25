@@ -60,7 +60,7 @@
 
 ## What it is
 
-*CthulhuMud ITA Redux* is a MUD: a text-based, multiplayer role-playing game set in the 1920s of H. P. Lovecraft's Mythos. It is a complete Italian port of the classic English-language [CthulhuMUD](https://www.cthulhumud.com/), a MUD derived from Merc 2.2. Since December 2026 it can be played in English too, on the same server and in the same world.
+*CthulhuMud ITA Redux* is a MUD: a text-based, multiplayer role-playing game set in the 1920s of H. P. Lovecraft's Mythos. It is a complete Italian port of the classic English-language [CthulhuMUD](https://www.cthulhumud.com/), a MUD derived from Merc 2.1 by way of ROM 2.3 and SunderMud 1.0. Since December 2026 it can be played in English too, on the same server and in the same world.
 
 It contains not a single line of the original code. It was written from scratch in Python on the [Evennia](https://www.evennia.com/) engine, through an exhaustive study of the original site's public documentation: 1040 pages of help files, guides and manuals for the Immortals. Every rule in the code and in the manual is labeled in one of two ways:
 
